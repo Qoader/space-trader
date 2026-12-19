@@ -42,5 +42,12 @@ pnpm test:e2e      # Playwright; also runs in CI
   planet the ship already orbits does nothing. E2E tests tap the star at the centre, which no
   orbit comes near.
 - `flyToPlanet` and `flyToPoint` are ignored in galaxy view.
+- Canvas input uses DOM pointer events, not Pixi's: a pointer that moves more than 8 px pans
+  instead of tapping. Zooming out past `SYSTEM_EXIT_ZOOM` opens the galaxy map, zooming in past
+  `GALAXY_EXIT_ZOOM` returns to the system (`src/render/camera.ts`); after a switch, zoom cannot
+  switch back for 400 ms, so e2e tests retry the wheel with `toPass()`.
+- A single canvas tap acts after 250 ms (`DOUBLE_TAP_MS`), because a second tap close by makes
+  it a double tap, which resets the camera instead. The canvas exposes the current zoom as
+  `data-zoom` (`"1.00"` = whole view) for e2e tests.
 - Jumps wear the hull (`HULL_WEAR_PER_LIGHT_YEAR`) but never below 1.
 - Shipyard upgrades need tech level ≥ next upgrade level.

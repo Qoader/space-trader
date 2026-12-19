@@ -63,7 +63,10 @@ Rules (`src/game/`, no Pixi or DOM; ESLint forbids importing `pixi.js` here):
 Rendering (`src/render/`):
 
 - `gameRuntime.ts`: the Pixi application, frame loop, drawing of the system and galaxy views,
-  and tap input. It reads controller state each frame and holds no rules.
+  and pointer input (tap, double tap to reset the view, drag to pan, wheel or pinch to zoom). It reads controller state each
+  frame and holds no rules.
+- `camera.ts`: pure pan and zoom per view, its limits, and the zoom thresholds that switch
+  between the system view and the galaxy map.
 - `viewport.ts`: pure world ↔ screen mapping. `palette.ts`: colours.
 
 UI (`src/components/`): Svelte components render the snapshot and call controller commands.

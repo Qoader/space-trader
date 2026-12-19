@@ -66,3 +66,54 @@ test('tapping the canvas flies the ship to that point', async ({ page }) => {
   await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } });
   await expect(page.getByRole('button', { name: /^Dock at/ })).toBeHidden();
 });
+
+test('zooming out opens the galaxy map and zooming in returns to the system', async ({ page }) => {
+  await page.goto(GAME_URL);
+  const canvas = page.getByTestId('game-canvas');
+  await expect(canvas).toBeVisible();
+  const box = (await canvas.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const targets = page.getByRole('region', { name: 'Jump targets' });
+
+  await expect(async () => {
+    await page.mouse.wheel(0, 200);
+    await expect(targets).toBeVisible({ timeout: 300 });
+  }).toPass();
+
+  await expect(async () => {
+    await page.mouse.wheel(0, -200);
+    await expect(targets).toBeHidden({ timeout: 300 });
+  }).toPass();
+  await expect(page.getByRole('button', { name: /^Dock at/ })).toBeVisible();
+});
+
+test('dragging the map pans it without flying the ship', async ({ page }) => {
+  await page.goto(GAME_URL);
+  const canvas = page.getByTestId('game-canvas');
+  await expect(canvas).toBeVisible();
+  const box = (await canvas.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 60, y + 40, { steps: 5 });
+  await page.mouse.up();
+  // A tap at the centre would leave orbit; a drag must not.
+  await expect(page.getByRole('button', { name: /^Dock at/ })).toBeVisible();
+});
+
+test('double tapping the map resets the zoom without flying the ship', async ({ page }) => {
+  await page.goto(GAME_URL);
+  const canvas = page.getByTestId('game-canvas');
+  await expect(canvas).toHaveAttribute('data-zoom', '1.00');
+  const box = (await canvas.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, -300);
+  await expect(canvas).not.toHaveAttribute('data-zoom', '1.00');
+
+  await canvas.dblclick({ position: { x: box.width / 2, y: box.height / 2 } });
+  await expect(canvas).toHaveAttribute('data-zoom', '1.00');
+  // Either tap alone would leave orbit and hide the dock button.
+  await page.waitForTimeout(500);
+  await expect(page.getByRole('button', { name: /^Dock at/ })).toBeVisible();
+});
