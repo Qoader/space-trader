@@ -51,3 +51,9 @@ pnpm test:e2e      # Playwright; also runs in CI
   `data-zoom` (`"1.00"` = whole view) for e2e tests.
 - Jumps wear the hull (`HULL_WEAR_PER_LIGHT_YEAR`) but never below 1.
 - Shipyard upgrades need tech level ≥ next upgrade level.
+- Markets have limited stock (`src/game/market.ts`). Consumed goods and goods above the
+  civilization's tech level (`TECH_REQUIRED`) start at zero, so "Buy" is disabled for them.
+  With `?seed=1` the starting market sells water, food, ore and medicine. Stocks live only for
+  the current system (`state.stocks`) and are rebuilt on each jump.
+- Prices are per unit as the stock moves, so `buyCost`/`sellValue` of N units differs from N
+  times the quoted price; tests should compute expected credits with those functions.

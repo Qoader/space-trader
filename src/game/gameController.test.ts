@@ -39,6 +39,23 @@ describe('game controller', () => {
     expect(versions.length).toBeGreaterThan(2);
   });
 
+  it('keeps market stock while in the system and restocks after a jump', () => {
+    const controller = createGameController({ seed: 1 });
+    const home = controller.state.mode.kind === 'orbiting' ? controller.state.mode.planetId : '';
+    const waterStock = () => controller.state.stocks[home]?.water;
+    const before = waterStock()!;
+    controller.dock();
+    controller.buy('water', 3);
+    controller.undock();
+    controller.dock();
+    expect(waterStock()).toBe(before - 3);
+
+    controller.showGalaxy();
+    const option = controller.getSnapshot().jumps.find((j) => j.inRange && j.affordable)!;
+    controller.jumpTo(option.system.id);
+    expect(controller.state.stocks[home]).toBeUndefined();
+  });
+
   it('jumps to a system in range and arrives in system view', () => {
     const controller = createGameController({ seed: 1 });
     controller.showGalaxy();

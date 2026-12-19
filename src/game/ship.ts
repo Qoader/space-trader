@@ -11,6 +11,8 @@ export type Ship = {
   hull: number;
   fuel: number;
   cargo: Cargo;
+  /** Average price paid per unit of each resource held. */
+  paid: Partial<Record<ResourceId, number>>;
   upgrades: Record<UpgradeId, number>;
 };
 
@@ -56,6 +58,7 @@ export function createShip(): Ship {
     hull: 0,
     fuel: 0,
     cargo: {},
+    paid: {},
     upgrades: { engine: 0, hull: 0, cargo: 0, fuelTank: 0 }
   };
   const stats = shipStats(ship);

@@ -3,9 +3,12 @@
   import { RESOURCES } from '../game/resources';
   import { UPGRADE_IDS, UPGRADES, upgradeCost, FUEL_PRICE, cargoOf } from '../game/ship';
   import { repairCost } from '../game/trading';
+  import { buyCost, sellValue } from '../game/market';
 
   let { snapshot, controller }: { snapshot: GameSnapshot; controller: GameController } = $props();
   let tab = $state<'market' | 'shipyard'>('market');
+  let qty = $state(1);
+  const QUANTITIES = [1, 5, 10];
   let dialog: HTMLDialogElement;
 
   const planet = $derived(snapshot.orbiting!);
@@ -47,27 +50,55 @@
   </p>
 
   {#if tab === 'market'}
+    <div class="quantity" role="group" aria-label="Trade quantity">
+      {#each QUANTITIES as q (q)}
+        <button aria-pressed={qty === q} onclick={() => (qty = q)}>×{q}</button>
+      {/each}
+    </div>
     <table class="market">
-      <thead><tr><th>Good</th><th>Buy</th><th>Sell</th><th>Held</th><th></th></tr></thead>
+      <thead>
+        <tr><th>Good</th><th>Stock</th><th>Buy</th><th>Sell</th><th>Held</th><th></th></tr>
+      </thead>
       <tbody>
         {#each snapshot.quotes as quote (quote.resource)}
           {@const info = RESOURCES[quote.resource]}
+          {@const held = cargoOf(snapshot.ship, quote.resource)}
+          {@const paid = snapshot.ship.paid[quote.resource]}
           <tr data-testid="market-{quote.resource}">
             <td>{info.icon} {info.name}</td>
-            <td>{quote.buy}</td>
-            <td>{quote.sell}</td>
-            <td data-testid="held-{quote.resource}">{cargoOf(snapshot.ship, quote.resource)}</td>
+            <td data-testid="stock-{quote.resource}">{quote.stock}</td>
+            <td>
+              {quote.buy ?? '—'}
+              {#if qty > 1 && quote.stock >= qty}
+                <small>{buyCost(civ, quote.resource, quote.stock, qty)}</small>
+              {/if}
+            </td>
+            <td>
+              {quote.sell}
+              {#if qty > 1}
+                <small>{sellValue(civ, quote.resource, quote.stock, qty)}</small>
+              {/if}
+            </td>
+            <td>
+              <span data-testid="held-{quote.resource}">{held}</span>
+              {#if paid !== undefined}
+                <small data-testid="paid-{quote.resource}" title="Average price paid">
+                  @{Math.round(paid)}
+                </small>
+              {/if}
+            </td>
             <td class="actions">
               <button
-                aria-label="Buy 1 {info.name}"
-                onclick={() => controller.buy(quote.resource, 1)}
+                aria-label="Buy {qty} {info.name}"
+                disabled={quote.stock < qty}
+                onclick={() => controller.buy(quote.resource, qty)}
               >
                 +
               </button>
               <button
-                aria-label="Sell 1 {info.name}"
-                disabled={cargoOf(snapshot.ship, quote.resource) === 0}
-                onclick={() => controller.sell(quote.resource, 1)}
+                aria-label="Sell {qty} {info.name}"
+                disabled={held < qty}
+                onclick={() => controller.sell(quote.resource, qty)}
               >
                 −
               </button>
@@ -76,6 +107,9 @@
         {/each}
       </tbody>
     </table>
+    {#if qty > 1}
+      <p class="market-note">Small figures: total for {qty} units.</p>
+    {/if}
   {:else}
     <ul class="services">
       <li>

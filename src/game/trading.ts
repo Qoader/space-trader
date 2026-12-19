@@ -1,5 +1,5 @@
 import type { Civilization } from './civilizations';
-import { priceFor } from './market';
+import { buyCost, sellValue, type Stock } from './market';
 import type { ResourceId } from './resources';
 import {
   cargoOf,
@@ -16,36 +16,62 @@ import {
 /** Every transaction returns a new ship or a reason it was refused; ships are never mutated. */
 export type TradeResult = { ok: true; ship: Ship } | { ok: false; reason: string };
 
-const fail = (reason: string): TradeResult => ({ ok: false, reason });
+const fail = (reason: string): { ok: false; reason: string } => ({ ok: false, reason });
 
-export function buy(ship: Ship, civ: Civilization, resource: ResourceId, qty: number): TradeResult {
+/** A market trade also changes the civilization's stock. */
+export type MarketResult = { ok: true; ship: Ship; stock: Stock } | { ok: false; reason: string };
+
+export function buy(
+  ship: Ship,
+  civ: Civilization,
+  stock: Stock,
+  resource: ResourceId,
+  qty: number
+): MarketResult {
   if (!Number.isInteger(qty) || qty <= 0) return fail('Quantity must be a positive whole number.');
-  const cost = priceFor(civ, resource).buy * qty;
+  if (stock[resource] === 0) return fail('Out of stock.');
+  if (qty > stock[resource]) return fail(`Only ${stock[resource]} in stock.`);
+  const cost = buyCost(civ, resource, stock[resource], qty);
   if (cost > ship.credits) return fail('Not enough credits.');
   if (qty > freeCargo(ship)) return fail('Not enough cargo space.');
+  const held = cargoOf(ship, resource);
+  const paid = ((ship.paid[resource] ?? 0) * held + cost) / (held + qty);
   return {
     ok: true,
     ship: {
       ...ship,
       credits: ship.credits - cost,
-      cargo: { ...ship.cargo, [resource]: cargoOf(ship, resource) + qty }
-    }
+      cargo: { ...ship.cargo, [resource]: held + qty },
+      paid: { ...ship.paid, [resource]: paid }
+    },
+    stock: { ...stock, [resource]: stock[resource] - qty }
   };
 }
 
 export function sell(
   ship: Ship,
   civ: Civilization,
+  stock: Stock,
   resource: ResourceId,
   qty: number
-): TradeResult {
+): MarketResult {
   if (!Number.isInteger(qty) || qty <= 0) return fail('Quantity must be a positive whole number.');
   if (qty > cargoOf(ship, resource)) return fail('You do not carry that much.');
   const cargo = { ...ship.cargo, [resource]: cargoOf(ship, resource) - qty };
-  if (cargo[resource] === 0) delete cargo[resource];
+  const paid = { ...ship.paid };
+  if (cargo[resource] === 0) {
+    delete cargo[resource];
+    delete paid[resource];
+  }
   return {
     ok: true,
-    ship: { ...ship, credits: ship.credits + priceFor(civ, resource).sell * qty, cargo }
+    ship: {
+      ...ship,
+      credits: ship.credits + sellValue(civ, resource, stock[resource], qty),
+      cargo,
+      paid
+    },
+    stock: { ...stock, [resource]: stock[resource] + qty }
   };
 }
 

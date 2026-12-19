@@ -226,6 +226,24 @@ small {
   padding: 0.2rem 0.15rem;
   border-top: 1px solid #1d2648;
 }
+.market small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+.quantity {
+  display: flex;
+  gap: 0.3rem;
+  margin: 0.2rem 0 0.4rem;
+}
+.quantity [aria-pressed='true'] {
+  border-color: var(--accent);
+}
+.market-note {
+  margin: 0.4rem 0 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
 .market .actions {
   display: flex;
   gap: 0.3rem;

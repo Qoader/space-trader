@@ -17,12 +17,21 @@ test('docks, buys and sells goods at the starting civilization', async ({ page }
   const station = page.getByRole('dialog');
   await expect(station).toBeVisible();
 
+  const stock = Number(await station.getByTestId('stock-water').textContent());
   await station.getByRole('button', { name: 'Buy 1 Water' }).click();
   await station.getByRole('button', { name: 'Buy 1 Water' }).click();
   await expect(station.getByTestId('held-water')).toHaveText('2');
+  await expect(station.getByTestId('stock-water')).toHaveText(String(stock - 2));
+  await expect(station.getByTestId('paid-water')).toHaveText(/^@\d+$/);
   await expect(page.getByTestId('cargo')).toHaveText('2/20');
 
   await station.getByRole('button', { name: 'Sell 1 Water' }).click();
+  await expect(station.getByTestId('held-water')).toHaveText('1');
+
+  await station.getByRole('button', { name: '×5' }).click();
+  await station.getByRole('button', { name: 'Buy 5 Water' }).click();
+  await expect(station.getByTestId('held-water')).toHaveText('6');
+  await station.getByRole('button', { name: 'Sell 5 Water' }).click();
   await expect(station.getByTestId('held-water')).toHaveText('1');
 
   await station.getByRole('tab', { name: 'Shipyard' }).click();

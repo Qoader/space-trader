@@ -5,7 +5,9 @@ Mobile-first 2D space trading game built with Svelte, PixiJS, Vite and TypeScrip
 Fly your ship between the planets of a star system, then jump between star systems on the
 galaxy map. Planets may host civilizations: dock with them to buy and sell resources, refuel,
 repair your hull and upgrade your ship. Each civilization's economy makes some goods cheap and
-others valuable, so buy low in one system and sell high in another.
+others valuable, so buy low in one system and sell high in another. Markets hold limited stock:
+buying drains it and raises the price, selling adds to it and lowers the price. Every market in a
+system restocks once you jump out of it.
 
 Play it at <https://qoader.github.io/space-trader/>.
 
@@ -52,8 +54,11 @@ Rules (`src/game/`, no Pixi or DOM; ESLint forbids importing `pixi.js` here):
 - `random.ts`: seeded random streams. Game rules never use `Math.random`.
 - `galaxy.ts`: galaxy, star system and planet generation from one seed, orbits, start position.
 - `civilizations.ts`: economies and how they bend prices. `resources.ts`: tradeable goods.
-- `market.ts`: buy and sell prices. `trading.ts`: buying, selling, refuelling, repairs and
-  upgrades. Every transaction returns a new `Ship` or a refusal reason; ships are immutable.
+- `market.ts`: market stocks and prices. Each civilization holds a limited stock of every
+  resource (none of what it consumes or is too primitive to make); the price of each unit
+  depends on the economy and on the stock. `trading.ts`: buying, selling, refuelling, repairs
+  and upgrades. Every transaction returns a new `Ship` (and, for trades, a new `Stock`) or a
+  refusal reason; ships and stocks are immutable.
 - `ship.ts`: ship state, upgrade levels and the stats derived from them.
 - `navigation.ts`: interstellar jumps (range, fuel, hull wear).
 - `gameController.ts`: one game session. Owns the mutable state, the `tick(dt)` simulation and

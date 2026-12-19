@@ -8,7 +8,7 @@ import {
   type Planet,
   type StarSystem
 } from './galaxy';
-import { marketQuotes, type Quote } from './market';
+import { marketQuotes, restockSystem, type Quote, type SystemStocks } from './market';
 import { jump, jumpOptions, type JumpOption } from './navigation';
 import type { ResourceId } from './resources';
 import { createShip, shipStats, type Ship, type ShipStats, type UpgradeId } from './ship';
@@ -38,6 +38,10 @@ export type GameState = {
   view: View;
   selectedSystemId: string | null;
   ship: Ship;
+  /** Jumps made so far; seeds each arrival's restock. */
+  jumps: number;
+  /** Market stocks of the current system. Rebuilt on arrival, so leaving restocks it. */
+  stocks: SystemStocks;
   message: string | null;
 };
 
@@ -86,6 +90,8 @@ export function createGameController({
     view: 'system',
     selectedSystemId: null,
     ship: createShip(),
+    jumps: 0,
+    stocks: restockSystem(start.system, seed, 0),
     message: null
   };
   const listeners = new Set<(snapshot: GameSnapshot) => void>();
@@ -117,7 +123,7 @@ export function createGameController({
       docked: state.docked,
       ship: state.ship,
       stats: shipStats(state.ship),
-      quotes: civ ? marketQuotes(civ) : [],
+      quotes: civ && orbiting ? marketQuotes(civ, state.stocks[orbiting.id]!) : [],
       jumps,
       selectedJump: jumps.find((j) => j.system.id === state.selectedSystemId) ?? null,
       message: state.message
@@ -146,6 +152,21 @@ export function createGameController({
     const civ = state.docked ? orbitingPlanet()?.civilization : null;
     if (!civ) throw new Error('Not docked at a civilization');
     return civ;
+  }
+
+  function trade(
+    deal: typeof buy | typeof sell,
+    resource: ResourceId,
+    qty: number,
+    success: string
+  ) {
+    const civ = dockedCivilization();
+    const planetId = orbitingPlanet()!.id;
+    const result = deal(state.ship, civ, state.stocks[planetId]!, resource, qty);
+    if (!result.ok) return say(result.reason);
+    state.ship = result.ship;
+    state.stocks = { ...state.stocks, [planetId]: result.stock };
+    say(success);
   }
 
   function flyTo(target: FlightTarget) {
@@ -240,6 +261,8 @@ export function createGameController({
       if (!result.ok) return say(result.reason);
       state.ship = result.ship;
       state.systemId = to.id;
+      state.jumps++;
+      state.stocks = restockSystem(to, seed, state.jumps);
       // Arrive at the system's edge, outside the outermost orbit.
       const outer = to.planets.at(-1)?.orbitRadius ?? 200;
       state.shipPosition = { x: -(outer + 60), y: 0 };
@@ -252,12 +275,9 @@ export function createGameController({
     },
 
     buy: (resource: ResourceId, qty: number) =>
-      applyTrade(
-        buy(state.ship, dockedCivilization(), resource, qty),
-        `Bought ${qty} ${resource}.`
-      ),
+      trade(buy, resource, qty, `Bought ${qty} ${resource}.`),
     sell: (resource: ResourceId, qty: number) =>
-      applyTrade(sell(state.ship, dockedCivilization(), resource, qty), `Sold ${qty} ${resource}.`),
+      trade(sell, resource, qty, `Sold ${qty} ${resource}.`),
     repair: () => applyTrade(repair(state.ship, dockedCivilization()), 'Hull repaired.'),
     refuel: () => applyTrade(refuel(state.ship), 'Tank refuelled.'),
     upgrade: (id: UpgradeId) =>
