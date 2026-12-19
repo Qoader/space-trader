@@ -1,6 +1,7 @@
 import { createRandom, hashSeed, type Random } from './random';
 import { distance, type Vec2 } from './vector';
-import { civilizationName, ECONOMIES, type Civilization } from './civilizations';
+import { civilizationName, type Civilization } from './civilizations';
+import { generateEconomy, type SystemEconomy } from './market';
 
 export const PLANET_KINDS = ['rocky', 'ocean', 'desert', 'ice', 'lava', 'gas'] as const;
 export type PlanetKind = (typeof PLANET_KINDS)[number];
@@ -27,6 +28,8 @@ export type StarSystem = {
   starColor: number;
   starRadius: number;
   planets: Planet[];
+  /** Gas offer and demand, shared by every planet of the system. */
+  economy: SystemEconomy;
 };
 
 export type Galaxy = { seed: number; systems: StarSystem[]; radius: number };
@@ -87,7 +90,6 @@ function generateSystem(
     const civilization: Civilization | null = random.chance(habitable ? 0.55 : 0.15)
       ? {
           name: civilizationName(random.pick, random.int(2, 3)),
-          economy: random.pick(ECONOMIES),
           techLevel: random.int(1, 5),
           hasShipyard: random.chance(0.6)
         }
@@ -111,7 +113,8 @@ function generateSystem(
     position,
     starColor: random.pick(STAR_COLORS),
     starRadius: random.range(22, 34),
-    planets
+    planets,
+    economy: generateEconomy(random)
   };
 }
 

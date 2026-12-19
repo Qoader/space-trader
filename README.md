@@ -3,11 +3,12 @@
 Mobile-first 2D space trading game built with Svelte, PixiJS, Vite and TypeScript.
 
 Fly your ship between the planets of a star system, then jump between star systems on the
-galaxy map. Planets may host civilizations: dock with them to buy and sell resources, refuel,
-repair your hull and upgrade your ship. Each civilization's economy makes some goods cheap and
-others valuable, so buy low in one system and sell high in another. Markets hold limited stock:
-buying drains it and raises the price, selling adds to it and lowers the price. Every market in a
-system restocks once you jump out of it.
+galaxy map. Planets may host civilizations: dock with them to trade gas, refuel, repair your
+hull and upgrade your ship. Gas comes in three colours (red, green, blue) and five tiers; each
+tier is worth twice the one below, and a civilization refines every tier up to its tech level.
+Each star system produces one colour (cheap), consumes another (dear) and is neutral on the
+third, so buy low in one system and sell high in another. Prices are fixed; markets hold limited
+stock, which restocks once you jump out of the system. Sold gas is consumed.
 
 Play it at <https://qoader.github.io/space-trader/>.
 
@@ -53,12 +54,13 @@ Rules (`src/game/`, no Pixi or DOM; ESLint forbids importing `pixi.js` here):
 
 - `random.ts`: seeded random streams. Game rules never use `Math.random`.
 - `galaxy.ts`: galaxy, star system and planet generation from one seed, orbits, start position.
-- `civilizations.ts`: economies and how they bend prices. `resources.ts`: tradeable goods.
-- `market.ts`: market stocks and prices. Each civilization holds a limited stock of every
-  resource (none of what it consumes or is too primitive to make); the price of each unit
-  depends on the economy and on the stock. `trading.ts`: buying, selling, refuelling, repairs
-  and upgrades. Every transaction returns a new `Ship` (and, for trades, a new `Stock`) or a
-  refusal reason; ships and stocks are immutable.
+- `civilizations.ts`: civilization data and names. `resources.ts`: the gases (colour × tier)
+  and the tier price ladder.
+- `market.ts`: each system's gas economy (demand and seeded base price per colour, shared by
+  its planets), fixed prices, and the per-planet stocks rebuilt on each arrival.
+  `trading.ts`: buying, selling, refuelling, repairs and upgrades. Every transaction returns a
+  new `Ship` (a purchase also a new `Stock`) or a refusal reason; ships and stocks are
+  immutable.
 - `ship.ts`: ship state, upgrade levels and the stats derived from them.
 - `navigation.ts`: interstellar jumps (range, fuel, hull wear).
 - `gameController.ts`: one game session. Owns the mutable state, the `tick(dt)` simulation and

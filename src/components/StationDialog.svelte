@@ -1,9 +1,8 @@
 <script lang="ts">
   import type { GameController, GameSnapshot } from '../game/gameController';
-  import { RESOURCES } from '../game/resources';
+  import { GAS_COLOURS, RESOURCES } from '../game/resources';
   import { UPGRADE_IDS, UPGRADES, upgradeCost, FUEL_PRICE, cargoOf } from '../game/ship';
   import { repairCost } from '../game/trading';
-  import { buyCost, sellValue } from '../game/market';
 
   let { snapshot, controller }: { snapshot: GameSnapshot; controller: GameController } = $props();
   let tab = $state<'market' | 'shipyard'>('market');
@@ -31,7 +30,16 @@
   <header>
     <div>
       <h2 id="station-title">{planet.name}</h2>
-      <p>{civ.name} · {civ.economy} · tech {civ.techLevel}</p>
+      <p>{civ.name} · tech {civ.techLevel}</p>
+      <ul class="economy" aria-label="System gas economy">
+        {#each GAS_COLOURS as colour (colour)}
+          <li data-testid="demand-{colour}">
+            {RESOURCES[`${colour}1`].icon}
+            {snapshot.system.economy.demand[colour]}
+            · {snapshot.system.economy.basePrice[colour]} cr/T1
+          </li>
+        {/each}
+      </ul>
     </div>
     <button onclick={() => controller.undock()}>Undock</button>
   </header>
@@ -69,14 +77,14 @@
             <td data-testid="stock-{quote.resource}">{quote.stock}</td>
             <td>
               {quote.buy ?? '—'}
-              {#if qty > 1 && quote.stock >= qty}
-                <small>{buyCost(civ, quote.resource, quote.stock, qty)}</small>
+              {#if qty > 1 && quote.buy !== null}
+                <small>{quote.buy * qty}</small>
               {/if}
             </td>
             <td>
               {quote.sell}
               {#if qty > 1}
-                <small>{sellValue(civ, quote.resource, quote.stock, qty)}</small>
+                <small>{quote.sell * qty}</small>
               {/if}
             </td>
             <td>
@@ -107,9 +115,13 @@
         {/each}
       </tbody>
     </table>
-    {#if qty > 1}
-      <p class="market-note">Small figures: total for {qty} units.</p>
+    {#if snapshot.quotes.length === 0}
+      <p class="market-note">Nothing for sale here.</p>
     {/if}
+    <p class="market-note">
+      Each tier doubles the price. Sold gas is consumed.
+      {#if qty > 1}Small figures: total for {qty} units.{/if}
+    </p>
   {:else}
     <ul class="services">
       <li>

@@ -198,6 +198,16 @@ small {
   color: var(--muted);
   text-transform: capitalize;
 }
+.station .economy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.8rem;
+  margin: 0.2rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
 .tabs {
   display: flex;
   gap: 0.4rem;

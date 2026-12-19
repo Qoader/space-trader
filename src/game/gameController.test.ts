@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { createGameController, optionsFromQuery } from './gameController';
 import { findSystem } from './galaxy';
+import { GAS_COLOURS, type ResourceId } from './resources';
 
 const runFor = (controller: ReturnType<typeof createGameController>, seconds: number) => {
   for (let t = 0; t < seconds; t += 1 / 30) controller.tick(1 / 30);
+};
+
+/** Tier 1 of the colour the current system produces: every civilization there sells it. */
+const producedGas = (controller: ReturnType<typeof createGameController>): ResourceId => {
+  const { economy } = controller.getSnapshot().system;
+  return `${GAS_COLOURS.find((c) => economy.demand[c] === 'produces')!}1`;
 };
 
 describe('game controller', () => {
@@ -32,23 +39,26 @@ describe('game controller', () => {
     const controller = createGameController({ seed: 1 });
     const versions: number[] = [];
     controller.subscribe((s) => versions.push(s.version));
-    expect(() => controller.buy('food', 1)).toThrow();
+    expect(() => controller.buy('red1', 1)).toThrow();
     controller.dock();
-    controller.buy('water', 2);
-    expect(controller.getSnapshot().ship.cargo.water).toBe(2);
+    const gas = producedGas(controller);
+    controller.buy(gas, 2);
+    expect(controller.getSnapshot().ship.cargo[gas]).toBe(2);
     expect(versions.length).toBeGreaterThan(2);
   });
 
   it('keeps market stock while in the system and restocks after a jump', () => {
     const controller = createGameController({ seed: 1 });
     const home = controller.state.mode.kind === 'orbiting' ? controller.state.mode.planetId : '';
-    const waterStock = () => controller.state.stocks[home]?.water;
-    const before = waterStock()!;
+    const gas = producedGas(controller);
+    const gasStock = () => controller.state.stocks[home]?.[gas];
+    const before = gasStock()!;
     controller.dock();
-    controller.buy('water', 3);
+    controller.buy(gas, 3);
+    controller.sell(gas, 3);
     controller.undock();
     controller.dock();
-    expect(waterStock()).toBe(before - 3);
+    expect(gasStock()).toBe(before - 3);
 
     controller.showGalaxy();
     const option = controller.getSnapshot().jumps.find((j) => j.inRange && j.affordable)!;

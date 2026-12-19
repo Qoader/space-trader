@@ -1,5 +1,5 @@
 import type { Civilization } from './civilizations';
-import { buyCost, sellValue, type Stock } from './market';
+import { priceFor, type Stock, type SystemEconomy } from './market';
 import type { ResourceId } from './resources';
 import {
   cargoOf,
@@ -18,20 +18,20 @@ export type TradeResult = { ok: true; ship: Ship } | { ok: false; reason: string
 
 const fail = (reason: string): { ok: false; reason: string } => ({ ok: false, reason });
 
-/** A market trade also changes the civilization's stock. */
-export type MarketResult = { ok: true; ship: Ship; stock: Stock } | { ok: false; reason: string };
+/** Buying also drains the planet's stock. */
+export type BuyResult = { ok: true; ship: Ship; stock: Stock } | { ok: false; reason: string };
 
 export function buy(
   ship: Ship,
-  civ: Civilization,
+  economy: SystemEconomy,
   stock: Stock,
   resource: ResourceId,
   qty: number
-): MarketResult {
+): BuyResult {
   if (!Number.isInteger(qty) || qty <= 0) return fail('Quantity must be a positive whole number.');
   if (stock[resource] === 0) return fail('Out of stock.');
   if (qty > stock[resource]) return fail(`Only ${stock[resource]} in stock.`);
-  const cost = buyCost(civ, resource, stock[resource], qty);
+  const cost = priceFor(economy, resource).buy * qty;
   if (cost > ship.credits) return fail('Not enough credits.');
   if (qty > freeCargo(ship)) return fail('Not enough cargo space.');
   const held = cargoOf(ship, resource);
@@ -48,13 +48,13 @@ export function buy(
   };
 }
 
+/** Sold gas is consumed: it never returns to the market's stock. */
 export function sell(
   ship: Ship,
-  civ: Civilization,
-  stock: Stock,
+  economy: SystemEconomy,
   resource: ResourceId,
   qty: number
-): MarketResult {
+): TradeResult {
   if (!Number.isInteger(qty) || qty <= 0) return fail('Quantity must be a positive whole number.');
   if (qty > cargoOf(ship, resource)) return fail('You do not carry that much.');
   const cargo = { ...ship.cargo, [resource]: cargoOf(ship, resource) - qty };
@@ -65,13 +65,7 @@ export function sell(
   }
   return {
     ok: true,
-    ship: {
-      ...ship,
-      credits: ship.credits + sellValue(civ, resource, stock[resource], qty),
-      cargo,
-      paid
-    },
-    stock: { ...stock, [resource]: stock[resource] + qty }
+    ship: { ...ship, credits: ship.credits + priceFor(economy, resource).sell * qty, cargo, paid }
   };
 }
 

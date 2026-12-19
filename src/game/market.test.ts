@@ -1,85 +1,85 @@
 import { describe, expect, it } from 'vitest';
 import type { Civilization } from './civilizations';
 import {
-  buyCost,
-  equilibriumStock,
+  BASE_PRICE_RANGE,
+  generateEconomy,
   marketQuotes,
-  MAX_STOCK_MULTIPLIER,
+  priceFor,
   restock,
-  sellValue,
-  unitPrice
+  type SystemEconomy
 } from './market';
-import { RESOURCES } from './resources';
+import { createRandom } from './random';
+import { GAS_COLOURS, TIERS } from './resources';
 
-const civ = (economy: Civilization['economy'], techLevel: number): Civilization => ({
+const civ = (techLevel: number): Civilization => ({
   name: 'Testians',
-  economy,
   techLevel,
   hasShipyard: true
 });
-const farmers = civ('agricultural', 2);
 
-describe('market stocks', () => {
-  it('holds produced goods, not consumed ones', () => {
-    const stock = restock(farmers, 7);
-    expect(stock.food).toBeGreaterThan(stock.ore);
-    expect(stock.ore).toBeGreaterThan(0);
-    expect(stock.electronics).toBe(0);
-    expect(stock.alloys).toBe(0);
-  });
+const economy: SystemEconomy = {
+  demand: { red: 'produces', green: 'neutral', blue: 'consumes' },
+  basePrice: { red: 7, green: 11, blue: 17 }
+};
 
-  it('only produces advanced goods from their tech level', () => {
-    expect(restock(civ('high-tech', 4), 1).electronics).toBe(0);
-    expect(restock(civ('high-tech', 5), 1).electronics).toBeGreaterThan(0);
-    expect(restock(civ('mining', 1), 1).alloys).toBe(0);
-    expect(restock(civ('mining', 2), 1).alloys).toBeGreaterThan(0);
-  });
-
-  it('holds deeper markets at higher tech levels', () => {
-    expect(equilibriumStock(civ('mining', 5), 'ore')).toBeGreaterThan(
-      equilibriumStock(civ('mining', 1), 'ore')
-    );
-  });
-
-  it('varies with the seed but repeats for the same seed', () => {
-    expect(restock(farmers, 1)).toEqual(restock(farmers, 1));
-    expect(restock(farmers, 1)).not.toEqual(restock(farmers, 2));
+describe('system economies', () => {
+  it('produce one colour, consume another and are neutral on the third', () => {
+    for (let seed = 1; seed <= 50; seed++) {
+      const { demand, basePrice } = generateEconomy(createRandom(seed));
+      expect(Object.values(demand).sort()).toEqual(['consumes', 'neutral', 'produces']);
+      for (const colour of GAS_COLOURS) {
+        const [min, max] = BASE_PRICE_RANGE[demand[colour]];
+        expect(basePrice[colour]).toBeGreaterThanOrEqual(min);
+        expect(basePrice[colour]).toBeLessThanOrEqual(max);
+      }
+    }
   });
 });
 
-describe('market prices', () => {
-  it('trades at the economy price at equilibrium', () => {
-    const eq = Math.round(equilibriumStock(farmers, 'food'));
-    expect(unitPrice(farmers, 'food', eq)).toBe(6);
+describe('gas prices', () => {
+  it('double with each tier and sell 10% below the buy price', () => {
+    expect(TIERS.map((tier) => priceFor(economy, `green${tier}`).buy)).toEqual([
+      11, 22, 44, 88, 176
+    ]);
+    expect(priceFor(economy, 'green1').sell).toBe(9);
+    expect(priceFor(economy, 'green5').sell).toBe(158);
   });
+});
 
-  it('rises as stock drains and falls as it fills', () => {
-    expect(unitPrice(farmers, 'food', 10)).toBeGreaterThan(unitPrice(farmers, 'food', 100));
-    expect(sellValue(farmers, 'food', 200, 1)).toBeLessThan(sellValue(farmers, 'food', 20, 1));
-  });
-
-  it('pays a capped premium for goods the market lacks', () => {
-    const price = unitPrice(farmers, 'electronics', 0);
-    expect(price).toBe(Math.round(RESOURCES.electronics.basePrice * 1.4 * MAX_STOCK_MULTIPLIER));
-  });
-
-  it('prices one big trade the same as many small ones', () => {
-    let small = 0;
-    for (let stock = 80; stock > 60; stock--) small += buyCost(farmers, 'food', stock, 1);
-    expect(buyCost(farmers, 'food', 80, 20)).toBe(small);
-  });
-
-  it('always loses money on a buy-and-sell-back round trip', () => {
-    for (const stock of [5, 10, 50, 200]) {
-      expect(sellValue(farmers, 'food', stock - 5, 5)).toBeLessThan(
-        buyCost(farmers, 'food', stock, 5)
-      );
+describe('market stocks', () => {
+  it('holds every tier up to the tech level, and none of the consumed colour', () => {
+    const stock = restock(civ(3), economy, 7);
+    for (const tier of TIERS) {
+      expect(stock[`red${tier}`] > 0).toBe(tier <= 3);
+      expect(stock[`blue${tier}`]).toBe(0);
     }
   });
 
-  it('quotes no buy price for empty stock', () => {
-    const quotes = marketQuotes(farmers, restock(farmers, 3));
-    expect(quotes.find((q) => q.resource === 'electronics')?.buy).toBeNull();
-    expect(quotes.find((q) => q.resource === 'food')?.buy).toBeGreaterThan(0);
+  it('holds more of the produced colour than the neutral one, and more at higher tech', () => {
+    const total = (techLevel: number, colour: 'red' | 'green') => {
+      let sum = 0;
+      for (let seed = 0; seed < 200; seed++)
+        sum += restock(civ(techLevel), economy, seed)[`${colour}1`];
+      return sum;
+    };
+    expect(total(2, 'red')).toBeGreaterThan(total(2, 'green'));
+    expect(total(5, 'red')).toBeGreaterThan(total(1, 'red'));
+  });
+
+  it('varies with the seed but repeats for the same seed', () => {
+    expect(restock(civ(3), economy, 1)).toEqual(restock(civ(3), economy, 1));
+    expect(restock(civ(3), economy, 1)).not.toEqual(restock(civ(3), economy, 2));
+  });
+
+  it('quotes gas in stock or in the hold, with no buy price when out of stock', () => {
+    const stock = restock(civ(1), economy, 3);
+    const quotes = marketQuotes(economy, stock, { blue4: 2 });
+    expect(quotes.map((q) => q.resource)).toEqual(['red1', 'green1', 'blue4']);
+    expect(quotes.find((q) => q.resource === 'blue4')).toEqual({
+      resource: 'blue4',
+      stock: 0,
+      buy: null,
+      sell: Math.floor(17 * 8 * 0.9)
+    });
   });
 });

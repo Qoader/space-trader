@@ -1,25 +1,42 @@
-export const RESOURCE_IDS = [
-  'food',
-  'water',
-  'ore',
-  'alloys',
-  'medicine',
-  'electronics',
-  'luxuries'
-] as const;
-export type ResourceId = (typeof RESOURCE_IDS)[number];
+export const GAS_COLOURS = ['red', 'green', 'blue'] as const;
+export type GasColour = (typeof GAS_COLOURS)[number];
 
-export type ResourceInfo = { id: ResourceId; name: string; basePrice: number; icon: string };
+/** Gas tiers. A civilization refines every tier up to its tech level. */
+export const TIERS = [1, 2, 3, 4, 5] as const;
+export type Tier = (typeof TIERS)[number];
 
-export const RESOURCES: Record<ResourceId, ResourceInfo> = {
-  food: { id: 'food', name: 'Food', basePrice: 12, icon: '🌾' },
-  water: { id: 'water', name: 'Water', basePrice: 8, icon: '💧' },
-  ore: { id: 'ore', name: 'Ore', basePrice: 20, icon: '🪨' },
-  alloys: { id: 'alloys', name: 'Alloys', basePrice: 45, icon: '🔩' },
-  medicine: { id: 'medicine', name: 'Medicine', basePrice: 70, icon: '💊' },
-  electronics: { id: 'electronics', name: 'Electronics', basePrice: 95, icon: '🔌' },
-  luxuries: { id: 'luxuries', name: 'Luxuries', basePrice: 140, icon: '💎' }
+/** A tradeable good: one colour of gas at one tier, e.g. `red3`. */
+export type ResourceId = `${GasColour}${Tier}`;
+
+export const RESOURCE_IDS: readonly ResourceId[] = GAS_COLOURS.flatMap((colour) =>
+  TIERS.map((tier): ResourceId => `${colour}${tier}`)
+);
+
+export type ResourceInfo = {
+  id: ResourceId;
+  colour: GasColour;
+  tier: Tier;
+  name: string;
+  icon: string;
 };
+
+const ICONS: Record<GasColour, string> = { red: '🔴', green: '🟢', blue: '🔵' };
+const capitalize = (s: string) => `${s[0]?.toUpperCase()}${s.slice(1)}`;
+
+export const RESOURCES = Object.fromEntries(
+  GAS_COLOURS.flatMap((colour) =>
+    TIERS.map((tier): [ResourceId, ResourceInfo] => {
+      const id: ResourceId = `${colour}${tier}`;
+      return [
+        id,
+        { id, colour, tier, name: `${capitalize(colour)} gas T${tier}`, icon: ICONS[colour] }
+      ];
+    })
+  )
+) as Record<ResourceId, ResourceInfo>;
+
+/** Each tier trades at twice the price of the one below. */
+export const tierMultiplier = (tier: Tier): number => 2 ** (tier - 1);
 
 export type Cargo = Partial<Record<ResourceId, number>>;
 

@@ -51,9 +51,12 @@ pnpm test:e2e      # Playwright; also runs in CI
   `data-zoom` (`"1.00"` = whole view) for e2e tests.
 - Jumps wear the hull (`HULL_WEAR_PER_LIGHT_YEAR`) but never below 1.
 - Shipyard upgrades need tech level ≥ next upgrade level.
-- Markets have limited stock (`src/game/market.ts`). Consumed goods and goods above the
-  civilization's tech level (`TECH_REQUIRED`) start at zero, so "Buy" is disabled for them.
-  With `?seed=1` the starting market sells water, food, ore and medicine. Stocks live only for
-  the current system (`state.stocks`) and are rebuilt on each jump.
-- Prices are per unit as the stock moves, so `buyCost`/`sellValue` of N units differs from N
-  times the quoted price; tests should compute expected credits with those functions.
+- Trade goods are gases: `ResourceId` is colour + tier (`red1` … `blue5`), labelled
+  "Red gas T1" in the UI, so e2e buttons read "Buy 1 Green gas T1". Markets list only gases in
+  stock or in the hold, and each planet stocks only tiers up to its tech level and never the
+  system's consumed colour. With `?seed=1` the starting system produces green, consumes red.
+  Unit tests can use the produced colour's tier 1, which every civilization in the system sells.
+- Stocks live only for the current system (`state.stocks`) and are rebuilt on each jump. Prices
+  never move; selling never adds stock.
+- Galaxy generation draws from one random stream per system, so adding or removing a `random`
+  call in `generateSystem` reshuffles everything after it (e.g. seed 1's starting civilization).

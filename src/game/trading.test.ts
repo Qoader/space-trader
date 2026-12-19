@@ -1,87 +1,79 @@
 import { describe, expect, it } from 'vitest';
 import type { Civilization } from './civilizations';
-import { buyCost, type Stock } from './market';
+import { priceFor, type Stock, type SystemEconomy } from './market';
+import { RESOURCE_IDS } from './resources';
 import { createShip, shipStats, upgradeCost } from './ship';
 import { buy, refuel, repair, sell, upgrade } from './trading';
 
-const farmers: Civilization = {
-  name: 'Testians',
-  economy: 'agricultural',
-  techLevel: 2,
-  hasShipyard: true
+const farmers: Civilization = { name: 'Testians', techLevel: 2, hasShipyard: true };
+
+const economy: SystemEconomy = {
+  demand: { red: 'produces', green: 'neutral', blue: 'consumes' },
+  basePrice: { red: 7, green: 11, blue: 17 }
 };
 
-const fullStock = (amount: number): Stock => ({
-  food: amount,
-  water: amount,
-  ore: amount,
-  alloys: amount,
-  medicine: amount,
-  electronics: amount,
-  luxuries: amount
-});
+const fullStock = (amount: number): Stock =>
+  Object.fromEntries(RESOURCE_IDS.map((id) => [id, amount])) as Stock;
 
 describe('buy and sell', () => {
-  it('moves credits, cargo and stock both ways', () => {
+  it('moves credits, cargo and stock, and sold gas never returns to stock', () => {
     const ship = createShip();
-    const stock = fullStock(100);
-    const bought = buy(ship, farmers, stock, 'food', 5);
+    const bought = buy(ship, economy, fullStock(100), 'red2', 5);
     if (!bought.ok) throw new Error(bought.reason);
-    expect(bought.ship.cargo.food).toBe(5);
-    expect(bought.stock.food).toBe(95);
-    expect(bought.ship.credits).toBe(ship.credits - buyCost(farmers, 'food', 100, 5));
+    expect(bought.ship.cargo.red2).toBe(5);
+    expect(bought.stock.red2).toBe(95);
+    expect(bought.ship.credits).toBe(ship.credits - 14 * 5);
 
-    const sold = sell(bought.ship, farmers, bought.stock, 'food', 5);
+    const sold = sell(bought.ship, economy, 'red2', 5);
     if (!sold.ok) throw new Error(sold.reason);
-    expect(sold.ship.cargo.food).toBeUndefined();
-    expect(sold.stock.food).toBe(100);
+    expect(sold.ship.cargo.red2).toBeUndefined();
+    expect(sold.ship.credits).toBe(bought.ship.credits + priceFor(economy, 'red2').sell * 5);
     expect(sold.ship.credits).toBeLessThan(ship.credits);
   });
 
-  it('tracks the average price paid until the good is sold out', () => {
-    const stock = fullStock(100);
-    const first = buy(createShip(), farmers, stock, 'food', 4);
+  it('tracks the average price paid until the gas is sold out', () => {
+    const first = buy(createShip(), economy, fullStock(100), 'red1', 4);
     if (!first.ok) throw new Error(first.reason);
-    const firstCost = buyCost(farmers, 'food', 100, 4);
-    expect(first.ship.paid.food).toBe(firstCost / 4);
+    expect(first.ship.paid.red1).toBe(7);
 
-    const second = buy(first.ship, farmers, first.stock, 'food', 6);
+    const other = { ...economy, basePrice: { ...economy.basePrice, red: 9 } };
+    const second = buy(first.ship, other, first.stock, 'red1', 4);
     if (!second.ok) throw new Error(second.reason);
-    expect(second.ship.paid.food).toBeCloseTo((firstCost + buyCost(farmers, 'food', 96, 6)) / 10);
+    expect(second.ship.paid.red1).toBe(8);
 
-    const partly = sell(second.ship, farmers, second.stock, 'food', 3);
+    const partly = sell(second.ship, economy, 'red1', 3);
     if (!partly.ok) throw new Error(partly.reason);
-    expect(partly.ship.paid.food).toBe(second.ship.paid.food);
+    expect(partly.ship.paid.red1).toBe(8);
 
-    const all = sell(partly.ship, farmers, partly.stock, 'food', 7);
+    const all = sell(partly.ship, economy, 'red1', 5);
     if (!all.ok) throw new Error(all.reason);
-    expect(all.ship.paid.food).toBeUndefined();
+    expect(all.ship.paid.red1).toBeUndefined();
   });
 
   it('refuses invalid quantities, empty stock, overdrafts and overfull holds', () => {
     const ship = createShip();
     const stock = fullStock(100);
-    expect(buy(ship, farmers, stock, 'food', 0).ok).toBe(false);
-    expect(buy(ship, farmers, stock, 'food', 1.5).ok).toBe(false);
-    expect(buy({ ...ship, credits: 1 }, farmers, stock, 'luxuries', 1).ok).toBe(false);
-    expect(buy(ship, farmers, stock, 'water', shipStats(ship).cargoCapacity + 1).ok).toBe(false);
-    expect(buy(ship, farmers, { ...stock, ore: 0 }, 'ore', 1)).toEqual({
+    expect(buy(ship, economy, stock, 'red1', 0).ok).toBe(false);
+    expect(buy(ship, economy, stock, 'red1', 1.5).ok).toBe(false);
+    expect(buy({ ...ship, credits: 1 }, economy, stock, 'green5', 1).ok).toBe(false);
+    expect(buy(ship, economy, stock, 'red1', shipStats(ship).cargoCapacity + 1).ok).toBe(false);
+    expect(buy(ship, economy, { ...stock, green1: 0 }, 'green1', 1)).toEqual({
       ok: false,
       reason: 'Out of stock.'
     });
-    expect(buy(ship, farmers, { ...stock, ore: 3 }, 'ore', 4)).toEqual({
+    expect(buy(ship, economy, { ...stock, green1: 3 }, 'green1', 4)).toEqual({
       ok: false,
       reason: 'Only 3 in stock.'
     });
-    expect(sell(ship, farmers, stock, 'ore', 1).ok).toBe(false);
+    expect(sell(ship, economy, 'blue1', 1).ok).toBe(false);
   });
 
   it('does not mutate the original ship or stock', () => {
     const ship = createShip();
     const stock = fullStock(100);
-    buy(ship, farmers, stock, 'food', 3);
+    buy(ship, economy, stock, 'red1', 3);
     expect(ship.cargo).toEqual({});
-    expect(stock.food).toBe(100);
+    expect(stock.red1).toBe(100);
   });
 });
 

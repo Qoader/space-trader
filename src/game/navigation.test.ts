@@ -9,7 +9,11 @@ const system = (id: string, x: number): StarSystem => ({
   position: { x, y: 0 },
   starColor: 0xffffff,
   starRadius: 20,
-  planets: []
+  planets: [],
+  economy: {
+    demand: { red: 'produces', green: 'neutral', blue: 'consumes' },
+    basePrice: { red: 7, green: 11, blue: 17 }
+  }
 });
 
 describe('jump', () => {
