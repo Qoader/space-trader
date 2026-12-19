@@ -1,0 +1,21 @@
+import type { PlanetKind } from '../game/galaxy';
+
+export const PLANET_COLORS: Record<PlanetKind, number> = {
+  rocky: 0xa08f7a,
+  ocean: 0x3f86d9,
+  desert: 0xd9a55b,
+  ice: 0xcfe8f5,
+  lava: 0xe2542f,
+  gas: 0xc59ad6
+};
+
+export const COLORS = {
+  space: 0x05070f,
+  orbit: 0x26304d,
+  civilization: 0x7cf2b0,
+  ship: 0xf2f5ff,
+  shipEngine: 0x58c4ff,
+  lane: 0x3a4a7a,
+  jumpRange: 0x58c4ff,
+  selection: 0xffd166
+};

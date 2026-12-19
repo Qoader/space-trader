@@ -1,0 +1,39 @@
+<script lang="ts">
+  import type { GameController, GameSnapshot } from '../game/gameController';
+
+  let { snapshot, controller }: { snapshot: GameSnapshot; controller: GameController } = $props();
+  const reachable = $derived(snapshot.jumps.filter((j) => j.inRange));
+</script>
+
+<section class="sheet jump-panel" aria-label="Jump targets">
+  {#if snapshot.selectedJump}
+    {@const target = snapshot.selectedJump}
+    <h2>{target.system.name}</h2>
+    <p>
+      {target.distance.toFixed(1)} ly · {target.fuelCost} fuel · {target.system.planets.length} planets
+    </p>
+    <button
+      class="primary"
+      disabled={!target.inRange || !target.affordable}
+      onclick={() => controller.jumpTo(target.system.id)}
+    >
+      {#if !target.inRange}Out of range{:else if !target.affordable}Not enough fuel{:else}Jump to
+        {target.system.name}{/if}
+    </button>
+    <button onclick={() => controller.selectSystem(null)}>Cancel</button>
+  {:else}
+    <h2>Systems in range</h2>
+    <ul>
+      {#each reachable as option (option.system.id)}
+        <li>
+          <button onclick={() => controller.selectSystem(option.system.id)}>
+            <span>{option.system.name}</span>
+            <small>{option.distance.toFixed(1)} ly · {option.fuelCost} fuel</small>
+          </button>
+        </li>
+      {:else}
+        <li>No system within jump range.</li>
+      {/each}
+    </ul>
+  {/if}
+</section>

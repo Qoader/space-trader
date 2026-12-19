@@ -1,0 +1,4 @@
+# Wait one week (in minutes) before installing a newly published version of any dependency.
+minimumReleaseAge: 10080
+allowBuilds:
+  esbuild: true
