@@ -1,6 +1,7 @@
 import { Application, Container, Graphics } from 'pixi.js';
 import { findSystem, planetPosition, systemOuterRadius } from '../game/galaxy';
-import type { GameController, View } from '../game/gameController';
+import type { GameController } from '../game/gameController';
+import type { View } from '../game/state';
 import { shipStats } from '../game/ship';
 import { createRandom } from '../game/random';
 import { distance } from '../game/vector';

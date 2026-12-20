@@ -1,4 +1,4 @@
-import type { View } from '../game/gameController';
+import type { View } from '../game/state';
 import type { Vec2 } from '../game/vector';
 import { fitViewport, type Viewport } from './viewport';
 

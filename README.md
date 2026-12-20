@@ -64,9 +64,13 @@ Rules (`src/game/`, no Pixi or DOM; ESLint forbids importing `pixi.js` here):
   reason (`result.ts`); ships and stocks are immutable.
 - `ship.ts`: ship state, upgrade levels and the stats derived from them.
 - `navigation.ts`: interstellar jumps (range, fuel, hull wear).
+- `flight.ts`: in-system motion: orbiting a planet and flying toward a planet or a point.
+- `state.ts`: the shape of one session's mutable state and the queries on it (current system,
+  orbited planet, docked civilization).
+- `snapshot.ts`: the `GameSnapshot` Svelte renders, built from the state.
 - `gameController.ts`: one game session. Owns the mutable state, the `tick(dt)` simulation and
-  every command the UI may issue, and publishes a `GameSnapshot` to Svelte only when something
-  discrete changes (never per frame).
+  every command the UI may issue, and publishes a new snapshot only when something discrete
+  changes (never per frame).
 
 Rendering (`src/render/`):
 

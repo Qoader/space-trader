@@ -1,5 +1,6 @@
 <script lang="ts">
-  import type { GameController, GameSnapshot } from '../game/gameController';
+  import type { GameController } from '../game/gameController';
+  import type { GameSnapshot } from '../game/snapshot';
 
   let { snapshot, controller }: { snapshot: GameSnapshot; controller: GameController } = $props();
   const reachable = $derived(snapshot.jumps.filter((j) => j.inRange));

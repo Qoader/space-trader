@@ -1,5 +1,6 @@
 <script lang="ts">
-  import type { GameController, GameSnapshot } from '../game/gameController';
+  import type { GameController } from '../game/gameController';
+  import type { GameSnapshot } from '../game/snapshot';
   import { cargoUsed } from '../game/resources';
 
   let { snapshot, controller }: { snapshot: GameSnapshot; controller: GameController } = $props();

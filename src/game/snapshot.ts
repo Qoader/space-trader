@@ -1,0 +1,50 @@
+import type { SystemEconomy } from './economy';
+import type { ShipMode } from './flight';
+import type { Planet } from './galaxy';
+import { marketQuotes, type Quote } from './market';
+import { jumpOptions, type JumpOption } from './navigation';
+import { shipStats, type Ship, type ShipStats } from './ship';
+import { currentSystem, dockedAt, orbitingPlanet, type GameState, type View } from './state';
+
+/** What Svelte renders. Rebuilt only when something discrete changes, never per frame. */
+export type GameSnapshot = {
+  version: number;
+  view: View;
+  system: { id: string; name: string; economy: SystemEconomy };
+  planets: { id: string; name: string; kind: Planet['kind']; civilization: string | null }[];
+  mode: ShipMode;
+  orbiting: Planet | null;
+  docked: boolean;
+  ship: Ship;
+  stats: ShipStats;
+  quotes: Quote[];
+  jumps: JumpOption[];
+  selectedJump: JumpOption | null;
+  message: string | null;
+};
+
+export function buildSnapshot(state: GameState, version: number): GameSnapshot {
+  const system = currentSystem(state);
+  const docked = dockedAt(state);
+  const jumps = state.view === 'galaxy' ? jumpOptions(state.ship, state.galaxy, system) : [];
+  return {
+    version,
+    view: state.view,
+    system: { id: system.id, name: system.name, economy: system.economy },
+    planets: system.planets.map((p) => ({
+      id: p.id,
+      name: p.name,
+      kind: p.kind,
+      civilization: p.civilization?.name ?? null
+    })),
+    mode: state.mode,
+    orbiting: orbitingPlanet(state),
+    docked: state.docked,
+    ship: state.ship,
+    stats: shipStats(state.ship),
+    quotes: docked ? marketQuotes(system.economy, docked.stock, state.ship.cargo) : [],
+    jumps,
+    selectedJump: jumps.find((j) => j.system.id === state.selectedSystemId) ?? null,
+    message: state.message
+  };
+}

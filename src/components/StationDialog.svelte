@@ -1,5 +1,6 @@
 <script lang="ts">
-  import type { GameController, GameSnapshot } from '../game/gameController';
+  import type { GameController } from '../game/gameController';
+  import type { GameSnapshot } from '../game/snapshot';
   import { GAS_COLOURS, RESOURCES } from '../game/resources';
   import { UPGRADE_IDS, UPGRADES, cargoOf } from '../game/ship';
   import { FUEL_PRICE, repairCost, upgradeCost } from '../game/shipyard';
