@@ -17,8 +17,18 @@ import type { Viewport } from './viewport';
 /** After a zoom switches views, further zooming cannot switch back for this long. */
 export const TRANSITION_COOLDOWN_MS = 400;
 
-/** Screen size in pixels and the radius of the world a view shows. */
-export type Frame = { width: number; height: number; worldRadius: number };
+/**
+ * Screen size in pixels and the world a view shows: a circle of `worldRadius` around `origin`
+ * (default: the world origin) fits the screen at zoom 1, and the camera may pan `panRadius`
+ * (default: `worldRadius`) away from it.
+ */
+export type Frame = {
+  width: number;
+  height: number;
+  worldRadius: number;
+  origin?: Vec2;
+  panRadius?: number;
+};
 
 export type CameraRig = ReturnType<typeof createCameraRig>;
 
@@ -32,15 +42,36 @@ export function createCameraRig(
   measure: (view: View) => Frame,
   now: () => number = () => performance.now()
 ) {
+  // Cameras are relative to their view's origin, which is read when the camera resets and then
+  // kept: the galaxy map does not jump when the ship arrives somewhere else.
   const cameras: Record<View, Camera> = { system: defaultCamera(), galaxy: defaultCamera() };
+  const origins: Record<View, Vec2 | null> = { system: null, galaxy: null };
   let view = initialView;
   let transitionAt = -Infinity;
 
-  /** The viewport of a view's camera, after keeping the camera inside its world. */
-  function viewport(of: View): Viewport {
-    const { width, height, worldRadius } = measure(of);
-    cameras[of] = clampCamera(cameras[of], worldRadius);
+  const originOf = (of: View): Vec2 => (origins[of] ??= measure(of).origin ?? { x: 0, y: 0 });
+
+  function resetCamera(of: View, camera: Camera = defaultCamera()) {
+    origins[of] = null;
+    cameras[of] = camera;
+  }
+
+  /** The viewport of a view's camera around its origin, after keeping it inside its world. */
+  function relativeViewport(of: View): Viewport {
+    const { width, height, worldRadius, panRadius = worldRadius } = measure(of);
+    cameras[of] = clampCamera(cameras[of], panRadius);
     return cameraViewport(width, height, worldRadius, cameras[of]);
+  }
+
+  /** The viewport of a view's camera, in world coordinates. */
+  function viewport(of: View): Viewport {
+    const relative = relativeViewport(of);
+    const origin = originOf(of);
+    return {
+      centerX: relative.centerX - origin.x * relative.scale,
+      centerY: relative.centerY - origin.y * relative.scale,
+      scale: relative.scale
+    };
   }
 
   return {
@@ -54,12 +85,12 @@ export function createCameraRig(
     follow(current: View): boolean {
       if (current === view) return false;
       view = current;
-      cameras[view] = defaultCamera();
+      resetCamera(view);
       return true;
     },
 
     pan(dx: number, dy: number) {
-      const current = viewport(view); // clamps the camera first
+      const current = relativeViewport(view); // clamps the camera first
       cameras[view] = panCamera(cameras[view], current, dx, dy);
     },
 
@@ -69,14 +100,19 @@ export function createCameraRig(
      * `galaxyFocus`.
      */
     zoom(at: Vec2, factor: number, galaxyFocus: Vec2): View | null {
-      const current = viewport(view); // clamps the camera first
+      const current = relativeViewport(view); // clamps the camera first
       const camera = cameras[view];
       const next = zoomTransition(view, camera.zoom * factor);
       if (next && now() - transitionAt > TRANSITION_COOLDOWN_MS) {
         transitionAt = now();
+        resetCamera(next);
+        const origin = originOf(next);
         cameras[next] =
           next === 'galaxy'
-            ? { center: galaxyFocus, zoom: GALAXY_ENTRY_ZOOM }
+            ? {
+                center: { x: galaxyFocus.x - origin.x, y: galaxyFocus.y - origin.y },
+                zoom: GALAXY_ENTRY_ZOOM
+              }
             : { center: { x: 0, y: 0 }, zoom: SYSTEM_ENTRY_ZOOM };
         view = next;
         return next;
@@ -88,7 +124,7 @@ export function createCameraRig(
 
     /** Shows the whole current view again. */
     reset() {
-      cameras[view] = defaultCamera();
+      resetCamera(view);
     }
   };
 }

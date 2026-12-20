@@ -2,7 +2,7 @@ import type { SystemEconomy } from './economy';
 import type { ShipMode } from './flight';
 import type { Planet } from './galaxy';
 import { marketQuotes, type Quote } from './market';
-import { jumpOptions, type JumpOption } from './navigation';
+import { jumpOption, jumpOptions, type JumpOption } from './navigation';
 import { shipStats, type Ship, type ShipStats } from './ship';
 import { findSystem } from './galaxy';
 import { currentSystem, dockedAt, orbitingPlanet, type GameState, type View } from './state';
@@ -21,6 +21,7 @@ export type GameSnapshot = {
   ship: Ship;
   stats: ShipStats;
   quotes: Quote[];
+  /** Systems within jump range, nearest first (galaxy map only). */
   jumps: JumpOption[];
   selectedJump: JumpOption | null;
   /** Name of the system a jump under way is heading to. */
@@ -50,7 +51,11 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
     stats: shipStats(state.ship),
     quotes: docked ? marketQuotes(system.economy, docked.stock, state.ship.cargo) : [],
     jumps,
-    selectedJump: jumps.find((j) => j.system.id === state.selectedSystemId) ?? null,
+    // The map may select any system it shows, in range or not.
+    selectedJump:
+      state.view === 'galaxy' && state.selectedSystemId
+        ? jumpOption(state.ship, system, findSystem(state.galaxy, state.selectedSystemId))
+        : null,
     jumpingTo: state.jump ? findSystem(state.galaxy, state.jump.toSystemId).name : null,
     message: state.message
   };

@@ -1,0 +1,66 @@
+import { Container, Graphics } from 'pixi.js';
+import type { Galaxy } from '../game/galaxy';
+import { drawGalaxySystems, type WorldRect } from './draw/galaxyView';
+import { screenToWorld, type Viewport } from './viewport';
+
+/** Screen pixels drawn beyond each edge of the screen, so small pans need no redraw. */
+const MARGIN_PX = 160;
+/** Zoom change, either way, a drawing may be scaled by before it is redrawn sharp. */
+const MAX_RESCALE = 1.25;
+
+/**
+ * The galaxy map's systems. The systems around the screen are drawn once, then pans and small
+ * zooms only move and scale the drawing; it is redrawn when the screen leaves the drawn area or
+ * the zoom changes too much, so a pan does not rebuild hundreds of shapes every frame.
+ *
+ * Caching the drawing as a texture (`cacheAsTexture`) was tried and halved the frame rate in
+ * headless Chromium's software renderer: a large texture costs more to fill than the circles.
+ */
+export function createGalaxySystemsLayer() {
+  const graphics = new Graphics();
+  const layer = new Container();
+  layer.addChild(graphics);
+  let drawn: { viewport: Viewport; rect: WorldRect; galaxy: Galaxy } | null = null;
+
+  const screenRect = (viewport: Viewport, width: number, height: number, margin: number) => {
+    const a = screenToWorld(viewport, { x: -margin, y: -margin });
+    const b = screenToWorld(viewport, { x: width + margin, y: height + margin });
+    return { x0: a.x, y0: a.y, x1: b.x, y1: b.y };
+  };
+
+  return {
+    layer,
+
+    /** Shows the systems for `viewport` on a `width` × `height` screen. */
+    show(galaxy: Galaxy, viewport: Viewport, width: number, height: number) {
+      layer.visible = true;
+      const visible = screenRect(viewport, width, height, 0);
+      const k = drawn ? viewport.scale / drawn.viewport.scale : 1;
+      const covered =
+        drawn !== null &&
+        drawn.galaxy === galaxy &&
+        k <= MAX_RESCALE &&
+        k >= 1 / MAX_RESCALE &&
+        visible.x0 >= drawn.rect.x0 &&
+        visible.y0 >= drawn.rect.y0 &&
+        visible.x1 <= drawn.rect.x1 &&
+        visible.y1 <= drawn.rect.y1;
+      if (!covered) {
+        drawn = { viewport, rect: screenRect(viewport, width, height, MARGIN_PX), galaxy };
+        drawGalaxySystems(graphics, galaxy, viewport, drawn.rect);
+      }
+      // Drawn at screen point s for the drawing's viewport; now at centre + (s − centre₀)·k.
+      const scale = drawn ? viewport.scale / drawn.viewport.scale : 1;
+      const from = drawn?.viewport ?? viewport;
+      layer.scale.set(scale);
+      layer.position.set(
+        viewport.centerX - from.centerX * scale,
+        viewport.centerY - from.centerY * scale
+      );
+    },
+
+    hide() {
+      layer.visible = false;
+    }
+  };
+}

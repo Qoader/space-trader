@@ -1,9 +1,10 @@
 import { Application, Container, Graphics } from 'pixi.js';
 import { systemOuterRadius } from '../game/galaxy';
 import type { GameController } from '../game/gameController';
-import { currentSystem, type View } from '../game/state';
+import { currentSystem } from '../game/state';
 import { createCameraRig } from './cameraRig';
 import { drawGalaxyView } from './draw/galaxyView';
+import { createGalaxySystemsLayer } from './galaxySystemsLayer';
 import { drawShip } from './draw/ship';
 import { drawStarfield } from './draw/starfield';
 import { drawSystemView } from './draw/systemView';
@@ -16,9 +17,12 @@ export type GameRuntime = { destroy: () => void };
 
 const MAX_FRAME_SECONDS = 0.1;
 const FADE_SECONDS = 0.25;
-/** World units shown beyond the outermost orbit in the system view, and beyond the galaxy rim. */
+/** World units shown beyond the outermost orbit in the system view. */
 const SYSTEM_VIEW_MARGIN = 70;
-const GALAXY_VIEW_MARGIN = 6;
+/** Light years the galaxy map shows around the current system, fitted to the screen. */
+const GALAXY_MAP_RADIUS = 110;
+/** Light years the galaxy map may be panned away from the system it opened on. */
+const GALAXY_PAN_RADIUS = 500;
 
 /**
  * Owns the Pixi application: startup, the frame loop that ticks the controller and redraws, and
@@ -34,22 +38,29 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
 
   const stars = new Graphics();
   const scene = new Graphics();
+  const systems = createGalaxySystemsLayer();
   const shipLayer = new Graphics();
   /** The map itself, faded in after a view switch; the starfield stays put. */
   const content = new Container();
-  content.addChild(scene, shipLayer);
+  content.addChild(scene, systems.layer, shipLayer);
   const root = new Container();
   root.addChild(stars, content);
 
-  const worldRadius = (view: View) =>
-    view === 'galaxy'
-      ? state.galaxy.radius + GALAXY_VIEW_MARGIN
-      : systemOuterRadius(currentSystem(state)) + SYSTEM_VIEW_MARGIN;
-  const rig = createCameraRig(state.view, (view) => ({
-    width: app.screen.width,
-    height: app.screen.height,
-    worldRadius: worldRadius(view)
-  }));
+  const rig = createCameraRig(state.view, (view) => {
+    const screen = { width: app.screen.width, height: app.screen.height };
+    if (view === 'system') {
+      return {
+        ...screen,
+        worldRadius: systemOuterRadius(currentSystem(state)) + SYSTEM_VIEW_MARGIN
+      };
+    }
+    return {
+      ...screen,
+      worldRadius: GALAXY_MAP_RADIUS,
+      origin: currentSystem(state).position,
+      panRadius: GALAXY_PAN_RADIUS
+    };
+  });
 
   const fadeIn = () => (content.alpha = 0);
   /** Catches view switches made by buttons: they show the whole new view. */
@@ -99,8 +110,11 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
     // Exposed for e2e tests, which cannot see inside the canvas.
     const zoom = rig.zoomOf(state.view).toFixed(2);
     if (app.canvas.dataset.zoom !== zoom) app.canvas.dataset.zoom = zoom;
-    if (state.view === 'galaxy') drawGalaxyView(scene, shipLayer, state, viewport);
-    else {
+    if (state.view === 'galaxy') {
+      systems.show(state.galaxy, viewport, app.screen.width, app.screen.height);
+      drawGalaxyView(scene, shipLayer, state, viewport);
+    } else {
+      systems.hide();
       drawSystemView(scene, state, viewport);
       drawShip(shipLayer, state, viewport);
     }

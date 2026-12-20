@@ -30,13 +30,16 @@ export type ShipStats = {
   maxGasTier: number;
 };
 
+/** Jump range, in light years, of an engine at `level`. The galaxy's range tiers follow it. */
+export const jumpRangeAt = (level: number): number => 22 + level * 8;
+
 export function shipStats(ship: Ship): ShipStats {
   const { engine, hull, cargo, fuelTank, containment } = ship.upgrades;
   return {
     maxHull: 100 + hull * 50,
     maxFuel: 40 + fuelTank * 20,
     cargoCapacity: 20 + cargo * 15,
-    jumpRange: 22 + engine * 8,
+    jumpRange: jumpRangeAt(engine),
     maxGasTier: 1 + containment
   };
 }

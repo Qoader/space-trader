@@ -32,6 +32,7 @@ const system: StarSystem = {
   position: { x: 0, y: 0 },
   starColor: 0xffffff,
   starRadius: 20,
+  tier: 0,
   planets: [planet],
   economy: {
     demand: { red: 'produces', green: 'neutral', blue: 'consumes' },

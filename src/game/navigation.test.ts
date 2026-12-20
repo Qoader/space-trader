@@ -9,6 +9,7 @@ const system = (id: string, x: number): StarSystem => ({
   position: { x, y: 0 },
   starColor: 0xffffff,
   starRadius: 20,
+  tier: 0,
   planets: [],
   economy: {
     demand: { red: 'produces', green: 'neutral', blue: 'consumes' },

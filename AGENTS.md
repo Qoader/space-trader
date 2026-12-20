@@ -33,6 +33,9 @@ pnpm test:e2e      # Playwright; also runs in CI
 - The dev VM has about 1 GB of RAM plus swap. Run e2e on one worker:
   `pnpm exec playwright test --workers=1`. If nothing listens on port 4173, Playwright builds
   and serves the app itself.
+- Frame rates measured here are pessimistic: headless Chromium renders WebGL in software. The
+  system view runs at ~28 fps, the galaxy map at ~15 (zoom 1) and ~9 (zoomed out). Caching the
+  map as a texture (`cacheAsTexture`) made it slower here, not faster.
 - Only the Chromium headless shell is installed:
   `pnpm exec playwright install chromium --only-shell`.
 
@@ -47,6 +50,8 @@ pnpm test:e2e      # Playwright; also runs in CI
   space, or on the planet the ship already orbits, does nothing. E2E tests tap the star at the
   centre, which no orbit comes near.
 - `flyToPlanet` is ignored in galaxy view.
+- E2E wheel and tap gestures aim at the middle of the canvas. Keep HUD sheets clear of it on a
+  phone: a taller jump panel once swallowed the wheel events and broke the zoom test.
 - Canvas input uses DOM pointer events, not Pixi's (`src/render/gestures.ts`, unit-tested with
   fake timers): a pointer that moves more than 8 px pans instead of tapping. Zooming out past `SYSTEM_EXIT_ZOOM` opens the galaxy map, zooming in past
   `GALAXY_EXIT_ZOOM` returns to the system (`src/render/camera.ts`); after a switch, zoom cannot
@@ -65,9 +70,9 @@ pnpm test:e2e      # Playwright; also runs in CI
 - Jumps wear the hull (`HULL_WEAR_PER_LIGHT_YEAR`) but never below 1.
 - Shipyard upgrades need tech level ≥ next upgrade level.
 - Trade goods are gases: `ResourceId` is colour + tier (`red1` … `blue5`), labelled
-  "Red gas T1" in the UI, so e2e buttons read "Buy 1 Green gas T1". Markets list only gases in
+  "Red gas T1" in the UI, so e2e buttons read "Buy 1 Red gas T1". Markets list only gases in
   stock or in the hold, and each planet stocks only tiers up to its tech level and never the
-  system's consumed colour. With `?seed=1` the starting system produces green, consumes red.
+  system's consumed colour. With `?seed=1` the starting system produces red, consumes blue.
   Unit tests can use the produced colour's tier 1, which every civilization in the system sells.
 - Each tier costs 10× the one below, and buying tier N needs gas containment level N − 1
   (`shipStats(ship).maxGasTier`); a new ship carries only tier 1.
@@ -79,7 +84,20 @@ pnpm test:e2e      # Playwright; also runs in CI
 - Bump `GENERATOR_VERSION` (`galaxy.ts`) whenever a seed would build a different galaxy, and
   `SAVE_VERSION` (`save.ts`) whenever `SavedGame` or the `Ship` it holds changes shape: old saves
   are then discarded instead of pointing at systems that no longer exist.
-- Galaxy generation draws from one random stream per system, so adding or removing a `random`
-  call in `generateSystem` reshuffles everything after it (e.g. seed 1's starting civilization). The star tint is one
-  `random.next()` draw, taken where the old palette `pick` was; `starColorFor` turns it and the
-  produced gas colour into the star colour once the economy exists.
+- The galaxy is endless: there is no list of systems. Ask `systemsNear(galaxy, point, radius)`
+  or `findSystem(galaxy, id)`; ids name their sector (`s3_-2_b1`: sector 3, −2, cluster system
+  1; `e`/`n` instead of `b` for stops on the sector's east or north lane). The start system is
+  `s0_0_b0`. Sectors are built lazily into a bounded cache, so a system object may be rebuilt:
+  compare systems by id, not identity.
+- Range tiers are tested, not just intended: `galaxy.test.ts` checks over several seeds that a
+  ship with `RANGE_TIERS[k]` reaches every system of tier ≤ k and none beyond. If you change
+  sector, cluster or lane sizes, keep the inequalities in the comments of `laneStops` and
+  `CLUSTER_CELLS` true, and run that test.
+- Generation draws from independent streams (`hashSeed(seed, 'sector' | 'lane' | 'system' |
+'centre' | 'density', …)`), so a change to one sector's draws never moves another sector, but
+  adding or removing a `random` call in `generateSystem` reshuffles every system (e.g. seed 1's
+  starting civilization). The star tint is one `random.next()` draw; `starColorFor` turns it and
+  the produced gas colour into the star colour once the economy exists.
+- The galaxy map is centred on the system it opened on (the rig latches each view's origin when
+  its camera resets) and draws only the systems on screen, into a layer redrawn only when the
+  viewport changes.

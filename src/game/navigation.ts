@@ -1,4 +1,4 @@
-import type { Galaxy, StarSystem } from './galaxy';
+import { systemsNear, type Galaxy, type StarSystem } from './galaxy';
 import { fail } from './result';
 import { shipStats, type Ship, type ShipResult } from './ship';
 import { distance } from './vector';
@@ -33,9 +33,9 @@ export function jumpOption(ship: Ship, from: StarSystem, to: StarSystem): JumpOp
   };
 }
 
-/** Every other system, nearest first, with what a jump there would take. */
+/** Every other system within jump range, nearest first, with what a jump there would take. */
 export function jumpOptions(ship: Ship, galaxy: Galaxy, from: StarSystem): JumpOption[] {
-  return galaxy.systems
+  return systemsNear(galaxy, from.position, shipStats(ship).jumpRange)
     .filter((s) => s.id !== from.id)
     .map((s) => jumpOption(ship, from, s))
     .sort((a, b) => a.distance - b.distance);

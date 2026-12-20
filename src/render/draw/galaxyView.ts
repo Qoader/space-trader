@@ -1,5 +1,5 @@
 import type { Graphics } from 'pixi.js';
-import { findSystem } from '../../game/galaxy';
+import { findSystem, systemsNear, type Galaxy } from '../../game/galaxy';
 import { shipStats } from '../../game/ship';
 import { JUMP_CHARGE_SECONDS, JUMP_TRAVEL_SECONDS } from '../../game/navigation';
 import { currentSystem, type GameState, type JumpInProgress } from '../../game/state';
@@ -8,8 +8,8 @@ import { worldToScreen, type Viewport } from '../viewport';
 import { drawShipJumping, drawShipMarker } from './ship';
 
 /**
- * The galaxy map: jump range, the selected route, every system and the ship's marker, or the
- * jump under way.
+ * The galaxy map's overlays: jump range, the selected route and the ship's marker, or the jump
+ * under way. The systems themselves are drawn by `drawGalaxySystems`, on a layer above.
  */
 export function drawGalaxyView(
   scene: Graphics,
@@ -17,35 +17,46 @@ export function drawGalaxyView(
   state: GameState,
   viewport: Viewport
 ) {
-  const { galaxy } = state;
   const here = worldToScreen(viewport, currentSystem(state).position);
   const range = shipStats(state.ship).jumpRange * viewport.scale;
   scene.clear();
   if (state.jump) {
-    drawSystems(scene, state, viewport);
     drawJump(scene, shipLayer, state, state.jump, viewport);
     return;
   }
   scene.circle(here.x, here.y, range).fill({ color: COLORS.jumpRange, alpha: 0.07 });
   scene.circle(here.x, here.y, range).stroke({ color: COLORS.jumpRange, width: 1, alpha: 0.5 });
   if (state.selectedSystemId) {
-    const t = worldToScreen(viewport, findSystem(galaxy, state.selectedSystemId).position);
+    const t = worldToScreen(viewport, findSystem(state.galaxy, state.selectedSystemId).position);
     scene
       .moveTo(here.x, here.y)
       .lineTo(t.x, t.y)
       .stroke({ color: COLORS.selection, width: 1.5, alpha: 0.8 });
     scene.circle(t.x, t.y, 9).stroke({ color: COLORS.selection, width: 2 });
   }
-  drawSystems(scene, state, viewport);
   drawShipMarker(shipLayer, here);
 }
 
-function drawSystems(scene: Graphics, { galaxy }: GameState, viewport: Viewport) {
-  for (const system of galaxy.systems) {
+/** A world-space rectangle, in light years. */
+export type WorldRect = { x0: number; y0: number; x1: number; y1: number };
+
+/** Every system inside `rect`, drawn for `viewport`. The galaxy is endless: draw only an area. */
+export function drawGalaxySystems(
+  g: Graphics,
+  galaxy: Galaxy,
+  viewport: Viewport,
+  rect: WorldRect
+) {
+  g.clear();
+  const centre = { x: (rect.x0 + rect.x1) / 2, y: (rect.y0 + rect.y1) / 2 };
+  const radius = Math.hypot(rect.x1 - rect.x0, rect.y1 - rect.y0) / 2;
+  for (const system of systemsNear(galaxy, centre, radius)) {
+    const { x, y } = system.position;
+    if (x < rect.x0 || x > rect.x1 || y < rect.y0 || y > rect.y1) continue;
     const p = worldToScreen(viewport, system.position);
-    scene.circle(p.x, p.y, 3.5).fill(system.starColor);
+    g.circle(p.x, p.y, 3.5).fill(system.starColor);
     if (system.planets.some((planet) => planet.civilization))
-      scene.circle(p.x, p.y, 6).stroke({ color: COLORS.civilization, width: 1, alpha: 0.6 });
+      g.circle(p.x, p.y, 6).stroke({ color: COLORS.civilization, width: 1, alpha: 0.6 });
   }
 }
 

@@ -17,23 +17,23 @@ test('docks, buys and sells goods at the starting civilization', async ({ page }
   const station = page.getByRole('dialog');
   await expect(station).toBeVisible();
 
-  const stock = Number(await station.getByTestId('stock-green1').textContent());
-  await station.getByRole('button', { name: 'Buy 1 Green gas T1' }).click();
-  await station.getByRole('button', { name: 'Buy 1 Green gas T1' }).click();
-  await expect(station.getByTestId('held-green1')).toHaveText('2');
-  await expect(station.getByTestId('stock-green1')).toHaveText(String(stock - 2));
-  await expect(station.getByTestId('paid-green1')).toHaveText(/^@\d+$/);
+  const stock = Number(await station.getByTestId('stock-red1').textContent());
+  await station.getByRole('button', { name: 'Buy 1 Red gas T1' }).click();
+  await station.getByRole('button', { name: 'Buy 1 Red gas T1' }).click();
+  await expect(station.getByTestId('held-red1')).toHaveText('2');
+  await expect(station.getByTestId('stock-red1')).toHaveText(String(stock - 2));
+  await expect(station.getByTestId('paid-red1')).toHaveText(/^@\d+$/);
   await expect(page.getByTestId('cargo')).toHaveText('2/20');
 
-  await station.getByRole('button', { name: 'Sell 1 Green gas T1' }).click();
-  await expect(station.getByTestId('held-green1')).toHaveText('1');
+  await station.getByRole('button', { name: 'Sell 1 Red gas T1' }).click();
+  await expect(station.getByTestId('held-red1')).toHaveText('1');
 
-  await expect(station.getByTestId('demand-green')).toContainText('produces');
+  await expect(station.getByTestId('demand-red')).toContainText('produces');
   await station.getByRole('button', { name: '×5' }).click();
-  await station.getByRole('button', { name: 'Buy 5 Green gas T1' }).click();
-  await expect(station.getByTestId('held-green1')).toHaveText('6');
-  await station.getByRole('button', { name: 'Sell 5 Green gas T1' }).click();
-  await expect(station.getByTestId('held-green1')).toHaveText('1');
+  await station.getByRole('button', { name: 'Buy 5 Red gas T1' }).click();
+  await expect(station.getByTestId('held-red1')).toHaveText('6');
+  await station.getByRole('button', { name: 'Sell 5 Red gas T1' }).click();
+  await expect(station.getByTestId('held-red1')).toHaveText('1');
 
   await station.getByRole('tab', { name: 'Shipyard' }).click();
   await station.getByRole('button', { name: /^Upgrade Cargo bay/ }).click();

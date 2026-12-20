@@ -3,7 +3,8 @@
 Mobile-first 2D space trading game built with Svelte, PixiJS, Vite and TypeScript.
 
 Fly your ship between the planets of a star system, then jump between star systems on the
-galaxy map. Planets may host civilizations: dock with them to trade gas, refuel, repair your
+endless galaxy map: clusters of stars joined by lanes, whose gaps need a longer jump range the
+further you go from the start, where civilizations are more advanced. Planets may host civilizations: dock with them to trade gas, refuel, repair your
 hull and upgrade your ship. Gas comes in three colours (red, green, blue) and five tiers; each
 tier is worth ten times the one below, and a civilization refines every tier up to its tech level.
 Your ship starts able to carry only tier 1: each level of the gas containment upgrade unlocks
@@ -61,7 +62,9 @@ root). Vite's `base` is `/space-trader/` to match the Pages URL.
 Rules (`src/game/`, no Pixi or DOM; ESLint forbids importing `pixi.js` here):
 
 - `random.ts`: seeded random streams. Game rules never use `Math.random`.
-- `galaxy.ts`: galaxy, star system and planet generation from one seed, orbits, start position.
+- `galaxy.ts`: the endless galaxy, built lazily sector by sector from one seed (clusters, lanes,
+  range tiers), star system and planet generation, orbits, start position. See
+  [the plan](docs/procedural-generation.md) for how range tiers are guaranteed.
   `GENERATOR_VERSION` names what a seed builds.
 - `civilizations.ts`: civilization data and names. `resources.ts`: the gases (colour × tier)
   and the tier price ladder.
@@ -96,6 +99,8 @@ Rendering (`src/render/`):
   between the system view and the galaxy map.
 - `hitTest.ts`: which planet or star system a tap lands on.
 - `draw/`: drawing of the starfield, the system view, the galaxy map and the ship.
+- `galaxySystemsLayer.ts`: the galaxy map's systems, drawn around the screen and moved on pan
+  instead of being rebuilt each frame.
 - `viewport.ts`: pure world ↔ screen mapping. `palette.ts`: colours.
 
 `src/urlOptions.ts` reads the `?seed` and `?speed` URL parameters into controller options.

@@ -1,6 +1,6 @@
 # Procedural generation plan
 
-Status: step 1 done; steps 2–5 not started.
+Status: steps 1 and 2 done; steps 3–5 not started.
 
 The galaxy has been generated from a seed since the start (`generateGalaxy`), but every player
 got seed 1, the disc held a fixed 36 systems, and planet kinds ignored their orbit. This plan
@@ -54,21 +54,40 @@ makes each game a new galaxy, makes the galaxy endless, and gives star systems m
   is hidden. Game time is saved too, so orbits, flights and jumps resume where they were.
 - The HUD shows the galaxy seed; the galaxy map offers "New galaxy", after a confirmation.
 
-### 2. Endless galaxy of clusters
+### 2. Endless galaxy of clusters (done)
 
-- Square chunks (about 60 ly) seeded with `hashSeed(seed, 'chunk', cx, cy)`; system ids such as
-  `c3_-2_1` stay stable whichever chunks were generated first.
-- A seeded noise value per chunk picks cluster or void. Inside a chunk, at most one system per
-  jittered grid cell: spacing needs no cross-chunk checks, and bounded jitter caps the gap
-  between neighbours, so a cluster is connected at 22 ly by construction.
-- Void widths follow distance from the start: a ring reachable at 22 ly, then gaps needing
-  30, 38, 46, 54 ly. A property test runs a breadth-first search over many seeds to prove each
-  tier is reachable with its range.
-- Tech level = ring tier ± 1, clamped to 1–5. The start chunk always holds a shipyard.
-- `Galaxy` becomes `{ seed, systemsNear(pos, r), getSystem(id) }` with a bounded cache. Stubs
-  (position, name, economy, star colour) are cheap; planets are generated on first use.
-- Names: a larger syllable namer; rare duplicates are accepted (no global uniqueness set).
-- Bump `GENERATOR_VERSION`.
+As built (`src/game/galaxy.ts`; the constants there carry the exact numbers):
+
+- **Sectors.** The plane is a grid of 140 ly sectors. Each holds one cluster around its centre
+  (jittered ±4 ly) and owns the lanes to its east and north neighbours. Ids name the sector:
+  `s3_-2_b1` (cluster system 1 of sector 3, −2), `s3_-2_e4` / `s3_-2_n4` (lane stops).
+- **Clusters and voids.** Smoothed per-sector noise sets a cluster's size: 1 system (a void)
+  up to 29 lattice cells, 11 ly apart, grown from the centre as one 4-connected patch and turned
+  a random angle. Neighbouring cells are under 14.3 ly apart, so a cluster is connected at 22 ly.
+- **Lanes.** Systems strung 10–12.5 ly apart, bowed sideways, with one gap in the middle sized
+  for the lane's range tier `t`: longer than `RANGE_TIERS[t − 1]`, at most `RANGE_TIERS[t]`.
+  Every stop before the gap projects onto the lane's chord short of the gap's near side, every
+  stop after it beyond the far side, and clusters reach at most 36.1 ly from their centre while
+  a gap's near side is at least 37.6 ly out: nothing crosses a gap with a shorter hop.
+- **Which lanes exist.** Each sector has a parent, a 4-neighbour nearer the start, and always
+  keeps the lane to it; other lanes exist with 30 % chance. Neighbours without a lane are over
+  56.5 ly apart, beyond any range. Parents never lie in a higher tier, so every tier connects
+  back to the start.
+- **Range tiers.** A sector's tier is `floor(distance in sectors / 2)`, capped at 4. A lane
+  between tiers takes the higher one; a lane within a tier may be easier. `galaxy.test.ts`
+  checks with a breadth-first search over several seeds that `RANGE_TIERS[k]` reaches every
+  system of tier ≤ k and none beyond.
+- **Tech.** Civilizations have tech level `1 + tier ± 1`, clamped to 1–5. The start system
+  (`s0_0_b0`, in a cluster of at least 15 cells) always has a shipyard.
+- **Lazy and bounded.** `Galaxy` is `{ seed, sectors }`: sectors are built on demand from the
+  seed alone (order never matters) and cached, at most 256. Query with `systemsNear` and
+  `findSystem`. Planets are generated with their sector; that costs ~60 ms for 81 sectors cold,
+  under 1 ms warm, so no further laziness was needed.
+- **Names** come from a syllable namer per system; duplicates are rare and accepted.
+- **Map.** The galaxy map is centred on the system it opened on (110 ly fit the screen, pannable
+  500 ly), draws only the systems on screen and moves that drawing on pan instead of rebuilding
+  it. The jump panel is capped at 30 % of the screen height, since clusters put many systems in
+  range.
 
 ### 3. Fog of war, Sensors upgrade, ship-centred map
 
@@ -76,8 +95,8 @@ makes each game a new galaxy, makes the galaxy endless, and gives star systems m
   scanned (name and colour shown); the rest are dim dots.
 - New `sensors` upgrade (tech-gated like the others), e.g. 15 ly + 10 per level. Bump
   `SAVE_VERSION` (the ship's upgrade record changes).
-- The galaxy view is centred on the current system and shows a few jump ranges around it; the
-  camera rig needs a centre offset instead of a disc around the origin.
+- The galaxy view is already centred on the current system (step 2). Still to decide: whether to
+  allow zooming out further than 157 ly on an endless map, and what fog hides at that scale.
 
 ### 4. Richer star systems
 
