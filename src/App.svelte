@@ -1,25 +1,54 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
-  import { createGameController } from './game/gameController';
-  import { optionsFromQuery } from './urlOptions';
+  import { onMount, untrack } from 'svelte';
+  import { browserStore, newSession, startSession, storeSession } from './session';
   import GameCanvas from './components/GameCanvas.svelte';
   import Hud from './components/Hud.svelte';
   import StationDialog from './components/StationDialog.svelte';
   import JumpPanel from './components/JumpPanel.svelte';
 
-  const controller = createGameController(optionsFromQuery(window.location.search));
-  let snapshot = $state(controller.getSnapshot());
-  const unsubscribe = controller.subscribe((next) => (snapshot = next));
-  onDestroy(unsubscribe);
+  const store = browserStore();
+  const search = window.location.search;
+  // Raw: a deep proxy would wrap the controller's mutable state, which the render loop reads.
+  let session = $state.raw(startSession(search, store));
+  // Set at once by the subscription below; the initial value is the same snapshot.
+  let snapshot = $state(untrack(() => session.controller.getSnapshot()));
+
+  // Snapshots are published only on discrete changes, so saving on each one is cheap.
+  $effect(() => {
+    const current = session;
+    return current.controller.subscribe((next) => {
+      snapshot = next;
+      storeSession(current, store);
+    });
+  });
+
+  // Game time moves between snapshots: save it too when the player leaves the page.
+  onMount(() => {
+    const saveNow = () => storeSession(session, store);
+    const onVisibility = () => document.visibilityState === 'hidden' && saveNow();
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', saveNow);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', saveNow);
+    };
+  });
+
+  function newGalaxy() {
+    if (!window.confirm('Start over in a new galaxy? Your ship and credits will be lost.')) return;
+    session = newSession(search, session.persistent);
+  }
 </script>
 
 <main class="game">
-  <GameCanvas {controller} />
-  <Hud {snapshot} {controller} />
+  {#key session}
+    <GameCanvas controller={session.controller} />
+  {/key}
+  <Hud {snapshot} controller={session.controller} onNewGalaxy={newGalaxy} />
   {#if snapshot.view === 'galaxy'}
-    <JumpPanel {snapshot} {controller} />
+    <JumpPanel {snapshot} controller={session.controller} />
   {/if}
   {#if snapshot.docked && snapshot.orbiting?.civilization}
-    <StationDialog {snapshot} {controller} />
+    <StationDialog {snapshot} controller={session.controller} />
   {/if}
 </main>

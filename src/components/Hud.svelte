@@ -3,14 +3,21 @@
   import type { GameSnapshot } from '../game/snapshot';
   import { cargoUsed } from '../game/resources';
 
-  let { snapshot, controller }: { snapshot: GameSnapshot; controller: GameController } = $props();
+  let {
+    snapshot,
+    controller,
+    onNewGalaxy
+  }: { snapshot: GameSnapshot; controller: GameController; onNewGalaxy: () => void } = $props();
   let destinationsOpen = $state(false);
 
   const pct = (value: number, max: number) => Math.round((value / max) * 100);
 </script>
 
 <header class="hud-top">
-  <h1 data-testid="system-name">{snapshot.system.name}</h1>
+  <div class="title-row">
+    <h1 data-testid="system-name">{snapshot.system.name}</h1>
+    <span class="seed">Galaxy <span data-testid="seed">{snapshot.seed}</span></span>
+  </div>
   <dl class="gauges">
     <div>
       <dt>Credits</dt>
@@ -53,6 +60,7 @@
     <button onclick={() => controller.showSystem()} disabled={snapshot.jumpingTo !== null}>
       Back to system
     </button>
+    <button onclick={onNewGalaxy} disabled={snapshot.jumpingTo !== null}>New galaxy</button>
   {/if}
 </nav>
 

@@ -68,8 +68,21 @@ small {
   background: linear-gradient(#05070fee, #05070f00);
   pointer-events: none;
 }
+.title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.3rem;
+}
+.title-row .seed {
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .hud-top h1 {
-  margin: 0 0 0.3rem;
+  margin: 0;
   font-size: 1rem;
   letter-spacing: 0.05em;
 }

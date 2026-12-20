@@ -41,8 +41,13 @@ First-time e2e setup: `pnpm exec playwright install chromium --only-shell`.
 Dependencies only install versions that have been published for at least a week
 (`minimumReleaseAge` in `pnpm-workspace.yaml`).
 
-URL parameters: `?seed=42` picks the galaxy, `?speed=20` speeds up in-system flight (the e2e
-tests use both).
+Each new game is a random galaxy, saved in localStorage after every change, so a reload resumes
+it; "New galaxy" on the galaxy map starts over. The HUD shows the galaxy's seed.
+
+URL parameters: `?seed=42` pins the galaxy (such a game is neither loaded nor saved), `?speed=20`
+speeds up in-system flight (the e2e tests use both).
+
+Plans: [procedural generation](docs/procedural-generation.md).
 
 ## Deployment
 
@@ -57,6 +62,7 @@ Rules (`src/game/`, no Pixi or DOM; ESLint forbids importing `pixi.js` here):
 
 - `random.ts`: seeded random streams. Game rules never use `Math.random`.
 - `galaxy.ts`: galaxy, star system and planet generation from one seed, orbits, start position.
+  `GENERATOR_VERSION` names what a seed builds.
 - `civilizations.ts`: civilization data and names. `resources.ts`: the gases (colour × tier)
   and the tier price ladder.
 - `economy.ts`: each system's gas economy (demand and seeded base price per colour, shared by
@@ -71,6 +77,8 @@ Rules (`src/game/`, no Pixi or DOM; ESLint forbids importing `pixi.js` here):
   doing one or the other; it cannot stop at an arbitrary point.
 - `state.ts`: the shape of one session's mutable state and the queries on it (current system,
   orbited planet, docked civilization).
+- `save.ts`: the `SavedGame` stored between visits (the state without its galaxy, which the seed
+  rebuilds) and the checks a stored save must pass.
 - `snapshot.ts`: the `GameSnapshot` Svelte renders, built from the state.
 - `gameController.ts`: one game session. Owns the mutable state, the `tick(dt)` simulation and
   every command the UI may issue, and publishes a new snapshot only when something discrete
@@ -91,6 +99,8 @@ Rendering (`src/render/`):
 - `viewport.ts`: pure world ↔ screen mapping. `palette.ts`: colours.
 
 `src/urlOptions.ts` reads the `?seed` and `?speed` URL parameters into controller options.
+`src/session.ts` decides which game a page load shows (pinned seed, saved game or a new random
+galaxy), picks random seeds and writes saves to localStorage.
 
 UI (`src/components/`): Svelte components render the snapshot and call controller commands.
 `Hud.svelte` (gauges, controls, destinations), `JumpPanel.svelte` (galaxy map targets),

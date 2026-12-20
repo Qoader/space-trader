@@ -10,6 +10,8 @@ import { currentSystem, dockedAt, orbitingPlanet, type GameState, type View } fr
 /** What Svelte renders. Rebuilt only when something discrete changes, never per frame. */
 export type GameSnapshot = {
   version: number;
+  /** The galaxy's seed: the same seed builds the same galaxy. */
+  seed: number;
   view: View;
   system: { id: string; name: string; economy: SystemEconomy };
   planets: { id: string; name: string; kind: Planet['kind']; civilization: string | null }[];
@@ -32,6 +34,7 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
   const jumps = state.view === 'galaxy' ? jumpOptions(state.ship, state.galaxy, system) : [];
   return {
     version,
+    seed: state.galaxy.seed,
     view: state.view,
     system: { id: system.id, name: system.name, economy: system.economy },
     planets: system.planets.map((p) => ({

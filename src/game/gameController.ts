@@ -12,11 +12,13 @@ import {
   generateGalaxy,
   outermostPlanet,
   planetPosition,
-  startingPlanet
+  startingPlanet,
+  type Galaxy
 } from './galaxy';
 import { restockSystem } from './market';
 import { JUMP_SECONDS, jump } from './navigation';
 import { RESOURCES, type ResourceId } from './resources';
+import { saveGame, type SavedGame } from './save';
 import { createShip, type ShipResult, type UpgradeId } from './ship';
 import { refuel, repair, upgrade } from './shipyard';
 import { buildSnapshot, type GameSnapshot } from './snapshot';
@@ -24,7 +26,10 @@ import { currentSystem, dockedAt, orbitingPlanet, type GameState } from './state
 import { buy, sell } from './trading';
 
 export type GameControllerOptions = {
+  /** Galaxy of a new game. Ignored when `saved` is given. */
   seed?: number;
+  /** Resumes a stored game instead of starting a new one. Throws if it does not fit its galaxy. */
+  saved?: SavedGame;
   /** Divides in-system flight times. Tests use it to keep journeys short. */
   speedMultiplier?: number;
 };
@@ -36,28 +41,13 @@ export type GameController = ReturnType<typeof createGameController>;
  * UI issues, and publishes a snapshot whenever something discrete changes.
  */
 export function createGameController({
-  seed = 1,
+  seed: newSeed = 1,
+  saved,
   speedMultiplier = 1
 }: GameControllerOptions = {}) {
+  const seed = saved?.seed ?? newSeed;
   const galaxy = generateGalaxy(seed);
-  const start = startingPlanet(galaxy);
-  const startPose = orbitPose(start.planet, 0);
-  const state: GameState = {
-    galaxy,
-    time: 0,
-    systemId: start.system.id,
-    shipPosition: startPose.position,
-    shipHeading: startPose.heading,
-    mode: { kind: 'orbiting', planetId: start.planet.id, phase: 0 },
-    docked: false,
-    view: 'system',
-    selectedSystemId: null,
-    jump: null,
-    ship: createShip(),
-    jumps: 0,
-    stocks: restockSystem(start.system, seed, 0),
-    message: null
-  };
+  const state = saved ? restoredState(galaxy, saved) : newGameState(galaxy);
   const listeners = new Set<(snapshot: GameSnapshot) => void>();
   let version = 0;
   let snapshot = buildSnapshot(state, version);
@@ -123,6 +113,8 @@ export function createGameController({
   return {
     state,
     getSnapshot: () => snapshot,
+    /** The session as it stands, ready to store. */
+    save: () => saveGame(state),
     subscribe(listener: (snapshot: GameSnapshot) => void) {
       listeners.add(listener);
       listener(snapshot);
@@ -215,5 +207,62 @@ export function createGameController({
     upgrade: (id: UpgradeId) =>
       applyTrade(upgrade(state.ship, docked().civilization, id), 'Upgrade installed.'),
     dismissMessage: () => say(null)
+  };
+}
+
+/** A new game: orbiting the starting planet, on a new ship. */
+function newGameState(galaxy: Galaxy): GameState {
+  const start = startingPlanet(galaxy);
+  const startPose = orbitPose(start.planet, 0);
+  return {
+    galaxy,
+    time: 0,
+    systemId: start.system.id,
+    shipPosition: startPose.position,
+    shipHeading: startPose.heading,
+    mode: { kind: 'orbiting', planetId: start.planet.id, phase: 0 },
+    docked: false,
+    view: 'system',
+    selectedSystemId: null,
+    jump: null,
+    ship: createShip(),
+    jumps: 0,
+    stocks: restockSystem(start.system, galaxy.seed, 0),
+    message: null
+  };
+}
+
+/** A stored game in its galaxy. Throws when an id in the save names nothing there. */
+function restoredState(galaxy: Galaxy, saved: SavedGame): GameState {
+  const system = findSystem(galaxy, saved.systemId);
+  const { mode } = saved;
+  const planet = findPlanet(
+    system,
+    mode.kind === 'orbiting' ? mode.planetId : mode.target.planetId
+  );
+  if (saved.jump) findSystem(galaxy, saved.jump.toSystemId);
+  if (saved.docked && !(planet.civilization && saved.stocks[planet.id])) {
+    throw new Error(`Saved game docked at ${planet.id}, which has no market`);
+  }
+  // A flight's pose comes back on the first tick; until then the ship waits where it set off.
+  const pose =
+    mode.kind === 'orbiting'
+      ? orbitPose(planet, saved.time, mode.phase)
+      : { position: mode.from, heading: 0 };
+  return {
+    galaxy,
+    time: saved.time,
+    systemId: system.id,
+    shipPosition: pose.position,
+    shipHeading: pose.heading,
+    mode,
+    docked: saved.docked,
+    view: saved.jump ? 'galaxy' : saved.view,
+    selectedSystemId: null,
+    jump: saved.jump,
+    ship: saved.ship,
+    jumps: saved.jumps,
+    stocks: saved.stocks,
+    message: null
   };
 }

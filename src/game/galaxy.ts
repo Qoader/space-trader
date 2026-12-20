@@ -36,6 +36,12 @@ export type StarSystem = {
 
 export type Galaxy = { seed: number; systems: StarSystem[]; radius: number };
 
+/**
+ * Bump whenever generation changes what a seed builds: saves made with another version are
+ * discarded, since their ids would point into a different galaxy.
+ */
+export const GENERATOR_VERSION = 1;
+
 export type GalaxyOptions = { systemCount?: number; radius?: number; minSpacing?: number };
 
 /** Centre hue (degrees) of each gas colour's star tint. */

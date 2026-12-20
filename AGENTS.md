@@ -13,6 +13,8 @@ pnpm test:e2e      # Playwright; also runs in CI
 ```
 
 - Vitest and the Vite build strip types without checking them. Only `pnpm check` type-checks.
+- In `App.svelte`, keep the session in `$state.raw`: a deep `$state` proxy would wrap the
+  controller's mutable state, which the render loop reads and the controller mutates directly.
 - Prettier is enforced in CI (`pnpm format:check`). Run `pnpm format` before committing.
 
 ## Toolchain
@@ -71,6 +73,12 @@ pnpm test:e2e      # Playwright; also runs in CI
   (`shipStats(ship).maxGasTier`); a new ship carries only tier 1.
 - Stocks live only for the current system (`state.stocks`) and are rebuilt on each jump. Prices
   never move; selling never adds stock.
+- Without `?seed=`, the app loads and saves its game in localStorage (`src/session.ts`). E2E
+  tests that rely on a known galaxy pin the seed; Playwright gives every test a fresh context, so
+  a test without a seed starts with nothing saved.
+- Bump `GENERATOR_VERSION` (`galaxy.ts`) whenever a seed would build a different galaxy, and
+  `SAVE_VERSION` (`save.ts`) whenever `SavedGame` or the `Ship` it holds changes shape: old saves
+  are then discarded instead of pointing at systems that no longer exist.
 - Galaxy generation draws from one random stream per system, so adding or removing a `random`
   call in `generateSystem` reshuffles everything after it (e.g. seed 1's starting civilization). The star tint is one
   `random.next()` draw, taken where the old palette `pick` was; `starColorFor` turns it and the
