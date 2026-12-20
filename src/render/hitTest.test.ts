@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateGalaxy, planetPosition, sectorSystems } from '../game/galaxy';
+import { generateGalaxy, planetPosition, sectorSystems, systemsNear } from '../game/galaxy';
 import { TAP_SLOP, planetAt, systemAt } from './hitTest';
 
 const galaxy = generateGalaxy(1);
@@ -29,7 +29,24 @@ describe('planetAt', () => {
     expect(planetAt(system, time, planetPosition(planet, time), 1)?.id).toBe(planet.id);
   });
 
+  it('finds a moon rather than the planet it circles', () => {
+    const withMoon = systemsNear(galaxy, { x: 0, y: 0 }, 300).find((s) =>
+      s.planets.some((p) => p.moons.length > 0)
+    )!;
+    const moon = withMoon.planets.find((p) => p.moons.length > 0)!.moons[0]!;
+    const time = 30;
+    expect(planetAt(withMoon, time, planetPosition(moon, time), 2)?.id).toBe(moon.id);
+  });
+
   it('finds nothing at the star', () => {
     expect(planetAt(system, 0, { x: 0, y: 0 }, 1)).toBeNull();
+  });
+
+  it('lets a tap on the star win over a planet within the slop', () => {
+    const inner = system.planets[0]!;
+    // So zoomed out that the innermost planet is within the slop of the centre.
+    const scale = (TAP_SLOP - 2) / inner.orbitRadius;
+    expect(planetAt(system, 0, { x: 0, y: 0 }, scale)).toBeNull();
+    expect(planetAt(system, 0, planetPosition(inner, 0), scale)?.id).toBe(inner.id);
   });
 });

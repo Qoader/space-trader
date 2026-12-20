@@ -1,14 +1,18 @@
 import {
   planetPosition,
+  systemBodies,
   systemsNear,
   type Galaxy,
   type Planet,
   type StarSystem
 } from '../game/galaxy';
+import { starsAt } from '../game/stars';
 import { distance, type Vec2 } from '../game/vector';
 
 /** Taps within this many screen pixels of a planet or star select it. */
 export const TAP_SLOP = 28;
+/** Taps within this many screen pixels of a star's centre land on the star. */
+const STAR_TAP_PX = 10;
 /** A planet drawn larger than the slop is also hit this many pixels beyond its edge. */
 const PLANET_EDGE_SLOP = 8;
 
@@ -27,9 +31,18 @@ export function planetAt(
   world: Vec2,
   scale: number
 ): Planet | null {
-  const hit = system.planets
+  const hit = systemBodies(system)
     .map((planet) => ({ planet, d: distance(planetPosition(planet, time), world) * scale }))
     .filter(({ planet, d }) => d <= Math.max(TAP_SLOP, planet.radius * scale + PLANET_EDGE_SLOP))
     .sort((a, b) => a.d - b.d)[0];
-  return hit?.planet ?? null;
+  if (!hit) return null;
+  // A tap on a star does nothing, even when a planet is within the tap slop: zoomed out on a
+  // phone, the slop reaches the innermost orbits.
+  const onStar = starsAt({ radius: system.starRadius, color: 0 }, system.companion, time).some(
+    (star) => {
+      const d = distance(star.position, world) * scale;
+      return d <= Math.max(star.radius * scale, STAR_TAP_PX) && d < hit.d;
+    }
+  );
+  return onStar ? null : hit.planet;
 }

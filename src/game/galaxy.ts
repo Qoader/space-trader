@@ -10,12 +10,16 @@ import {
   BINARY_CLEARANCE,
   binaryReach,
   MAX_BELTS,
+  MOON_CIVILIZATION_CHANCE,
+  MOON_KINDS,
+  moonCount,
   pickStarType,
   pickWeighted,
   STAR_TYPE_INFO,
   ZONE_CIVILIZATION_CHANCE,
   ZONE_KINDS,
   zoneAt,
+  type Zone,
   type Belt,
   type Companion,
   type StarType
@@ -24,18 +28,32 @@ import {
 export const PLANET_KINDS = ['rocky', 'ocean', 'desert', 'ice', 'lava', 'gas'] as const;
 export type PlanetKind = (typeof PLANET_KINDS)[number];
 
-export type Planet = {
-  id: string;
-  name: string;
-  kind: PlanetKind;
-  radius: number;
-  /** Distance from the star, in system units. */
+/** A circular orbit around the system's centre, or around a planet for a moon. */
+export type Orbit = {
+  /** Distance from what it circles, in system units. */
   orbitRadius: number;
   /** Seconds for one full orbit. */
   orbitPeriod: number;
   /** Angle (radians) at time 0. */
   orbitPhase: number;
+};
+
+/**
+ * A planet, or a moon circling one. Both can be flown to, orbited and docked at; a moon's
+ * civilization never has a shipyard, and jumps always arrive at a planet.
+ */
+export type Planet = Orbit & {
+  id: string;
+  name: string;
+  kind: PlanetKind;
+  radius: number;
   civilization: Civilization | null;
+  /** For a moon, the id of its planet; null for a planet. */
+  parentId: string | null;
+  /** For a moon, a copy of its planet's orbit, which its position composes with. */
+  parentOrbit: Orbit | null;
+  /** The moons circling a planet, innermost first. A moon has none. */
+  moons: Planet[];
 };
 
 export type StarSystem = {
@@ -70,7 +88,7 @@ export type Galaxy = { seed: number; sectors: Map<string, StarSystem[]> };
  * Bump whenever generation changes what a seed builds: saves made with another version are
  * discarded, since their ids would point into a different galaxy.
  */
-export const GENERATOR_VERSION = 3;
+export const GENERATOR_VERSION = 4;
 
 /**
  * Jump range needed to cross into each range tier: tier 0 surrounds the start and needs a new
@@ -416,6 +434,32 @@ function starName(random: Random): string {
 const techLevelFor = (random: Random, tier: number) =>
   Math.min(5, Math.max(1, 1 + tier + random.int(-1, 1)));
 
+/** Distance from a planet's or moon's surface at which the ship orbits it. */
+export const ORBIT_GAP = 14;
+/** Clear space between the ship's orbits around a planet and around its moons, or two moons. */
+const MOON_CLEARANCE = 4;
+
+/**
+ * A planet's kind, size and moon orbits (relative to it) for a zone, before its own orbit is
+ * placed: its moons decide how much room it needs.
+ */
+function formPlanet(random: Random, zone: Zone) {
+  const kind = pickWeighted(random, ZONE_KINDS[zone]);
+  const radius = kind === 'gas' ? random.range(16, 24) : random.range(7, 13);
+  const moonOrbits: { radius: number; orbitRadius: number }[] = [];
+  // A moon's orbit clears the ship's orbit around the planet, and the ship's orbit around the
+  // moon clears the planet's; moons clear each other the same way.
+  let moonEdge = radius + ORBIT_GAP;
+  for (let m = moonCount(random, kind); m > 0; m--) {
+    const moonRadius = random.range(3, 5);
+    const orbitRadius = moonEdge + MOON_CLEARANCE + ORBIT_GAP + moonRadius + random.range(0, 8);
+    moonOrbits.push({ radius: moonRadius, orbitRadius });
+    moonEdge = orbitRadius + moonRadius + ORBIT_GAP;
+  }
+  const extent = Math.max(radius, ...moonOrbits.map((m) => m.orbitRadius + m.radius));
+  return { zone, kind, radius, moonOrbits, extent };
+}
+
 /** Kepler-ish: outer orbits take longer. Seconds for one turn at `orbitRadius`. */
 const orbitPeriodAt = (orbitRadius: number) => 60 * Math.pow(orbitRadius / 100, 1.5);
 
@@ -454,30 +498,66 @@ function generateSystem(
   for (let i = 0; i < planetCount; i++) {
     const previous = planets[i - 1];
     if (previous) orbit += random.range(...info.spacing);
-    // The zone picks the kind, the kind the size; a big planet then pushes its orbit out.
-    const kind = pickWeighted(random, ZONE_KINDS[zoneAt(starType, orbit)]);
-    const radius = kind === 'gas' ? random.range(16, 24) : random.range(7, 13);
-    orbit = previous
-      ? Math.max(orbit, previous.orbitRadius + previous.radius + radius + PLANET_CLEARANCE)
-      : Math.max(orbit, reach + radius + STAR_CLEARANCE);
-    const civilization: Civilization | null = random.chance(
-      ZONE_CIVILIZATION_CHANCE[zoneAt(starType, orbit)]
-    )
+    // The zone picks the kind, the kind the size and moons; a big planet then pushes its orbit
+    // out so it clears its neighbour, moons included. Pushed into the next zone, it forms
+    // again for that zone: zones only go hot → temperate → cold, so this settles.
+    // The orbit only grows, so the zone only advances: at most two re-forms.
+    let formed = formPlanet(random, zoneAt(starType, orbit));
+    for (;;) {
+      orbit = Math.max(
+        orbit,
+        previous
+          ? previous.orbitRadius + planetExtent(previous) + formed.extent + PLANET_CLEARANCE
+          : reach + formed.extent + STAR_CLEARANCE
+      );
+      if (zoneAt(starType, orbit) === formed.zone) break;
+      formed = formPlanet(random, zoneAt(starType, orbit));
+    }
+    const { kind, radius, moonOrbits } = formed;
+    const zone = zoneAt(starType, orbit);
+    const planetId = `${id}-p${i}`;
+    const planetName = `${name} ${ROMAN[i]}`;
+    const civilization: Civilization | null = random.chance(ZONE_CIVILIZATION_CHANCE[zone])
       ? {
           name: civilizationName(random.pick, random.int(2, 3)),
           techLevel: techLevelFor(random, tier),
           hasShipyard: random.chance(0.6)
         }
       : null;
-    planets.push({
-      id: `${id}-p${i}`,
-      name: `${name} ${ROMAN[i]}`,
-      kind,
-      radius,
+    const planetOrbit = {
       orbitRadius: orbit,
       orbitPeriod: orbitPeriodAt(orbit),
+      orbitPhase: random.range(0, Math.PI * 2)
+    };
+    const moons: Planet[] = moonOrbits.map((moon, m) => ({
+      id: `${planetId}-m${m}`,
+      name: `${planetName} ${'abc'[m]}`,
+      kind: pickWeighted(random, MOON_KINDS[zone]),
+      radius: moon.radius,
+      orbitRadius: moon.orbitRadius,
+      orbitPeriod: random.range(8, 15) * (m + 1),
       orbitPhase: random.range(0, Math.PI * 2),
-      civilization
+      civilization: random.chance(MOON_CIVILIZATION_CHANCE[zone])
+        ? {
+            name: civilizationName(random.pick, 2),
+            techLevel: techLevelFor(random, tier),
+            hasShipyard: false
+          }
+        : null,
+      parentId: planetId,
+      parentOrbit: planetOrbit,
+      moons: []
+    }));
+    planets.push({
+      id: planetId,
+      name: planetName,
+      kind,
+      radius,
+      ...planetOrbit,
+      civilization,
+      parentId: null,
+      parentOrbit: null,
+      moons
     });
   }
 
@@ -488,7 +568,10 @@ function generateSystem(
     const outer = planets[i]!;
     const width = random.range(8, 16);
     const room = (outer.orbitRadius - inner.orbitRadius - width) / 2;
-    if (random.chance(BELT_CHANCE) && room >= Math.max(inner.radius, outer.radius) + 6) {
+    if (
+      random.chance(BELT_CHANCE) &&
+      room >= Math.max(planetExtent(inner), planetExtent(outer)) + 6
+    ) {
       const orbitRadius = (inner.orbitRadius + outer.orbitRadius) / 2;
       belts.push({
         orbitRadius,
@@ -556,9 +639,25 @@ function hslToRgb(hue: number, saturation: number, lightness: number): number {
 
 /** Planet position (relative to its star) at the given game time, in seconds. */
 export function planetPosition(planet: Planet, time: number): Vec2 {
-  const angle = planet.orbitPhase + (time / planet.orbitPeriod) * Math.PI * 2;
-  return { x: Math.cos(angle) * planet.orbitRadius, y: Math.sin(angle) * planet.orbitRadius };
+  const own = orbitOffset(planet, time);
+  if (!planet.parentOrbit) return own;
+  const parent = orbitOffset(planet.parentOrbit, time);
+  return { x: parent.x + own.x, y: parent.y + own.y };
 }
+
+/** Where a body on `orbit` is at game time `time`, relative to what it circles. */
+function orbitOffset(orbit: Orbit, time: number): Vec2 {
+  const angle = orbit.orbitPhase + (time / orbit.orbitPeriod) * Math.PI * 2;
+  return { x: Math.cos(angle) * orbit.orbitRadius, y: Math.sin(angle) * orbit.orbitRadius };
+}
+
+/** Every planet and moon of a system, each planet followed by its moons. */
+export const systemBodies = (system: StarSystem): Planet[] =>
+  system.planets.flatMap((planet) => [planet, ...planet.moons]);
+
+/** How far from its centre a planet and its moons reach. */
+export const planetExtent = (planet: Planet): number =>
+  Math.max(planet.radius, ...planet.moons.map((m) => m.orbitRadius + m.radius));
 
 /** The planet on the system's outermost orbit: jumps arrive orbiting it. Orbits grow outward. */
 export function outermostPlanet(system: StarSystem): Planet {
@@ -568,11 +667,14 @@ export function outermostPlanet(system: StarSystem): Planet {
 }
 
 /** Radius of the system's outermost orbit. */
-export const systemOuterRadius = (system: StarSystem): number =>
-  system.planets.at(-1)?.orbitRadius ?? 200;
+export const systemOuterRadius = (system: StarSystem): number => {
+  const outer = system.planets.at(-1);
+  return outer ? outer.orbitRadius + planetExtent(outer) : 200;
+};
 
+/** A planet or moon of the system, by id. */
 export function findPlanet(system: StarSystem, id: string): Planet {
-  const planet = system.planets.find((p) => p.id === id);
+  const planet = systemBodies(system).find((p) => p.id === id);
   if (!planet) throw new Error(`Unknown planet ${id} in ${system.id}`);
   return planet;
 }

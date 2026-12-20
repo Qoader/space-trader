@@ -23,7 +23,10 @@ const planet: Planet = {
   orbitRadius: 100,
   orbitPeriod: 60,
   orbitPhase: 0,
-  civilization: null
+  civilization: null,
+  parentId: null,
+  parentOrbit: null,
+  moons: []
 };
 
 const system: StarSystem = {

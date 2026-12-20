@@ -1,8 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { generateGalaxy, systemsNear, type StarSystem } from './galaxy';
+import {
+  findPlanet,
+  generateGalaxy,
+  ORBIT_GAP,
+  planetExtent,
+  planetPosition,
+  systemBodies,
+  systemsNear,
+  type StarSystem
+} from './galaxy';
 import { createRandom } from './random';
 import {
   binaryReach,
+  MOON_KINDS,
   pickWeighted,
   STAR_TYPE_INFO,
   STAR_TYPES,
@@ -51,18 +61,18 @@ describe('star systems', () => {
         ? binaryReach(system.starRadius, system.companion)
         : system.starRadius;
       const [first] = system.planets;
-      expect(first!.orbitRadius - first!.radius).toBeGreaterThan(reach + 10);
+      expect(first!.orbitRadius - planetExtent(first!)).toBeGreaterThan(reach + 10);
       system.planets.slice(1).forEach((planet, i) => {
         const previous = system.planets[i]!;
-        expect(planet.orbitRadius - planet.radius).toBeGreaterThan(
-          previous.orbitRadius + previous.radius
+        expect(planet.orbitRadius - planetExtent(planet)).toBeGreaterThan(
+          previous.orbitRadius + planetExtent(previous)
         );
       });
       expect(system.belts.length).toBeLessThanOrEqual(2);
       for (const belt of system.belts) {
         for (const planet of system.planets) {
           expect(Math.abs(planet.orbitRadius - belt.orbitRadius)).toBeGreaterThan(
-            belt.width / 2 + planet.radius
+            belt.width / 2 + planetExtent(planet)
           );
         }
         expect(belt.orbitRadius).toBeLessThan(system.planets.at(-1)!.orbitRadius);
@@ -110,5 +120,51 @@ describe('pickWeighted', () => {
     expect(counts.c).toBe(0);
     expect(counts.a / counts.b).toBeGreaterThan(2.5);
     expect(counts.a / counts.b).toBeLessThan(3.5);
+  });
+});
+
+describe('moons', () => {
+  const moons = systems.flatMap((system) =>
+    system.planets.flatMap((planet) => planet.moons.map((moon) => ({ system, planet, moon })))
+  );
+
+  it('circle their planet as it moves', () => {
+    expect(moons.length).toBeGreaterThan(20);
+    for (const { planet, moon } of moons.slice(0, 30)) {
+      for (const time of [0, 13, 40]) {
+        expect(distance(planetPosition(moon, time), planetPosition(planet, time))).toBeCloseTo(
+          moon.orbitRadius
+        );
+      }
+    }
+  });
+
+  it("keep the ship's orbits around a planet and its moons apart", () => {
+    for (const { planet } of moons) {
+      let edge = planet.radius + ORBIT_GAP;
+      for (const moon of planet.moons) {
+        expect(moon.orbitRadius - moon.radius - ORBIT_GAP).toBeGreaterThan(edge);
+        edge = moon.orbitRadius + moon.radius + ORBIT_GAP;
+      }
+    }
+  });
+
+  it('host outposts with markets but never shipyards, and form after their zone', () => {
+    const civs = moons.filter(({ moon }) => moon.civilization);
+    expect(civs.length).toBeGreaterThan(0);
+    expect(civs.every(({ moon }) => moon.civilization?.hasShipyard === false)).toBe(true);
+    for (const { system, planet, moon } of moons) {
+      expect(moon.parentId).toBe(planet.id);
+      expect(moon.moons).toEqual([]);
+      expect(Object.keys(MOON_KINDS[zoneAt(system.starType, planet.orbitRadius)])).toContain(
+        moon.kind
+      );
+    }
+  });
+
+  it('are found by id with the planets, and have unique ids', () => {
+    for (const { system, moon } of moons) expect(findPlanet(system, moon.id)).toBe(moon);
+    const ids = systems.flatMap((s) => systemBodies(s).map((b) => b.id));
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });

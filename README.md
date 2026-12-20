@@ -5,8 +5,9 @@ Mobile-first 2D space trading game built with Svelte, PixiJS, Vite and TypeScrip
 Fly your ship between the planets of a star system, then jump between star systems on the
 endless galaxy map: clusters of stars joined by lanes, whose gaps need a longer jump range the
 further you go from the start, where civilizations are more advanced. The map shows only what
-your sensors have scanned around the systems you have visited; upgrade them to see further. Planets may host civilizations: dock with them to trade gas, refuel, repair your
-hull and upgrade your ship. Gas comes in three colours (red, green, blue) and five tiers; each
+your sensors have scanned around the systems you have visited; upgrade them to see further.
+Planets and their moons may host civilizations: dock with them to trade gas and refuel, and at a
+planet's shipyard repair your hull and upgrade your ship (moon outposts have none). Gas comes in three colours (red, green, blue) and five tiers; each
 tier is worth ten times the one below, and a civilization refines every tier up to its tech level.
 Your ship starts able to carry only tier 1: each level of the gas containment upgrade unlocks
 the next tier.
@@ -76,8 +77,8 @@ Rules (`src/game/`, no Pixi or DOM; ESLint forbids importing `pixi.js` here):
   prices. Every transaction returns a new `Ship` (a purchase also a new `Stock`) or a refusal
   reason (`result.ts`); ships and stocks are immutable.
 - `ship.ts`: ship state, upgrade levels and the stats derived from them.
-- `stars.ts`: star types, orbit zones and the planet kinds each forms, belts, binary pairs and
-  where their stars are at a given time.
+- `stars.ts`: star types, orbit zones and the planet and moon kinds each forms, belts, binary
+  pairs and where their stars are at a given time.
 - `exploration.ts`: fog of war: which systems the sensors have scanned around visited systems.
 - `navigation.ts`: interstellar jumps (range, fuel, hull wear, and how long a jump takes).
 - `flight.ts`: in-system motion: orbiting a planet and flying to another. The ship is always

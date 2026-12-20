@@ -1,6 +1,6 @@
 import type { Graphics } from 'pixi.js';
 import { scannedNear } from '../../game/exploration';
-import { findSystem, systemsNear } from '../../game/galaxy';
+import { findSystem, systemBodies, systemsNear } from '../../game/galaxy';
 import { shipStats } from '../../game/ship';
 import { JUMP_CHARGE_SECONDS, JUMP_TRAVEL_SECONDS } from '../../game/navigation';
 import { currentSystem, type GameState, type JumpInProgress } from '../../game/state';
@@ -64,7 +64,7 @@ export function drawGalaxySystems(
       continue;
     }
     g.circle(p.x, p.y, 3.5).fill(system.starColor);
-    if (system.planets.some((planet) => planet.civilization))
+    if (systemBodies(system).some((body) => body.civilization))
       g.circle(p.x, p.y, 6).stroke({ color: COLORS.civilization, width: 1, alpha: 0.6 });
   }
 }

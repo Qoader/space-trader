@@ -81,6 +81,27 @@ export const ZONE_KINDS: Record<Zone, Partial<Record<PlanetKind, number>>> = {
   cold: { ice: 45, gas: 55 }
 };
 
+/** The kinds a moon forms in each zone, with their weights. */
+export const MOON_KINDS: Record<Zone, Partial<Record<PlanetKind, number>>> = {
+  hot: { rocky: 1, lava: 1 },
+  temperate: { rocky: 3, desert: 1, ocean: 1 },
+  cold: { ice: 3, rocky: 1 }
+};
+
+/** Chance that a moon in each zone hosts a civilization: an outpost with a market only. */
+export const MOON_CIVILIZATION_CHANCE: Record<Zone, number> = {
+  hot: 0.08,
+  temperate: 0.35,
+  cold: 0.08
+};
+
+/** How many moons a planet of each kind may have: [min, max], or a chance of one. */
+export function moonCount(random: Random, kind: PlanetKind): number {
+  if (kind === 'gas') return random.int(0, 2);
+  if (kind === 'lava') return 0;
+  return random.chance(0.3) ? 1 : 0;
+}
+
 /** Chance that a planet in each zone hosts a civilization. */
 export const ZONE_CIVILIZATION_CHANCE: Record<Zone, number> = {
   hot: 0.12,

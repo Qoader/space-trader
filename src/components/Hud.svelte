@@ -76,7 +76,11 @@
           disabled={snapshot.mode.kind === 'orbiting' && snapshot.mode.planetId === planet.id}
         >
           <span>{planet.name}</span>
-          <small>{planet.kind}{planet.civilization ? ` · ${planet.civilization}` : ''}</small>
+          <small>
+            {planet.kind}{planet.moon ? ' moon' : ''}{planet.civilization
+              ? ` · ${planet.civilization}`
+              : ''}
+          </small>
         </button>
       </li>
     {/each}

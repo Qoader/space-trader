@@ -1,5 +1,5 @@
 import type { Graphics } from 'pixi.js';
-import { planetPosition } from '../../game/galaxy';
+import { planetPosition, type Planet } from '../../game/galaxy';
 import { createRandom } from '../../game/random';
 import { STAR_TYPE_INFO, starsAt, type Belt } from '../../game/stars';
 import { currentSystem, type GameState } from '../../game/state';
@@ -35,11 +35,29 @@ export function drawSystemView(scene: Graphics, state: GameState, viewport: View
       .circle(centre.x, centre.y, planet.orbitRadius * s)
       .stroke({ color: COLORS.orbit, width: 1 });
     const p = worldToScreen(viewport, planetPosition(planet, state.time));
-    const r = Math.max(4, planet.radius * s);
-    scene.circle(p.x, p.y, r).fill(PLANET_COLORS[planet.kind]);
-    if (planet.civilization) {
-      scene.circle(p.x, p.y, r + 4).stroke({ color: COLORS.civilization, width: 1.5, alpha: 0.9 });
+    for (const moon of planet.moons) {
+      scene
+        .circle(p.x, p.y, moon.orbitRadius * s)
+        .stroke({ color: COLORS.orbit, width: 1, alpha: 0.6 });
+      drawBody(scene, moon, state.time, viewport, 2.5);
     }
+    drawBody(scene, planet, state.time, viewport, 4);
+  }
+}
+
+/** A planet or moon, at least `minRadius` pixels across, ringed if it hosts a civilization. */
+function drawBody(
+  scene: Graphics,
+  body: Planet,
+  time: number,
+  viewport: Viewport,
+  minRadius: number
+) {
+  const p = worldToScreen(viewport, planetPosition(body, time));
+  const r = Math.max(minRadius, body.radius * viewport.scale);
+  scene.circle(p.x, p.y, r).fill(PLANET_COLORS[body.kind]);
+  if (body.civilization) {
+    scene.circle(p.x, p.y, r + 4).stroke({ color: COLORS.civilization, width: 1.5, alpha: 0.9 });
   }
 }
 

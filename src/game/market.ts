@@ -1,13 +1,13 @@
 import type { Civilization } from './civilizations';
 import { priceFor, type Demand, type SystemEconomy } from './economy';
-import type { StarSystem } from './galaxy';
+import { systemBodies, type StarSystem } from './galaxy';
 import { createRandom, hashSeed } from './random';
 import { RESOURCE_IDS, RESOURCES, type ResourceId } from './resources';
 
 /** Units of each gas a planet's market holds. */
 export type Stock = Record<ResourceId, number>;
 
-/** Market stocks of the current system, by planet id (civilized planets only). */
+/** Market stocks of the current system, by planet or moon id (civilized ones only). */
 export type SystemStocks = Record<string, Stock>;
 
 export type Quote = {
@@ -43,7 +43,7 @@ export function restock(civ: Civilization, economy: SystemEconomy, seed: number)
 /** Restocks every civilization of a system. `visit` makes each arrival vary. */
 export function restockSystem(system: StarSystem, galaxySeed: number, visit: number) {
   const stocks: SystemStocks = {};
-  for (const planet of system.planets) {
+  for (const planet of systemBodies(system)) {
     if (planet.civilization)
       stocks[planet.id] = restock(
         planet.civilization,

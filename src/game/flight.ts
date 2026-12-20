@@ -1,8 +1,7 @@
-import { findPlanet, planetPosition, type Planet, type StarSystem } from './galaxy';
+import { findPlanet, ORBIT_GAP, planetPosition, type Planet, type StarSystem } from './galaxy';
 import { add, distance, scale, sub, type Vec2 } from './vector';
 
-/** Distance from a planet's surface at which the ship counts as arrived / orbiting. */
-export const ORBIT_GAP = 14;
+export { ORBIT_GAP };
 /** Radians per second a ship travels around the planet it orbits. */
 const ORBIT_ANGULAR_SPEED = 0.8;
 /** Seconds the shortest and the longest in-system flight take, whatever the ship's engine. */

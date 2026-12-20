@@ -17,23 +17,32 @@ test('docks, buys and sells goods at the starting civilization', async ({ page }
   const station = page.getByRole('dialog');
   await expect(station).toBeVisible();
 
-  const stock = Number(await station.getByTestId('stock-green1').textContent());
-  await station.getByRole('button', { name: 'Buy 1 Green gas T1' }).click();
-  await station.getByRole('button', { name: 'Buy 1 Green gas T1' }).click();
-  await expect(station.getByTestId('held-green1')).toHaveText('2');
-  await expect(station.getByTestId('stock-green1')).toHaveText(String(stock - 2));
-  await expect(station.getByTestId('paid-green1')).toHaveText(/^@\d+$/);
+  // Trade the gas the system produces: every civilization there sells its tier 1. Read it from
+  // the market rather than hard-coding it, since it changes whenever generation does.
+  let colour = '';
+  for (const c of ['red', 'green', 'blue']) {
+    if ((await station.getByTestId(`demand-${c}`).textContent())?.includes('produces')) colour = c;
+  }
+  expect(colour).not.toBe('');
+  const gas = `${colour[0]!.toUpperCase()}${colour.slice(1)} gas T1`;
+  const id = `${colour}1`;
+
+  const stock = Number(await station.getByTestId(`stock-${id}`).textContent());
+  await station.getByRole('button', { name: `Buy 1 ${gas}` }).click();
+  await station.getByRole('button', { name: `Buy 1 ${gas}` }).click();
+  await expect(station.getByTestId(`held-${id}`)).toHaveText('2');
+  await expect(station.getByTestId(`stock-${id}`)).toHaveText(String(stock - 2));
+  await expect(station.getByTestId(`paid-${id}`)).toHaveText(/^@\d+$/);
   await expect(page.getByTestId('cargo')).toHaveText('2/20');
 
-  await station.getByRole('button', { name: 'Sell 1 Green gas T1' }).click();
-  await expect(station.getByTestId('held-green1')).toHaveText('1');
+  await station.getByRole('button', { name: `Sell 1 ${gas}` }).click();
+  await expect(station.getByTestId(`held-${id}`)).toHaveText('1');
 
-  await expect(station.getByTestId('demand-green')).toContainText('produces');
   await station.getByRole('button', { name: '×5' }).click();
-  await station.getByRole('button', { name: 'Buy 5 Green gas T1' }).click();
-  await expect(station.getByTestId('held-green1')).toHaveText('6');
-  await station.getByRole('button', { name: 'Sell 5 Green gas T1' }).click();
-  await expect(station.getByTestId('held-green1')).toHaveText('1');
+  await station.getByRole('button', { name: `Buy 5 ${gas}` }).click();
+  await expect(station.getByTestId(`held-${id}`)).toHaveText('6');
+  await station.getByRole('button', { name: `Sell 5 ${gas}` }).click();
+  await expect(station.getByTestId(`held-${id}`)).toHaveText('1');
 
   await station.getByRole('tab', { name: 'Shipyard' }).click();
   await station.getByRole('button', { name: /^Upgrade Cargo bay/ }).click();

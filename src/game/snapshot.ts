@@ -5,7 +5,7 @@ import { marketQuotes, type Quote } from './market';
 import { isScanned } from './exploration';
 import { jumpOption, jumpOptions, type JumpOption } from './navigation';
 import { shipStats, type Ship, type ShipStats } from './ship';
-import { findSystem } from './galaxy';
+import { findSystem, systemBodies } from './galaxy';
 import { currentSystem, dockedAt, orbitingPlanet, type GameState, type View } from './state';
 
 /** What Svelte renders. Rebuilt only when something discrete changes, never per frame. */
@@ -15,7 +15,15 @@ export type GameSnapshot = {
   seed: number;
   view: View;
   system: { id: string; name: string; economy: SystemEconomy };
-  planets: { id: string; name: string; kind: Planet['kind']; civilization: string | null }[];
+  /** Every planet and moon, each planet followed by its moons. */
+  planets: {
+    id: string;
+    name: string;
+    kind: Planet['kind'];
+    civilization: string | null;
+    /** True for a moon. */
+    moon: boolean;
+  }[];
   mode: ShipMode;
   orbiting: Planet | null;
   docked: boolean;
@@ -46,11 +54,12 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
     seed: state.galaxy.seed,
     view: state.view,
     system: { id: system.id, name: system.name, economy: system.economy },
-    planets: system.planets.map((p) => ({
+    planets: systemBodies(system).map((p) => ({
       id: p.id,
       name: p.name,
       kind: p.kind,
-      civilization: p.civilization?.name ?? null
+      civilization: p.civilization?.name ?? null,
+      moon: p.parentId !== null
     })),
     mode: state.mode,
     orbiting: orbitingPlanet(state),

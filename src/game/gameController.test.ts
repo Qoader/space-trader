@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGameController } from './gameController';
-import { findSystem, outermostPlanet, planetPosition } from './galaxy';
+import { findSystem, ORBIT_GAP, outermostPlanet, planetPosition, systemBodies } from './galaxy';
 import { JUMP_SECONDS } from './navigation';
 import { GAS_COLOURS, type ResourceId } from './resources';
 
@@ -110,5 +110,34 @@ describe('game controller', () => {
     expect(Math.hypot(x, y)).toBeGreaterThan(planet.orbitRadius);
     const p = planetPosition(planet, controller.state.time);
     expect(Math.hypot(x - p.x, y - p.y)).toBeLessThan(planet.radius + 20);
+  });
+});
+
+describe('moons', () => {
+  /** A seed whose start system has a moon with a civilization, and that moon. */
+  const withMoonOutpost = () => {
+    for (let seed = 1; ; seed++) {
+      const controller = createGameController({ seed, speedMultiplier: 10 });
+      const system = findSystem(controller.state.galaxy, controller.state.systemId);
+      const moon = systemBodies(system).find((b) => b.parentId && b.civilization);
+      if (moon) return { controller, moon };
+    }
+  };
+
+  it('can be flown to, orbited and traded with, but have no shipyard', () => {
+    const { controller, moon } = withMoonOutpost();
+    expect(controller.getSnapshot().planets.find((p) => p.id === moon.id)?.moon).toBe(true);
+    controller.flyToPlanet(moon.id);
+    runFor(controller, 5);
+    expect(controller.state.mode).toMatchObject({ kind: 'orbiting', planetId: moon.id });
+    const { x, y } = controller.state.shipPosition;
+    const p = planetPosition(moon, controller.state.time);
+    expect(Math.hypot(x - p.x, y - p.y)).toBeCloseTo(moon.radius + ORBIT_GAP);
+
+    controller.dock();
+    expect(controller.getSnapshot().docked).toBe(true);
+    expect(controller.getSnapshot().quotes.length).toBeGreaterThan(0);
+    controller.repair();
+    expect(controller.getSnapshot().message).toBe('No shipyard here.');
   });
 });

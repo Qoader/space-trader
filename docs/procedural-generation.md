@@ -1,6 +1,6 @@
 # Procedural generation plan
 
-Status: steps 1–4 done; step 5 not started.
+Status: all five steps done.
 
 The galaxy has been generated from a seed since the start (`generateGalaxy`), but every player
 got seed 1, the disc held a fixed 36 systems, and planet kinds ignored their orbit. This plan
@@ -120,9 +120,18 @@ Rules in `src/game/stars.ts`, generation in `generateSystem` (`galaxy.ts`, `GENE
   the pair circles the barycentre at the centre (`starsAt`), and the first orbit starts 50 units
   beyond the pair's reach. The centre itself is empty space, so tapping it is still a no-op.
 
-### 5. Moons
+### 5. Moons (done)
 
-- Planets gain `moons`; positions compose through the parent (`bodyPosition`).
-- Flight targets, tap tests and orbit phases work on a shared `Body`. Markets are already keyed
-  by id. Moon civilizations always have `hasShipyard: false`; jumps still arrive at the
-  outermost planet, and `startingPlanet` considers planets only.
+- A moon is a `Planet` with `parentId` and `parentOrbit` (a copy of its planet's orbit), so
+  `planetPosition` composes the two orbits and flight, orbiting, docking, markets and saves work
+  on moons unchanged. Planets list their `moons`; `systemBodies(system)` lists both, and
+  `findPlanet` finds either.
+- Gas giants have 0–2 moons, other planets a 30 % chance of one, lava worlds none. Moon kinds
+  follow their planet's zone. Moons orbit outside the ship's orbit around their planet, and the
+  ship's orbit around a moon clears the planet's and the next moon's.
+- A planet is spaced from its neighbours by its full reach, moons included (`planetExtent`). A
+  planet pushed into the next zone by that spacing forms again for that zone.
+- Moon civilizations (35 % in the temperate zone, 8 % elsewhere) trade but never have a
+  shipyard. Jumps still arrive at the outermost planet; the start is always a planet.
+- `GENERATOR_VERSION` 4. Wider systems zoom the system view out further, which brought the tap
+  slop over the innermost orbit on phones: a tap on a star now wins over any farther planet.
