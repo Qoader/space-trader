@@ -49,6 +49,10 @@ pnpm test:e2e      # Playwright; also runs in CI
 - A single canvas tap acts after 250 ms (`DOUBLE_TAP_MS`), because a second tap close by makes
   it a double tap, which resets the camera instead. The canvas exposes the current zoom as
   `data-zoom` (`"1.00"` = whole view) for e2e tests.
+- A jump is not instant: `jumpTo` spends fuel and hull at once, but the ship arrives
+  `JUMP_SECONDS` of game time later (unit tests `tick` past it). The galaxy map stays open
+  throughout and after arrival; selecting systems, "Back to system" and zoom are ignored
+  while `state.jump` is set. The animation is drawn from `state.jump` in `draw/galaxyView.ts`.
 - Jumps wear the hull (`HULL_WEAR_PER_LIGHT_YEAR`) but never below 1.
 - Shipyard upgrades need tech level ≥ next upgrade level.
 - Trade goods are gases: `ResourceId` is colour + tier (`red1` … `blue5`), labelled

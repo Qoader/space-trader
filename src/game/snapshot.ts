@@ -4,6 +4,7 @@ import type { Planet } from './galaxy';
 import { marketQuotes, type Quote } from './market';
 import { jumpOptions, type JumpOption } from './navigation';
 import { shipStats, type Ship, type ShipStats } from './ship';
+import { findSystem } from './galaxy';
 import { currentSystem, dockedAt, orbitingPlanet, type GameState, type View } from './state';
 
 /** What Svelte renders. Rebuilt only when something discrete changes, never per frame. */
@@ -20,6 +21,8 @@ export type GameSnapshot = {
   quotes: Quote[];
   jumps: JumpOption[];
   selectedJump: JumpOption | null;
+  /** Name of the system a jump under way is heading to. */
+  jumpingTo: string | null;
   message: string | null;
 };
 
@@ -45,6 +48,7 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
     quotes: docked ? marketQuotes(system.economy, docked.stock, state.ship.cargo) : [],
     jumps,
     selectedJump: jumps.find((j) => j.system.id === state.selectedSystemId) ?? null,
+    jumpingTo: state.jump ? findSystem(state.galaxy, state.jump.toSystemId).name : null,
     message: state.message
   };
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createGameController } from './gameController';
 import { findSystem } from './galaxy';
+import { JUMP_SECONDS } from './navigation';
 import { GAS_COLOURS, type ResourceId } from './resources';
 
 const runFor = (controller: ReturnType<typeof createGameController>, seconds: number) => {
@@ -63,18 +64,32 @@ describe('game controller', () => {
     controller.showGalaxy();
     const option = controller.getSnapshot().jumps.find((j) => j.inRange && j.affordable)!;
     controller.jumpTo(option.system.id);
+    runFor(controller, JUMP_SECONDS + 0.1);
     expect(controller.state.stocks[home]).toBeUndefined();
   });
 
-  it('jumps to a system in range and arrives in system view', () => {
+  it('jumps to a system in range and arrives on the galaxy map after the jump animation', () => {
     const controller = createGameController({ seed: 1 });
     controller.showGalaxy();
+    const start = controller.getSnapshot().system.id;
     const option = controller.getSnapshot().jumps.find((j) => j.inRange && j.affordable)!;
     controller.selectSystem(option.system.id);
     expect(controller.getSnapshot().selectedJump?.system.id).toBe(option.system.id);
     controller.jumpTo(option.system.id);
+    expect(controller.getSnapshot().jumpingTo).toBe(option.system.name);
+    expect(controller.getSnapshot().system.id).toBe(start);
+
+    // The map stays up while the jump is under way.
+    controller.showSystem();
+    expect(controller.getSnapshot().view).toBe('galaxy');
+    runFor(controller, JUMP_SECONDS / 2);
+    expect(controller.getSnapshot().system.id).toBe(start);
+
+    runFor(controller, JUMP_SECONDS / 2 + 0.1);
     const snapshot = controller.getSnapshot();
-    expect(snapshot.view).toBe('system');
+    expect(snapshot.jumpingTo).toBeNull();
+    expect(snapshot.message).toBe(`Arrived in ${option.system.name}.`);
+    expect(snapshot.view).toBe('galaxy');
     expect(snapshot.system.id).toBe(option.system.id);
     expect(snapshot.ship.fuel).toBe(snapshot.stats.maxFuel - option.fuelCost);
     expect(findSystem(controller.state.galaxy, snapshot.system.id).name).toBe(snapshot.system.name);

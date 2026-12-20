@@ -7,6 +7,9 @@ import type { Vec2 } from './vector';
 
 export type View = 'system' | 'galaxy';
 
+/** A jump under way: the ship charges, then crosses the galaxy map, then arrives. */
+export type JumpInProgress = { fromSystemId: string; toSystemId: string; startedAt: number };
+
 /** One game session's mutable state, owned by the game controller. */
 export type GameState = {
   galaxy: Galaxy;
@@ -21,6 +24,8 @@ export type GameState = {
   docked: boolean;
   view: View;
   selectedSystemId: string | null;
+  /** Set from the jump command until arrival (`JUMP_SECONDS` of game time later). */
+  jump: JumpInProgress | null;
   ship: Ship;
   /** Jumps made so far; seeds each arrival's restock. */
   jumps: number;

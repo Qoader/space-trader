@@ -64,6 +64,9 @@ test('jumps to another star system from the galaxy map', async ({ page }) => {
   await expect(page.getByTestId('system-name')).not.toHaveText(startSystem!);
   await expect(page.getByRole('status')).toContainText('Arrived in');
   await expect(page.getByTestId('fuel')).not.toHaveText('40/40');
+  // The galaxy map stays open after the jump, now offering jumps from the new system.
+  await expect(targets).toBeVisible();
+  await expect(targets.getByRole('heading')).toHaveText('Systems in range');
 });
 
 test('tapping the canvas flies the ship to that point', async ({ page }) => {

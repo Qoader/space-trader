@@ -65,7 +65,7 @@ Rules (`src/game/`, no Pixi or DOM; ESLint forbids importing `pixi.js` here):
   prices. Every transaction returns a new `Ship` (a purchase also a new `Stock`) or a refusal
   reason (`result.ts`); ships and stocks are immutable.
 - `ship.ts`: ship state, upgrade levels and the stats derived from them.
-- `navigation.ts`: interstellar jumps (range, fuel, hull wear).
+- `navigation.ts`: interstellar jumps (range, fuel, hull wear, and how long a jump takes).
 - `flight.ts`: in-system motion: orbiting a planet and flying toward a planet or a point.
 - `state.ts`: the shape of one session's mutable state and the queries on it (current system,
   orbited planet, docked civilization).

@@ -8,6 +8,11 @@ export const FUEL_PER_LIGHT_YEAR = 0.6;
 /** Hull damage per light year jumped (micro-meteorites, radiation). */
 export const HULL_WEAR_PER_LIGHT_YEAR = 0.5;
 
+/** Seconds the drive charges before a jump, then seconds the ship spends crossing to the target. */
+export const JUMP_CHARGE_SECONDS = 0.6;
+export const JUMP_TRAVEL_SECONDS = 0.5;
+export const JUMP_SECONDS = JUMP_CHARGE_SECONDS + JUMP_TRAVEL_SECONDS;
+
 export type JumpOption = {
   system: StarSystem;
   distance: number;

@@ -50,7 +50,9 @@
     </button>
     <button onclick={() => controller.showGalaxy()}>Galaxy map</button>
   {:else}
-    <button onclick={() => controller.showSystem()}>Back to system</button>
+    <button onclick={() => controller.showSystem()} disabled={snapshot.jumpingTo !== null}>
+      Back to system
+    </button>
   {/if}
 </nav>
 

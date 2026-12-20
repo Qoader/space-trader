@@ -27,3 +27,23 @@ export function drawShipMarker(g: Graphics, systemOnScreen: { x: number; y: numb
   g.rotation = Math.PI / 2;
   g.poly([6, 0, -4, -4, -2, 0, -4, 4]).fill(COLORS.ship);
 }
+
+/** The ship on the galaxy map during a jump, its drive glowing brighter as `charge` reaches 1. */
+export function drawShipJumping(
+  g: Graphics,
+  onScreen: { x: number; y: number },
+  heading: number,
+  charge: number
+) {
+  const size = SHIP_SIZE * 0.8;
+  g.clear();
+  g.circle(-size * 0.9, 0, size * (0.2 + 0.4 * charge)).fill({
+    color: COLORS.shipEngine,
+    alpha: 0.4 + 0.5 * charge
+  });
+  g.poly([size, 0, -size * 0.7, -size * 0.6, -size * 0.35, 0, -size * 0.7, size * 0.6]).fill(
+    COLORS.ship
+  );
+  g.position.set(onScreen.x, onScreen.y);
+  g.rotation = heading;
+}

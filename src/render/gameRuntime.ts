@@ -80,6 +80,8 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
     },
     zoom(at, factor) {
       syncView();
+      // Zooming in during a jump would leave the map, which waits for the arrival.
+      if (state.jump) return;
       const next = rig.zoom(at, factor, currentSystem(state).position);
       if (!next) return;
       fadeIn();

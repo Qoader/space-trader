@@ -7,7 +7,7 @@ import {
   systemOuterRadius
 } from './galaxy';
 import { restockSystem } from './market';
-import { jump } from './navigation';
+import { JUMP_SECONDS, jump } from './navigation';
 import { RESOURCES, type ResourceId } from './resources';
 import { createShip, shipStats, type ShipResult, type UpgradeId } from './ship';
 import { refuel, repair, upgrade } from './shipyard';
@@ -48,6 +48,7 @@ export function createGameController({
     docked: false,
     view: 'system',
     selectedSystemId: null,
+    jump: null,
     ship: createShip(),
     jumps: 0,
     stocks: restockSystem(start.system, seed, 0),
@@ -86,6 +87,19 @@ export function createGameController({
     say(success);
   }
 
+  /** Ends the jump under way: the ship appears outside the target system's outermost orbit. */
+  function arrive(systemId: string) {
+    const to = findSystem(galaxy, systemId);
+    state.jump = null;
+    state.systemId = to.id;
+    state.jumps++;
+    state.stocks = restockSystem(to, seed, state.jumps);
+    setPose({ position: { x: -(systemOuterRadius(to) + ARRIVAL_MARGIN), y: 0 }, heading: 0 });
+    state.mode = { kind: 'idle' };
+    state.docked = false;
+    say(`Arrived in ${to.name}.`);
+  }
+
   function flyTo(target: FlightTarget) {
     if (state.view !== 'system') return;
     if (target.kind === 'planet' && orbitingPlanet(state)?.id === target.planetId) return;
@@ -106,6 +120,9 @@ export function createGameController({
     /** Advances the simulation by `dt` seconds. Called by the renderer's frame loop. */
     tick(dt: number) {
       state.time += dt;
+      if (state.jump && state.time - state.jump.startedAt >= JUMP_SECONDS) {
+        arrive(state.jump.toSystemId);
+      }
       const { mode } = state;
       const system = currentSystem(state);
       if (mode.kind === 'orbiting') {
@@ -148,27 +165,29 @@ export function createGameController({
       say(null);
     },
     showSystem() {
+      if (state.jump) return;
       state.view = 'system';
       say(null);
     },
     selectSystem(systemId: string | null) {
+      if (state.jump) return;
       state.selectedSystemId = systemId === state.systemId ? null : systemId;
       publish();
     },
+    /**
+     * Starts a jump: fuel and hull are spent at once, and the ship arrives `JUMP_SECONDS` later,
+     * still on the galaxy map. Selecting systems and leaving the map wait for the arrival.
+     */
     jumpTo(systemId: string) {
+      if (state.jump) return;
       const to = findSystem(galaxy, systemId);
       const result = jump(state.ship, currentSystem(state), to);
       if (!result.ok) return say(result.reason);
       state.ship = result.ship;
-      state.systemId = to.id;
-      state.jumps++;
-      state.stocks = restockSystem(to, seed, state.jumps);
-      setPose({ position: { x: -(systemOuterRadius(to) + ARRIVAL_MARGIN), y: 0 }, heading: 0 });
-      state.mode = { kind: 'idle' };
+      state.jump = { fromSystemId: state.systemId, toSystemId: to.id, startedAt: state.time };
       state.docked = false;
-      state.view = 'system';
       state.selectedSystemId = null;
-      say(`Arrived in ${to.name}.`);
+      say(null);
     },
 
     buy(resource: ResourceId, qty: number) {

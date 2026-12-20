@@ -7,7 +7,10 @@
 </script>
 
 <section class="sheet jump-panel" aria-label="Jump targets">
-  {#if snapshot.selectedJump}
+  {#if snapshot.jumpingTo}
+    <h2>Jumping to {snapshot.jumpingTo}…</h2>
+    <p>Charging the drive.</p>
+  {:else if snapshot.selectedJump}
     {@const target = snapshot.selectedJump}
     <h2>{target.system.name}</h2>
     <p>
