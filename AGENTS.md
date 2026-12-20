@@ -38,10 +38,13 @@ pnpm test:e2e      # Playwright; also runs in CI
 
 - The player starts **orbiting** a planet whose civilization has a shipyard (`startingPlanet`),
   so "Dock" is available immediately.
-- Planets move. A canvas tap lands on whatever planet is there at that moment, and a tap on the
-  planet the ship already orbits does nothing. E2E tests tap the star at the centre, which no
-  orbit comes near.
-- `flyToPlanet` and `flyToPoint` are ignored in galaxy view.
+- The ship is always orbiting a planet or flying to one (`ShipMode` has no idle state, flights
+  have no point target). A jump arrives already orbiting the system's outermost planet
+  (`outermostPlanet`, the last in `system.planets`; orbits grow outward).
+- Planets move. A canvas tap lands on whatever planet is there at that moment; a tap on empty
+  space, or on the planet the ship already orbits, does nothing. E2E tests tap the star at the
+  centre, which no orbit comes near.
+- `flyToPlanet` is ignored in galaxy view.
 - Canvas input uses DOM pointer events, not Pixi's (`src/render/gestures.ts`, unit-tested with
   fake timers): a pointer that moves more than 8 px pans instead of tapping. Zooming out past `SYSTEM_EXIT_ZOOM` opens the galaxy map, zooming in past
   `GALAXY_EXIT_ZOOM` returns to the system (`src/render/camera.ts`); after a switch, zoom cannot

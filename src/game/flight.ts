@@ -13,11 +13,11 @@ const FULL_FLIGHT_DISTANCE = 800;
 /** How far the path bows sideways, as a fraction of the straight distance. */
 const FLIGHT_BEND = 0.18;
 
-export type FlightTarget = { kind: 'planet'; planetId: string } | { kind: 'point'; point: Vec2 };
+export type FlightTarget = { kind: 'planet'; planetId: string };
 
 /**
- * A flight under way. The ship follows a slightly bowed curve from `from` to the target (which
- * may move), easing in and out so it accelerates, then decelerates, over `duration` seconds.
+ * A flight under way. The ship follows a slightly bowed curve from `from` to the target planet
+ * (which moves), easing in and out so it accelerates, then decelerates, over `duration` seconds.
  */
 export type Flight = {
   target: FlightTarget;
@@ -26,14 +26,13 @@ export type Flight = {
   duration: number;
   /** Signed sideways bow of the path, as a fraction of the straight distance. */
   bend: number;
-  /** For planets: the angle around the planet where the ship enters orbit. */
+  /** The angle around the planet where the ship enters orbit. */
   approach: number;
 };
 
 export type ShipMode =
   | { kind: 'orbiting'; planetId: string; /** Orbit angle at time 0, radians. */ phase: number }
-  | ({ kind: 'flying' } & Flight)
-  | { kind: 'idle' };
+  | ({ kind: 'flying' } & Flight);
 
 /** Where the ship is, relative to the system's star, and where it points (radians). */
 export type Pose = { position: Vec2; heading: number };
@@ -56,11 +55,8 @@ export const orbitPhaseAt = (angle: number, time: number): number =>
   angle - time * ORBIT_ANGULAR_SPEED;
 
 /** Where a flight target is at game time `time`; planets move. */
-export function targetPosition(system: StarSystem, target: FlightTarget, time: number): Vec2 {
-  return target.kind === 'point'
-    ? target.point
-    : planetPosition(findPlanet(system, target.planetId), time);
-}
+export const targetPosition = (system: StarSystem, target: FlightTarget, time: number): Vec2 =>
+  planetPosition(findPlanet(system, target.planetId), time);
 
 /** Seconds a flight over `length` units takes: longer trips take longer, but never over 1 s. */
 export const flightDuration = (length: number): number =>
@@ -70,11 +66,9 @@ export const flightDuration = (length: number): number =>
 /** Accelerates from rest, then decelerates to rest: 0 → 1 as `u` goes 0 → 1. */
 const ease = (u: number): number => u * u * (3 - 2 * u);
 
-/** Where the flight ends at game time `time`: the orbit entry point of a planet, or the point. */
+/** Where the flight ends at game time `time`: the orbit entry point of the target planet. */
 function flightEnd(system: StarSystem, flight: Flight, time: number): Vec2 {
-  const { target } = flight;
-  if (target.kind === 'point') return target.point;
-  const planet = findPlanet(system, target.planetId);
+  const planet = findPlanet(system, flight.target.planetId);
   const r = orbitRadius(planet);
   const angle = flight.approach;
   return add(planetPosition(planet, time), { x: Math.cos(angle) * r, y: Math.sin(angle) * r });
@@ -87,9 +81,8 @@ function controlPoint(from: Vec2, to: Vec2, bend: number): Vec2 {
 }
 
 /**
- * Plans a flight from `pose` at game time `time`. A planet is entered on the side facing the
- * ship, with the path bowed so the ship arrives moving the way the orbit turns. A point flight
- * bows toward the ship's current heading, so it turns less at the start.
+ * Plans a flight from `pose` at game time `time`. The planet is entered on the side facing the
+ * ship, with the path bowed so the ship arrives moving the way the orbit turns.
  */
 export function planFlight(
   pose: Pose,
@@ -99,21 +92,12 @@ export function planFlight(
 ): Flight {
   const from = pose.position;
   const centre = targetPosition(system, target, time);
-  const gap = target.kind === 'planet' ? orbitRadius(findPlanet(system, target.planetId)) : 0;
+  const gap = orbitRadius(findPlanet(system, target.planetId));
   const duration = flightDuration(Math.max(0, distance(from, centre) - gap));
-  const flight: Flight = { target, from, startedAt: time, duration, bend: 0, approach: 0 };
-  const d = sub(centre, from);
-  if (target.kind === 'planet') {
-    const arrivalCentre = targetPosition(system, target, time + duration);
-    flight.approach = Math.atan2(from.y - arrivalCentre.y, from.x - arrivalCentre.x);
-    // Orbits turn with increasing angle; a positive bend ends the path turning the same way.
-    flight.bend = FLIGHT_BEND;
-  } else {
-    // A positive bend starts the path turned +90° off the straight line; pick the heading's side.
-    const side = Math.cos(pose.heading) * -d.y + Math.sin(pose.heading) * d.x;
-    flight.bend = side >= 0 ? FLIGHT_BEND : -FLIGHT_BEND;
-  }
-  return flight;
+  const arrivalCentre = targetPosition(system, target, time + duration);
+  const approach = Math.atan2(from.y - arrivalCentre.y, from.x - arrivalCentre.x);
+  // Orbits turn with increasing angle; a positive bend ends the path turning the same way.
+  return { target, from, startedAt: time, duration, bend: FLIGHT_BEND, approach };
 }
 
 /** The ship's pose `time` into a flight, and whether it has arrived. */

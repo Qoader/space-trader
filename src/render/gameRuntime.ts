@@ -67,8 +67,8 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
         return;
       }
       const planet = planetAt(currentSystem(state), state.time, world, viewport.scale);
+      // A tap on empty space does nothing: the ship can only fly to a planet.
       if (planet) controller.flyToPlanet(planet.id);
-      else controller.flyToPoint(world);
     },
     doubleTap() {
       syncView();

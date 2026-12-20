@@ -53,19 +53,14 @@ describe('orbitPose', () => {
 });
 
 describe('targetPosition', () => {
-  it('follows planets along their orbits and leaves points in place', () => {
+  it('follows planets along their orbits', () => {
     expect(targetPosition(system, { kind: 'planet', planetId: planet.id }, 15)).toEqual(
       planetPosition(planet, 15)
     );
-    expect(targetPosition(system, { kind: 'point', point: { x: 3, y: 4 } }, 15)).toEqual({
-      x: 3,
-      y: 4
-    });
   });
 });
 
 describe('planFlight and flightPose', () => {
-  const point = { kind: 'point', point: { x: 100, y: 0 } } as const;
   const toPlanet = { kind: 'planet', planetId: planet.id } as const;
   const poseAt = (flight: Flight, u: number) =>
     flightPose(system, flight, flight.startedAt + u * flight.duration, 0).pose;
@@ -78,32 +73,28 @@ describe('planFlight and flightPose', () => {
     expect(flightDuration(100_000)).toBe(MAX_FLIGHT_SECONDS);
   });
 
-  it('starts at the ship and lands exactly on a point', () => {
-    const flight = planFlight(at(0, 0), system, point, 3);
-    expect(poseAt(flight, 0).position).toEqual({ x: 0, y: 0 });
-    const end = flightPose(system, flight, 3 + flight.duration + 0.01, 0);
-    expect(end.arrived).toBe(true);
-    expect(end.pose.position.x).toBeCloseTo(100);
-    expect(end.pose.position.y).toBeCloseTo(0);
+  it('starts at the ship and arrives only once the duration is up', () => {
+    const flight = planFlight(at(-300, 0), system, toPlanet, 3);
+    expect(poseAt(flight, 0).position).toEqual({ x: -300, y: 0 });
     expect(flightPose(system, flight, 3 + flight.duration / 2, 0).arrived).toBe(false);
+    expect(flightPose(system, flight, 3 + flight.duration + 0.01, 0).arrived).toBe(true);
   });
 
   it('bows slightly off the straight line', () => {
-    const flight = planFlight(at(0, 0), system, point, 0);
+    const flight = planFlight(at(-300, 0), system, toPlanet, 0);
+    const from = flight.from;
+    const to = flightPose(system, flight, flight.duration, 0).pose.position;
     const mid = poseAt(flight, 0.5).position;
-    expect(Math.abs(mid.y)).toBeGreaterThan(2);
-    expect(Math.abs(mid.y)).toBeLessThan(20);
-  });
-
-  it('bows toward the side the ship already faces', () => {
-    const left = planFlight({ position: { x: 0, y: 0 }, heading: 1 }, system, point, 0);
-    const right = planFlight({ position: { x: 0, y: 0 }, heading: -1 }, system, point, 0);
-    expect(poseAt(left, 0.5).position.y).toBeGreaterThan(0);
-    expect(poseAt(right, 0.5).position.y).toBeLessThan(0);
+    // Distance of the midpoint from the straight line between the ends.
+    const off =
+      Math.abs((to.x - from.x) * (from.y - mid.y) - (from.x - mid.x) * (to.y - from.y)) /
+      distance(from, to);
+    expect(off).toBeGreaterThan(2);
+    expect(off).toBeLessThan(0.25 * distance(from, to));
   });
 
   it('accelerates, then decelerates', () => {
-    const flight = planFlight(at(0, 0), system, point, 0);
+    const flight = planFlight(at(-300, 0), system, toPlanet, 0);
     const travelled = (a: number, b: number) =>
       distance(poseAt(flight, a).position, poseAt(flight, b).position);
     expect(travelled(0, 0.1)).toBeLessThan(travelled(0.45, 0.55) / 2);

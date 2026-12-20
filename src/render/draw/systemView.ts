@@ -4,7 +4,7 @@ import { currentSystem, type GameState } from '../../game/state';
 import { COLORS, PLANET_COLORS } from '../palette';
 import { worldToScreen, type Viewport } from '../viewport';
 
-/** The current star system: star, orbits, planets, civilization rings and the flight target. */
+/** The current star system: star, orbits, planets and civilization rings. */
 export function drawSystemView(scene: Graphics, state: GameState, viewport: Viewport) {
   const system = currentSystem(state);
   const s = viewport.scale;
@@ -24,9 +24,5 @@ export function drawSystemView(scene: Graphics, state: GameState, viewport: View
     if (planet.civilization) {
       scene.circle(p.x, p.y, r + 4).stroke({ color: COLORS.civilization, width: 1.5, alpha: 0.9 });
     }
-  }
-  if (state.mode.kind === 'flying' && state.mode.target.kind === 'point') {
-    const t = worldToScreen(viewport, state.mode.target.point);
-    scene.circle(t.x, t.y, 6).stroke({ color: COLORS.selection, width: 1.5 });
   }
 }

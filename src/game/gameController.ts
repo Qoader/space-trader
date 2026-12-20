@@ -10,8 +10,9 @@ import {
   findPlanet,
   findSystem,
   generateGalaxy,
-  startingPlanet,
-  systemOuterRadius
+  outermostPlanet,
+  planetPosition,
+  startingPlanet
 } from './galaxy';
 import { restockSystem } from './market';
 import { JUMP_SECONDS, jump } from './navigation';
@@ -21,16 +22,12 @@ import { refuel, repair, upgrade } from './shipyard';
 import { buildSnapshot, type GameSnapshot } from './snapshot';
 import { currentSystem, dockedAt, orbitingPlanet, type GameState } from './state';
 import { buy, sell } from './trading';
-import type { Vec2 } from './vector';
 
 export type GameControllerOptions = {
   seed?: number;
   /** Divides in-system flight times. Tests use it to keep journeys short. */
   speedMultiplier?: number;
 };
-
-/** A jump arrives this far outside the system's outermost orbit. */
-const ARRIVAL_MARGIN = 60;
 
 export type GameController = ReturnType<typeof createGameController>;
 
@@ -94,22 +91,28 @@ export function createGameController({
     say(success);
   }
 
-  /** Ends the jump under way: the ship appears outside the target system's outermost orbit. */
+  /**
+   * Ends the jump under way: the ship arrives orbiting the target system's outermost planet, on
+   * the side facing away from the star.
+   */
   function arrive(systemId: string) {
     const to = findSystem(galaxy, systemId);
     state.jump = null;
     state.systemId = to.id;
     state.jumps++;
     state.stocks = restockSystem(to, seed, state.jumps);
-    setPose({ position: { x: -(systemOuterRadius(to) + ARRIVAL_MARGIN), y: 0 }, heading: 0 });
-    state.mode = { kind: 'idle' };
+    const planet = outermostPlanet(to);
+    const p = planetPosition(planet, state.time);
+    const phase = orbitPhaseAt(Math.atan2(p.y, p.x), state.time);
+    state.mode = { kind: 'orbiting', planetId: planet.id, phase };
+    setPose(orbitPose(planet, state.time, phase));
     state.docked = false;
     say(`Arrived in ${to.name}.`);
   }
 
   function flyTo(target: FlightTarget) {
     if (state.view !== 'system') return;
-    if (target.kind === 'planet' && orbitingPlanet(state)?.id === target.planetId) return;
+    if (orbitingPlanet(state)?.id === target.planetId) return;
     state.docked = false;
     const pose = { position: state.shipPosition, heading: state.shipHeading };
     const flight = planFlight(pose, currentSystem(state), target, state.time);
@@ -138,23 +141,16 @@ export function createGameController({
         setPose(orbitPose(findPlanet(system, mode.planetId), state.time, mode.phase));
         return;
       }
-      if (mode.kind !== 'flying') return;
       const flight = flightPose(system, mode, state.time, state.shipHeading);
       setPose(flight.pose);
       if (!flight.arrived) return;
-      const { target } = mode;
-      if (target.kind === 'planet') {
-        const phase = orbitPhaseAt(mode.approach, state.time);
-        state.mode = { kind: 'orbiting', planetId: target.planetId, phase };
-        say(`Orbiting ${findPlanet(system, target.planetId).name}.`);
-      } else {
-        state.mode = { kind: 'idle' };
-        publish();
-      }
+      const { planetId } = mode.target;
+      state.mode = { kind: 'orbiting', planetId, phase: orbitPhaseAt(mode.approach, state.time) };
+      say(`Orbiting ${findPlanet(system, planetId).name}.`);
     },
 
+    /** The ship is always orbiting a planet or flying to one: there is no flying to a point. */
     flyToPlanet: (planetId: string) => flyTo({ kind: 'planet', planetId }),
-    flyToPoint: (point: Vec2) => flyTo({ kind: 'point', point }),
 
     dock() {
       if (!orbitingPlanet(state)?.civilization) return say('Nobody to dock with here.');

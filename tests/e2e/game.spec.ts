@@ -69,15 +69,16 @@ test('jumps to another star system from the galaxy map', async ({ page }) => {
   await expect(targets.getByRole('heading')).toHaveText('Systems in range');
 });
 
-test('tapping the canvas flies the ship to that point', async ({ page }) => {
+test('tapping empty space leaves the ship in orbit', async ({ page }) => {
   await page.goto(GAME_URL);
   const canvas = page.getByTestId('game-canvas');
   await expect(canvas).toBeVisible();
   const box = (await canvas.boundingBox())!;
-  // Tap the star at the centre: planets move, but no orbit is close enough to the star for the
-  // tap to land on the planet the ship already orbits. Leaving orbit hides the dock button.
+  // Tap the star at the centre, which no orbit comes near: the ship only flies to planets, so it
+  // stays in orbit and can still dock once the single tap has been handled.
   await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } });
-  await expect(page.getByRole('button', { name: /^Dock at/ })).toBeHidden();
+  await page.waitForTimeout(500);
+  await expect(page.getByRole('button', { name: /^Dock at/ })).toBeVisible();
 });
 
 test('zooming out opens the galaxy map and zooming in returns to the system', async ({ page }) => {

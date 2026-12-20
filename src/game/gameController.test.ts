@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGameController } from './gameController';
-import { findSystem } from './galaxy';
+import { findSystem, outermostPlanet, planetPosition } from './galaxy';
 import { JUMP_SECONDS } from './navigation';
 import { GAS_COLOURS, type ResourceId } from './resources';
 
@@ -93,5 +93,22 @@ describe('game controller', () => {
     expect(snapshot.system.id).toBe(option.system.id);
     expect(snapshot.ship.fuel).toBe(snapshot.stats.maxFuel - option.fuelCost);
     expect(findSystem(controller.state.galaxy, snapshot.system.id).name).toBe(snapshot.system.name);
+  });
+
+  it('arrives orbiting the outermost planet, on its side away from the star', () => {
+    const controller = createGameController({ seed: 1 });
+    controller.showGalaxy();
+    const option = controller.getSnapshot().jumps.find((j) => j.inRange && j.affordable)!;
+    controller.jumpTo(option.system.id);
+    runFor(controller, JUMP_SECONDS + 0.1);
+    const system = findSystem(controller.state.galaxy, option.system.id);
+    const planet = outermostPlanet(system);
+    expect(system.planets.every((p) => p.orbitRadius <= planet.orbitRadius)).toBe(true);
+    expect(controller.state.mode).toMatchObject({ kind: 'orbiting', planetId: planet.id });
+    expect(controller.getSnapshot().orbiting?.id).toBe(planet.id);
+    const { x, y } = controller.state.shipPosition;
+    expect(Math.hypot(x, y)).toBeGreaterThan(planet.orbitRadius);
+    const p = planetPosition(planet, controller.state.time);
+    expect(Math.hypot(x - p.x, y - p.y)).toBeLessThan(planet.radius + 20);
   });
 });

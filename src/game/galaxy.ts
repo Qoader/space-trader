@@ -155,6 +155,13 @@ export function planetPosition(planet: Planet, time: number): Vec2 {
   return { x: Math.cos(angle) * planet.orbitRadius, y: Math.sin(angle) * planet.orbitRadius };
 }
 
+/** The planet on the system's outermost orbit: jumps arrive orbiting it. Orbits grow outward. */
+export function outermostPlanet(system: StarSystem): Planet {
+  const planet = system.planets.at(-1);
+  if (!planet) throw new Error(`System ${system.id} has no planets`);
+  return planet;
+}
+
 /** Radius of the system's outermost orbit. */
 export const systemOuterRadius = (system: StarSystem): number =>
   system.planets.at(-1)?.orbitRadius ?? 200;

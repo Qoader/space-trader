@@ -67,7 +67,8 @@ Rules (`src/game/`, no Pixi or DOM; ESLint forbids importing `pixi.js` here):
   reason (`result.ts`); ships and stocks are immutable.
 - `ship.ts`: ship state, upgrade levels and the stats derived from them.
 - `navigation.ts`: interstellar jumps (range, fuel, hull wear, and how long a jump takes).
-- `flight.ts`: in-system motion: orbiting a planet and flying toward a planet or a point.
+- `flight.ts`: in-system motion: orbiting a planet and flying to another. The ship is always
+  doing one or the other; it cannot stop at an arbitrary point.
 - `state.ts`: the shape of one session's mutable state and the queries on it (current system,
   orbited planet, docked civilization).
 - `snapshot.ts`: the `GameSnapshot` Svelte renders, built from the state.
