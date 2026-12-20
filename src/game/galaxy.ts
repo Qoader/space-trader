@@ -4,6 +4,22 @@ import { civilizationName, type Civilization } from './civilizations';
 import { generateEconomy, producedColour, type SystemEconomy } from './economy';
 import type { GasColour } from './resources';
 import { jumpRangeAt, MAX_UPGRADE_LEVEL } from './ship';
+import {
+  BELT_CHANCE,
+  BINARY_CHANCE,
+  BINARY_CLEARANCE,
+  binaryReach,
+  MAX_BELTS,
+  pickStarType,
+  pickWeighted,
+  STAR_TYPE_INFO,
+  ZONE_CIVILIZATION_CHANCE,
+  ZONE_KINDS,
+  zoneAt,
+  type Belt,
+  type Companion,
+  type StarType
+} from './stars';
 
 export const PLANET_KINDS = ['rocky', 'ocean', 'desert', 'ice', 'lava', 'gas'] as const;
 export type PlanetKind = (typeof PLANET_KINDS)[number];
@@ -27,12 +43,19 @@ export type StarSystem = {
   name: string;
   /** Position on the galaxy map, in light years. */
   position: Vec2;
+  /** Sets the star's size, glow, number of planets and where its temperate zone lies. */
+  starType: StarType;
   /** Tinted after the colour of gas the system produces (`starColorFor`). */
   starColor: number;
   starRadius: number;
+  /** A binary system's second star, tinted the same way; null for a single star. */
+  companion: Companion | null;
   /** Range tier of the sector it belongs to (`RANGE_TIERS`): sets its civilizations' tech. */
   tier: number;
+  /** Ordered outward. */
   planets: Planet[];
+  /** Rings of rocks between some orbits: drawn, never orbited or docked at. */
+  belts: Belt[];
   /** Gas offer and demand, shared by every planet of the system. */
   economy: SystemEconomy;
 };
@@ -47,7 +70,7 @@ export type Galaxy = { seed: number; sectors: Map<string, StarSystem[]> };
  * Bump whenever generation changes what a seed builds: saves made with another version are
  * discarded, since their ids would point into a different galaxy.
  */
-export const GENERATOR_VERSION = 2;
+export const GENERATOR_VERSION = 3;
 
 /**
  * Jump range needed to cross into each range tier: tier 0 surrounds the start and needs a new
@@ -393,19 +416,53 @@ function starName(random: Random): string {
 const techLevelFor = (random: Random, tier: number) =>
   Math.min(5, Math.max(1, 1 + tier + random.int(-1, 1)));
 
+/** Kepler-ish: outer orbits take longer. Seconds for one turn at `orbitRadius`. */
+const orbitPeriodAt = (orbitRadius: number) => 60 * Math.pow(orbitRadius / 100, 1.5);
+
+/** Clear space between neighbouring planets' discs, and between the first planet and its star. */
+const PLANET_CLEARANCE = 12;
+const STAR_CLEARANCE = 20;
+
 function generateSystem(
   random: Random,
   { id, position, tier }: LaneStop,
   requireShipyard: boolean
 ): StarSystem {
   const name = starName(random);
-  const planetCount = random.int(2, 6);
+  const starType = pickStarType(random);
+  const info = STAR_TYPE_INFO[starType];
+  const starRadius = random.range(...info.radius);
+
+  let companion: (Omit<Companion, 'color'> & { tint: number }) | null = null;
+  if (random.chance(BINARY_CHANCE)) {
+    const massRatio = random.range(0.5, 0.8);
+    const radius = starRadius * random.range(0.5, 0.8);
+    companion = {
+      radius,
+      massRatio,
+      separation: (starRadius + radius) * random.range(1.6, 2.2),
+      period: random.range(25, 40),
+      phase: random.range(0, Math.PI * 2),
+      tint: random.next()
+    };
+  }
+  const reach = companion ? binaryReach(starRadius, companion) : starRadius;
+
   const planets: Planet[] = [];
-  let orbit = random.range(70, 100);
+  const planetCount = random.int(...info.planets);
+  let orbit = Math.max(random.range(...info.firstOrbit), companion ? reach + BINARY_CLEARANCE : 0);
   for (let i = 0; i < planetCount; i++) {
-    const kind = random.pick(PLANET_KINDS);
-    const habitable = kind === 'rocky' || kind === 'ocean' || kind === 'desert';
-    const civilization: Civilization | null = random.chance(habitable ? 0.55 : 0.15)
+    const previous = planets[i - 1];
+    if (previous) orbit += random.range(...info.spacing);
+    // The zone picks the kind, the kind the size; a big planet then pushes its orbit out.
+    const kind = pickWeighted(random, ZONE_KINDS[zoneAt(starType, orbit)]);
+    const radius = kind === 'gas' ? random.range(16, 24) : random.range(7, 13);
+    orbit = previous
+      ? Math.max(orbit, previous.orbitRadius + previous.radius + radius + PLANET_CLEARANCE)
+      : Math.max(orbit, reach + radius + STAR_CLEARANCE);
+    const civilization: Civilization | null = random.chance(
+      ZONE_CIVILIZATION_CHANCE[zoneAt(starType, orbit)]
+    )
       ? {
           name: civilizationName(random.pick, random.int(2, 3)),
           techLevel: techLevelFor(random, tier),
@@ -416,17 +473,33 @@ function generateSystem(
       id: `${id}-p${i}`,
       name: `${name} ${ROMAN[i]}`,
       kind,
-      radius: kind === 'gas' ? random.range(16, 24) : random.range(7, 13),
+      radius,
       orbitRadius: orbit,
-      // Kepler-ish: outer planets orbit slower.
-      orbitPeriod: 60 * Math.pow(orbit / 100, 1.5),
+      orbitPeriod: orbitPeriodAt(orbit),
       orbitPhase: random.range(0, Math.PI * 2),
       civilization
     });
-    orbit += random.range(45, 75);
   }
+
+  // Belts fill some gaps between orbits, where they clear both planets' discs.
+  const belts: Belt[] = [];
+  for (let i = 1; i < planets.length && belts.length < MAX_BELTS; i++) {
+    const inner = planets[i - 1]!;
+    const outer = planets[i]!;
+    const width = random.range(8, 16);
+    const room = (outer.orbitRadius - inner.orbitRadius - width) / 2;
+    if (random.chance(BELT_CHANCE) && room >= Math.max(inner.radius, outer.radius) + 6) {
+      const orbitRadius = (inner.orbitRadius + outer.orbitRadius) / 2;
+      belts.push({
+        orbitRadius,
+        width,
+        period: orbitPeriodAt(orbitRadius),
+        seed: random.int(0, 0x7fffffff)
+      });
+    }
+  }
+
   const tint = random.next();
-  const starRadius = random.range(22, 34);
   const economy = generateEconomy(random);
   if (requireShipyard && !planets.some((p) => p.civilization?.hasShipyard)) {
     const planet = random.pick(planets);
@@ -436,14 +509,25 @@ function generateSystem(
       hasShipyard: true
     };
   }
+  const produced = producedColour(economy);
   return {
     id,
     name,
     position,
     tier,
-    starColor: starColorFor(producedColour(economy), tint),
+    starType,
+    starColor: starColorFor(produced, tint),
     starRadius,
+    companion: companion && {
+      color: starColorFor(produced, companion.tint),
+      radius: companion.radius,
+      separation: companion.separation,
+      massRatio: companion.massRatio,
+      period: companion.period,
+      phase: companion.phase
+    },
     planets,
+    belts,
     economy
   };
 }

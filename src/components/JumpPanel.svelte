@@ -1,8 +1,12 @@
 <script lang="ts">
   import type { GameController } from '../game/gameController';
   import type { GameSnapshot } from '../game/snapshot';
+  import { STAR_TYPE_INFO } from '../game/stars';
+  import type { StarSystem } from '../game/galaxy';
 
   let { snapshot, controller }: { snapshot: GameSnapshot; controller: GameController } = $props();
+  const starLabel = (system: StarSystem) =>
+    `${STAR_TYPE_INFO[system.starType].name}${system.companion ? ' pair' : ''}`;
   const reachable = $derived(snapshot.jumps.filter((j) => j.inRange));
 </script>
 
@@ -16,7 +20,9 @@
     <h2>{name}</h2>
     <p>
       {target.distance.toFixed(1)} ly · {target.fuelCost} fuel ·
-      {snapshot.selectedScanned ? `${target.system.planets.length} planets` : 'beyond sensor range'}
+      {snapshot.selectedScanned
+        ? `${starLabel(target.system)} · ${target.system.planets.length} planets`
+        : 'beyond sensor range'}
     </p>
     <button
       class="primary"

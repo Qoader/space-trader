@@ -7,8 +7,11 @@ const system = (id: string, x: number): StarSystem => ({
   id,
   name: id,
   position: { x, y: 0 },
+  starType: 'yellow',
   starColor: 0xffffff,
   starRadius: 20,
+  companion: null,
+  belts: [],
   tier: 0,
   planets: [],
   economy: {

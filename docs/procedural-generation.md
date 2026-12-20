@@ -1,6 +1,6 @@
 # Procedural generation plan
 
-Status: steps 1–3 done; steps 4 and 5 not started.
+Status: steps 1–4 done; step 5 not started.
 
 The galaxy has been generated from a seed since the start (`generateGalaxy`), but every player
 got seed 1, the disc held a fixed 36 systems, and planet kinds ignored their orbit. This plan
@@ -102,16 +102,23 @@ As built (`src/game/galaxy.ts`; the constants there carry the exact numbers):
   selected one reads "Unknown system". The systems layer redraws when `fogVersion` changes.
 - The galaxy map zooms out to 0.35 (about 300 ly around its centre) and pans up to 1000 ly.
 
-### 4. Richer star systems
+### 4. Richer star systems (done)
 
-- Star types (red dwarf, yellow, blue giant, white dwarf) set star radius, glow, planet count and
-  orbit spacing. Hue stays `starColorFor(producedColour, tint)`.
-- Planet kind by orbit zone, scaled by star type: hot inside, habitable band in the middle,
-  ice and gas giants outside. Civilizations follow the habitable band.
-- Asteroid belts in their own `system.belts`, so `outermostPlanet`, tap tests and markets never
-  see them.
-- Binary stars orbit their barycentre; planets start outside the pair. E2E tests tap the centre,
-  which becomes empty space between the stars: still a no-op tap.
+Rules in `src/game/stars.ts`, generation in `generateSystem` (`galaxy.ts`, `GENERATOR_VERSION` 3):
+
+- **Star types**: red dwarf (35 %), yellow star (35 %), blue giant (15 %), white dwarf (15 %).
+  Each sets the star's radius, glow, planet count (2–4, 3–6, 4–7, 2–3), first orbit, orbit
+  spacing and temperate band. The hue still shows the produced gas. The galaxy map's panel
+  names the type of a scanned system ("Red dwarf pair · 3 planets").
+- **Zones**: orbits inside the temperate band are hot (lava, desert, rocky), inside it temperate
+  (ocean, rocky, desert), beyond it cold (ice, gas giant). Civilizations arise on 60 % of
+  temperate planets and 12 % of the others. A big planet pushes its orbit out so neighbouring
+  discs, and the first planet and its star, never touch.
+- **Belts** (`system.belts`, at most two): rings of rocks in a gap between orbits wide enough to
+  clear both planets. Only drawn; nothing orbits or docks there.
+- **Binaries** (20 %): a companion of 0.5–0.8 the primary's radius, tinted after the same gas;
+  the pair circles the barycentre at the centre (`starsAt`), and the first orbit starts 50 units
+  beyond the pair's reach. The centre itself is empty space, so tapping it is still a no-op.
 
 ### 5. Moons
 

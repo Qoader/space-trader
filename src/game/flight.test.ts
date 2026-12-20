@@ -30,8 +30,11 @@ const system: StarSystem = {
   id: 's0',
   name: 'Test',
   position: { x: 0, y: 0 },
+  starType: 'yellow',
   starColor: 0xffffff,
   starRadius: 20,
+  companion: null,
+  belts: [],
   tier: 0,
   planets: [planet],
   economy: {

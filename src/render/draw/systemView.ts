@@ -1,19 +1,35 @@
 import type { Graphics } from 'pixi.js';
 import { planetPosition } from '../../game/galaxy';
+import { createRandom } from '../../game/random';
+import { STAR_TYPE_INFO, starsAt, type Belt } from '../../game/stars';
 import { currentSystem, type GameState } from '../../game/state';
 import { COLORS, PLANET_COLORS } from '../palette';
 import { worldToScreen, type Viewport } from '../viewport';
 
-/** The current star system: star, orbits, planets and civilization rings. */
+/** Mean distance between neighbouring rocks of a belt, in system units. */
+const BELT_ROCK_SPACING = 5;
+
+/** The current star system: its star or stars, belts, orbits, planets and civilization rings. */
 export function drawSystemView(scene: Graphics, state: GameState, viewport: Viewport) {
   const system = currentSystem(state);
   const s = viewport.scale;
   const centre = worldToScreen(viewport, { x: 0, y: 0 });
   scene.clear();
-  scene
-    .circle(centre.x, centre.y, system.starRadius * s * 1.8)
-    .fill({ color: system.starColor, alpha: 0.15 });
-  scene.circle(centre.x, centre.y, system.starRadius * s).fill(system.starColor);
+  const glow = STAR_TYPE_INFO[system.starType].glow;
+  const stars = starsAt(
+    { radius: system.starRadius, color: system.starColor },
+    system.companion,
+    state.time
+  );
+  for (const star of stars) {
+    const p = worldToScreen(viewport, star.position);
+    scene.circle(p.x, p.y, star.radius * s * glow).fill({ color: star.color, alpha: 0.15 });
+  }
+  for (const star of stars) {
+    const p = worldToScreen(viewport, star.position);
+    scene.circle(p.x, p.y, star.radius * s).fill(star.color);
+  }
+  for (const belt of system.belts) drawBelt(scene, belt, state.time, viewport);
   for (const planet of system.planets) {
     scene
       .circle(centre.x, centre.y, planet.orbitRadius * s)
@@ -24,5 +40,22 @@ export function drawSystemView(scene: Graphics, state: GameState, viewport: View
     if (planet.civilization) {
       scene.circle(p.x, p.y, r + 4).stroke({ color: COLORS.civilization, width: 1.5, alpha: 0.9 });
     }
+  }
+}
+
+/** A belt's rocks, scattered across its width from its seed and turning with game time. */
+function drawBelt(scene: Graphics, belt: Belt, time: number, viewport: Viewport) {
+  const random = createRandom(belt.seed);
+  const turn = (time / belt.period) * Math.PI * 2;
+  const count = Math.round((belt.orbitRadius * Math.PI * 2) / BELT_ROCK_SPACING);
+  for (let i = 0; i < count; i++) {
+    const angle = random.range(0, Math.PI * 2) + turn;
+    const r = belt.orbitRadius + random.range(-0.5, 0.5) * belt.width;
+    const size = random.range(0.6, 1.6);
+    const p = worldToScreen(viewport, { x: Math.cos(angle) * r, y: Math.sin(angle) * r });
+    scene.circle(p.x, p.y, Math.max(0.8, size * viewport.scale)).fill({
+      color: COLORS.belt,
+      alpha: 0.7
+    });
   }
 }

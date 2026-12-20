@@ -12,6 +12,7 @@ export const PLANET_COLORS: Record<PlanetKind, number> = {
 export const COLORS = {
   space: 0x05070f,
   orbit: 0x26304d,
+  belt: 0x9c8f80,
   civilization: 0x7cf2b0,
   /** Systems beyond sensor range on the galaxy map. */
   unscanned: 0x8a94a8,

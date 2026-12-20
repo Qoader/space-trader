@@ -46,6 +46,8 @@ pnpm test:e2e      # Playwright; also runs in CI
 - The ship is always orbiting a planet or flying to one (`ShipMode` has no idle state, flights
   have no point target). A jump arrives already orbiting the system's outermost planet
   (`outermostPlanet`, the last in `system.planets`; orbits grow outward).
+- A system may have two stars (`system.companion`): draw and reason about stars through
+  `starsAt`, not `(0, 0)`. Belts (`system.belts`) are scenery, separate from `system.planets`.
 - Planets move. A canvas tap lands on whatever planet is there at that moment; a tap on empty
   space, or on the planet the ship already orbits, does nothing. E2E tests tap the star at the
   centre, which no orbit comes near.
@@ -74,9 +76,9 @@ pnpm test:e2e      # Playwright; also runs in CI
   system (`exploration.ts`). Sensor range always exceeds jump range, so the jump list and e2e
   tests that use it only ever see scanned systems.
 - Trade goods are gases: `ResourceId` is colour + tier (`red1` … `blue5`), labelled
-  "Red gas T1" in the UI, so e2e buttons read "Buy 1 Red gas T1". Markets list only gases in
+  "Red gas T1" in the UI, so e2e buttons read "Buy 1 Green gas T1". Markets list only gases in
   stock or in the hold, and each planet stocks only tiers up to its tech level and never the
-  system's consumed colour. With `?seed=1` the starting system produces red, consumes blue.
+  system's consumed colour. With `?seed=1` the starting system produces green, consumes blue.
   Unit tests can use the produced colour's tier 1, which every civilization in the system sells.
 - Each tier costs 10× the one below, and buying tier N needs gas containment level N − 1
   (`shipStats(ship).maxGasTier`); a new ship carries only tier 1.
