@@ -85,7 +85,7 @@ describe('generateGalaxy', () => {
     for (const system of systemsNear(generateGalaxy(4), { x: -500, y: 900 }, 150)) {
       expect(findSystem(galaxy, system.id)).toEqual(system);
     }
-    expect(() => findSystem(galaxy, 's0_0_b99')).toThrow();
+    expect(() => findSystem(galaxy, 's0_0_b9999')).toThrow();
     expect(() => findSystem(galaxy, 'nonsense')).toThrow();
   });
 
@@ -103,14 +103,25 @@ describe('generateGalaxy', () => {
     }
   });
 
-  it('mixes dense clusters and near-empty voids', () => {
+  it('mixes dense clouds, thin regions and near-empty voids', () => {
+    // Systems within 40 ly of points spread over the galaxy's outer tiers.
     const galaxy = generateGalaxy(8);
-    const clusterSizes = [];
-    for (let cx = -6; cx <= 6; cx++)
-      for (let cy = -6; cy <= 6; cy++)
-        clusterSizes.push(sectorSystems(galaxy, cx, cy).filter((s) => /_b\d+$/.test(s.id)).length);
-    expect(Math.min(...clusterSizes)).toBe(1);
-    expect(Math.max(...clusterSizes)).toBeGreaterThanOrEqual(15);
+    const counts = [];
+    for (let x = -900; x <= 900; x += 150)
+      for (let y = -900; y <= 900; y += 150)
+        if (Math.hypot(x, y) > 600) counts.push(systemsNear(galaxy, { x, y }, 40).length);
+    expect(Math.min(...counts)).toBeLessThanOrEqual(4);
+    expect(Math.max(...counts)).toBeGreaterThanOrEqual(15);
+  });
+
+  it('fills nearly every cell around the start with stars', () => {
+    // A narrow cell squeezed between tiers may have no room left: it reads as a small void.
+    const galaxy = generateGalaxy(8);
+    let empty = 0;
+    for (let cx = -8; cx <= 8; cx++)
+      for (let cy = -8; cy <= 8; cy++) if (sectorSystems(galaxy, cx, cy).length === 0) empty++;
+    expect(empty).toBeLessThanOrEqual(6);
+    expect(sectorSystems(galaxy, 0, 0).length).toBeGreaterThan(20);
   });
 
   it("raises civilizations' tech level with the range tier", () => {
@@ -128,27 +139,23 @@ describe('generateGalaxy', () => {
 
 describe('range tiers', () => {
   /**
-   * With the range of tier `k`, a ship reaches every system of tiers 0 to `k`. Gaps keep it out of
-   * higher tiers, but nothing guarantees that two lanes never pass within its range: `leak` is the
-   * share of the systems beyond tier `k` it may still reach. The galaxy is endless, so this looks
+   * With the range of tier `k`, a ship reaches every system of tiers 0 to `k` and none beyond. The
+   * galaxy is endless, so this looks
    * within a disc: tier `k` ends about `2 (k + 1)` sectors out. Systems near the disc's rim may
    * need paths outside it.
    */
-  const check = (seed: number, tier: number, leak = 0) => {
+  const check = (seed: number, tier: number) => {
     const galaxy = generateGalaxy(seed);
     const bound = SECTOR_SIZE * (2 * (tier + 1) + 2);
     const systems = systemsNear(galaxy, origin, bound);
     const start = startingPlanet(galaxy).system;
     const reached = reachable(systems, start, RANGE_TIERS[tier]!);
-    const higher = systems.filter((s) => s.tier > tier);
-    const beyond = higher.filter((s) => reached.has(s.id)).map((s) => s.id);
+    const beyond = systems.filter((s) => s.tier > tier && reached.has(s.id)).map((s) => s.id);
     const missed = systems
       .filter((s) => s.tier <= tier && distance(s.position, origin) < bound - SECTOR_SIZE)
       .filter((s) => !reached.has(s.id))
       .map((s) => s.id);
-    expect(missed).toEqual([]);
-    if (leak === 0) expect(beyond).toEqual([]);
-    else expect(beyond.length).toBeLessThanOrEqual(leak * higher.length);
+    expect({ beyond, missed }).toEqual({ beyond: [], missed: [] });
   };
 
   for (const seed of [1, 2, 3, 4, 5, 6]) {
@@ -157,10 +164,9 @@ describe('range tiers', () => {
       check(seed, 1);
     });
   }
-  it('lets few systems leak past their tier (seeds 1 and 6, tiers 2–3)', () => {
-    check(1, 2, 0.05);
-    check(1, 3, 0.05);
-    check(6, 2, 0.05);
+  it('gates each tier behind its jump range (seed 1, tiers 2–3)', () => {
+    check(1, 2);
+    check(1, 3);
   });
   it('reaches everything with the longest range (seed 2)', () => {
     check(2, MAX_TIER);

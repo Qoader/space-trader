@@ -64,8 +64,9 @@ root). Vite's `base` is `/space-trader/` to match the Pages URL.
 Rules (`src/game/`, no Pixi or DOM; ESLint forbids importing `pixi.js` here):
 
 - `random.ts`: seeded random streams. Game rules never use `Math.random`.
-- `galaxy.ts`: the endless galaxy, built lazily sector by sector from one seed (clusters, lanes,
-  range tiers), star system and planet generation, orbits, start position. See
+- `galaxy.ts`: the endless galaxy, built lazily sector by sector from one seed (a continuous
+  starfield grown cell by cell, range tiers), star system and planet generation, orbits, start
+  position. `noise.ts`: the smooth noise fields behind its clouds and voids. See
   [the plan](docs/procedural-generation.md) for how range tiers are guaranteed.
   `GENERATOR_VERSION` names what a seed builds.
 - `civilizations.ts`: civilization data and names. `resources.ts`: the gases (colour × tier)

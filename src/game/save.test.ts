@@ -94,7 +94,7 @@ describe('restoring a saved game', () => {
   it('throws when the save names a system or planet its galaxy lacks', () => {
     const saved = createGameController({ seed: 1 }).save();
     expect(() => createGameController({ saved: { ...saved, systemId: 'nowhere' } })).toThrow();
-    expect(() => createGameController({ saved: { ...saved, visited: ['s0_0_b99'] } })).toThrow();
+    expect(() => createGameController({ saved: { ...saved, visited: ['s0_0_b9999'] } })).toThrow();
     expect(() =>
       createGameController({
         saved: { ...saved, mode: { kind: 'orbiting', planetId: 'x', phase: 0 } }

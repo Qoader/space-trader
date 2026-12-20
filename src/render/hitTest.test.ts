@@ -11,7 +11,13 @@ describe('systemAt', () => {
     const target = systems[3]!;
     const near = { x: target.position.x + 0.5, y: target.position.y };
     expect(systemAt(galaxy, near, 4)?.id).toBe(target.id);
-    expect(systemAt(galaxy, { x: 70, y: 70 }, 4)).toBeNull();
+    // A point of open space: no system within 4 ly. Stars fill the plane now, so find one.
+    const open = Array.from({ length: 400 }, (_, i) => ({
+      x: target.position.x + ((i % 20) - 10),
+      y: target.position.y + (Math.floor(i / 20) - 10)
+    })).find((p) => systemsNear(galaxy, p, 4).length === 0);
+    expect(open).toBeDefined();
+    expect(systemAt(galaxy, open!, 8)).toBeNull();
   });
 
   it('measures the slop in screen pixels', () => {

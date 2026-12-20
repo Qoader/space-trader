@@ -1,6 +1,6 @@
 # Procedural generation plan
 
-Status: all six steps done.
+Status: all seven steps done.
 
 The galaxy has been generated from a seed since the start (`generateGalaxy`), but every player
 got seed 1, the disc held a fixed 36 systems, and planet kinds ignored their orbit. This plan
@@ -137,7 +137,7 @@ Rules in `src/game/stars.ts`, generation in `generateSystem` (`galaxy.ts`, `GENE
 - `GENERATOR_VERSION` 4. Wider systems zoom the system view out further, which brought the tap
   slop over the innermost orbit on phones: a tap on a star now wins over any farther planet.
 
-### 6. Organic layout (done)
+### 6. Organic layout (done, replaced by step 7)
 
 Clusters sat on a visible 140 ly grid, each a small rotated lattice, joined by straight east and
 north lanes. Decisions: drop the grid look entirely (a graph of irregular hubs), keep every
@@ -164,3 +164,30 @@ loose corridors. As built (`galaxy.ts`, `GENERATOR_VERSION` 5):
   reach 0–4 % of the higher-tier systems, where two lanes leaving one hub pass within 46 ly. A
   cold 300 ly view builds ~450–550 systems (was ~330) in 140–300 ms on the dev VM (was 55–80);
   a jump into unexplored space costs 25–65 ms (was 6–15).
+
+### 7. Continuous starfield (done)
+
+The web of clusters and corridors still read as pathways, and the map felt sparse. Decisions:
+no pathways at all, a continuous starfield; tiers gated by sparse borderlands; about twice the
+density. As built (`galaxy.ts`, `noise.ts`, `GENERATOR_VERSION` 6):
+
+- **Cells.** Each sector's hub (±52 ly off its grid point, the start's at the origin) owns its
+  Voronoi cell. A cell's tier comes from its hub's distance to the start (280 ly per tier), so
+  tier borders follow cell edges: irregular, never circles.
+- **Growth.** A cell's stars grow (Bridson sampling) from the stars of a parent: a neighbouring
+  cell whose hub is nearer the start (greedy routing on the Delaunay graph guarantees one), of the
+  same tier first, then by shared edge length; the next candidate is tried if one seeds nothing.
+  Every new star lies within its tier's jump range of the star it grew from, so every star is
+  reachable. Only the start's cell starts from its hub.
+- **Density.** Spacing follows value noise: clouds at 9 ly, thin regions at 0.68 × the tier's
+  range, voids at 0.85 × (none within 70 ly of the start), and thinning within 70 ly of another
+  tier. Tier 0's 22 ly range keeps the start region fairly even; outer tiers vary much more.
+- **Gating.** A cell keeps clear of every non-parent cell's edge: half the minimum spacing
+  between cells of one tier, half the lower tier's range plus 0.5 ly between tiers, so stars on
+  either side are farther apart than that range. Toward its parent it checks the parent's stars
+  directly: a crossing star lies beyond the lower tier's range of all of them and within its own
+  tier's range of one. No leaks, checked over seeds 1–6.
+- **Measured.** A 300 ly view near the start holds ~900–1,000 systems (was ~500). A jump into
+  unexplored space builds in ~30 ms on the dev VM, a cold 300 ly view in 110–320 ms, a save
+  10,000 ly out in ~250 ms (the chain of parents). About 0.5 % of cells, squeezed between tiers,
+  stay empty.

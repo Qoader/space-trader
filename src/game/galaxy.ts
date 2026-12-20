@@ -1,5 +1,6 @@
 import { createRandom, hashSeed, type Random } from './random';
 import { distance, type Vec2 } from './vector';
+import { cloudNoise, valueNoise } from './noise';
 import { civilizationName, type Civilization } from './civilizations';
 import { generateEconomy, producedColour, type SystemEconomy } from './economy';
 import type { GasColour } from './resources';
@@ -68,7 +69,7 @@ export type StarSystem = {
   starRadius: number;
   /** A binary system's second star, tinted the same way; null for a single star. */
   companion: Companion | null;
-  /** Range tier of the sector it belongs to (`RANGE_TIERS`): sets its civilizations' tech. */
+  /** Range tier of the cell it belongs to (`RANGE_TIERS`): sets its civilizations' tech. */
   tier: number;
   /** Ordered outward. */
   planets: Planet[];
@@ -85,16 +86,15 @@ export type StarSystem = {
 export type Galaxy = {
   seed: number;
   sectors: Map<string, StarSystem[]>;
-  /** Hubs and lanes built so far, which neighbouring sectors share. */
-  hubs: Map<number, Hub>;
-  lanes: Map<number, Lane | null>;
+  /** Cells built so far: a cell's stars seed its neighbours further from the start. */
+  cells: Map<number, Cell>;
 };
 
 /**
  * Bump whenever generation changes what a seed builds: saves made with another version are
  * discarded, since their ids would point into a different galaxy.
  */
-export const GENERATOR_VERSION = 5;
+export const GENERATOR_VERSION = 6;
 
 /**
  * Jump range needed to cross into each range tier: tier 0 surrounds the start and needs a new
@@ -105,75 +105,40 @@ export const RANGE_TIERS: readonly number[] = Array.from(
   (_, l) => jumpRangeAt(l)
 );
 export const MAX_TIER = RANGE_TIERS.length - 1;
-/** Rings of sectors per range tier, counted from the start sector. */
-const SECTORS_PER_TIER = 2;
-
 /**
- * Sectors only index the endless plane for lazy generation, light years wide. Each holds one hub,
- * the centre of a cluster, placed anywhere near its middle, and owns the lanes from its hub to
- * those of its east, north-east, north and south-east neighbours. Nothing drawn follows the grid:
- * hubs stray far from it, and lanes join whichever neighbours are naturally close.
+ * Sectors index the endless plane for lazy generation, light years wide. Each holds one hub,
+ * strayed far from its grid point, and owns the hub's Voronoi cell: the points closer to it than
+ * to any other hub. The cells' irregular edges are never drawn; they only decide which sector
+ * builds which stars.
  */
 export const SECTOR_SIZE = 140;
-/** How far a hub may stray from its sector's middle, on each axis. Hubs end up ≥ 50 ly apart. */
+/** How far a hub may stray from its sector's middle, on each axis. */
 const HUB_JITTER = 52;
-/** Largest radius of a cluster around its hub. */
-const CLUSTER_MAX_RADIUS = 42;
-/**
- * Room left between two clusters whose hubs are within reach, for a lane's gap: the range of the
- * lane's tier plus a margin. Cluster radii shrink to keep it.
- */
-const clusterClearance = (tier: number) => (RANGE_TIERS[tier] ?? 0) + 8;
-/**
- * A cluster grows from its hub: each new star 8–13.5 ly from one already placed (looser toward
- * the rim), so every star is within 13.5 ly of the one it grew from.
- */
-const CLUSTER_SPACING = [8, 11] as const;
-const CLUSTER_STEP = 13.5;
-/**
- * Systems are never closer than this. A system crowding one that ranks before it gives way: a
- * cluster star to a lane, a lane stop to a hub or a lane listed first. What it grew from or led
- * to is then within 14 + 7.5 = 21.5 ly of the system that stayed, so nothing is cut off at a new
- * ship's range.
- */
+/** Any point lies within this of its cell's hub: √2 · (140 / 2 + 52). */
+const CELL_REACH = Math.SQRT2 * (SECTOR_SIZE / 2 + HUB_JITTER);
+/** Width of each range tier, by the distance of a cell's hub from the start. */
+const TIER_WIDTH = 2 * SECTOR_SIZE;
+/** Systems are never closer than this. */
 export const MIN_SYSTEM_SPACING = 7.5;
-/**
- * Spacing, along the lane, of the stops on a lane's spine. With their sideways scatter, consecutive
- * stops are under √(12.5² + 6²) ≈ 13.9 ly apart.
- */
-const LANE_STEP = [9, 12.5] as const;
-/** A lane's last stop lies within this of the hub it reaches, along the lane. */
-const LANE_END = 20;
-/** Sideways scatter of spine stops: none near the ends, at most this in the middle. */
-const LANE_SCATTER = 3;
-/**
- * How far a lane's gap may drift from the middle of the lane, as a share of its length. Near a hub
- * lanes converge, and a gap there would let a neighbouring lane bridge it.
- */
-const GAP_DRIFT = 0.08;
-/** Sideways scatter of the two stops either side of a lane's gap. */
-const GAP_SCATTER = 1.5;
-/**
- * Largest sideways bow of a lane, in light years. The bow rises from each end to a plateau across
- * the gap, so the two stops either side of it are bowed alike and the gap stays its length.
- */
-const LANE_BOW = 10;
-/**
- * Corridor stars scattered beside a lane's spine, mostly sideways (within 0.6 rad), so none
- * reaches along the lane past the next spine stop or into the gap.
- */
-const SATELLITE_DISTANCE = [8, 16] as const;
-const SATELLITE_ANGLE = 0.6;
-/** How far a lane's systems may lie from the straight line between its hubs. */
-const LANE_HALF_WIDTH = LANE_BOW + LANE_SCATTER + SATELLITE_DISTANCE[1];
-/** How far a sector's systems may lie outside the box spanned by its hub's and lanes' cells. */
-const SECTOR_REACH = HUB_JITTER + Math.max(CLUSTER_MAX_RADIUS, LANE_HALF_WIDTH) + 1;
-/** Chance that two hubs that are Gabriel but not relative neighbours (`openCircle`) are linked. */
-const EXTRA_LANE_CHANCE = 0.6;
+/** Spacing of stars where the field is densest. */
+const DENSE_SPACING = 9;
+/** Spacing in the thinnest ordinary regions and in voids, as shares of the tier's jump range. */
+const SPARSE_SHARE = 0.68;
+const VOID_SHARE = 0.85;
+/** Size, in light years, of the density field's clouds and of its voids. */
+const CLOUD_SCALE = 120;
+const VOID_SCALE = 230;
+/** Noise above which space thins into a void; none within `CALM_RADIUS` of the start. */
+const VOID_THRESHOLD = 0.68;
+const CALM_RADIUS = 70;
+/** Within this of another tier's cell, stars thin out: the borderlands. */
+const BORDERLAND = 70;
+/** Attempts to place a star next to each one already placed. */
+const ATTEMPTS = 20;
 /** Sectors kept in the cache; older ones are rebuilt when needed again. */
 const SECTOR_CACHE_LIMIT = 256;
-/** Hubs and lanes kept in their caches. */
-const PART_CACHE_LIMIT = 4096;
+/** Cells (hubs and their stars' positions) kept in their cache. */
+const CELL_CACHE_LIMIT = 4096;
 
 /** Centre hue (degrees) of each gas colour's star tint. */
 const STAR_HUES: Record<GasColour, number> = { red: 8, green: 125, blue: 215 };
@@ -207,68 +172,42 @@ const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 
 /** A galaxy for a seed. Nothing is generated until a sector is asked for. */
 export function generateGalaxy(seed: number): Galaxy {
-  return { seed, sectors: new Map(), hubs: new Map(), lanes: new Map() };
-}
-
-/** The range tier of a sector: it grows with distance from the start sector, up to `MAX_TIER`. */
-export const sectorTier = (cx: number, cy: number): number =>
-  Math.min(MAX_TIER, Math.floor(Math.hypot(cx, cy) / SECTORS_PER_TIER));
-
-/** The sectors whose systems may lie in the box from `min` to `max`. */
-function sectorsAround(min: Vec2, max: Vec2): Vec2[] {
-  // A sector's systems lie within its own cell and the cells its lanes lead to (east, north, and
-  // north-east or south-east), widened by `SECTOR_REACH`.
-  const x0 = Math.floor((min.x - SECTOR_REACH) / SECTOR_SIZE) - 1;
-  const x1 = Math.ceil((max.x + SECTOR_REACH) / SECTOR_SIZE);
-  const y0 = Math.floor((min.y - SECTOR_REACH) / SECTOR_SIZE) - 1;
-  const y1 = Math.ceil((max.y + SECTOR_REACH) / SECTOR_SIZE) + 1;
-  const cells: Vec2[] = [];
-  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) cells.push({ x, y });
-  return cells;
+  return { seed, sectors: new Map(), cells: new Map() };
 }
 
 /** Every system within `radius` light years of `point`. */
 export function systemsNear(galaxy: Galaxy, point: Vec2, radius: number): StarSystem[] {
-  const min = { x: point.x - radius, y: point.y - radius };
-  const max = { x: point.x + radius, y: point.y + radius };
+  const reach = radius + CELL_REACH;
+  const x0 = Math.floor((point.x - reach - HUB_JITTER) / SECTOR_SIZE);
+  const x1 = Math.ceil((point.x + reach + HUB_JITTER) / SECTOR_SIZE);
+  const y0 = Math.floor((point.y - reach - HUB_JITTER) / SECTOR_SIZE);
+  const y1 = Math.ceil((point.y + reach + HUB_JITTER) / SECTOR_SIZE);
   const found: StarSystem[] = [];
-  for (const cell of sectorsAround(min, max)) {
-    if (!sectorMayReach(galaxy, cell, { min, max })) continue;
-    for (const system of sectorSystems(galaxy, cell.x, cell.y)) {
-      if (distance(system.position, point) <= radius) found.push(system);
+  for (let cx = x0; cx <= x1; cx++) {
+    for (let cy = y0; cy <= y1; cy++) {
+      // A cell's stars lie within `CELL_REACH` of its hub.
+      if (distance(hubPosition(galaxy.seed, cx, cy), point) > reach) continue;
+      for (const system of sectorSystems(galaxy, cx, cy)) {
+        if (distance(system.position, point) <= radius) found.push(system);
+      }
     }
   }
   return found;
 }
 
 /**
- * Whether a sector's systems may lie in a box: its cluster, or the corridor of a lane it may own,
- * comes near it. Cheap, from hub positions alone, so a query builds only the sectors it needs.
- */
-function sectorMayReach(galaxy: Galaxy, cell: Vec2, box: { min: Vec2; max: Vec2 }): boolean {
-  const hub = hubAt(galaxy, cell.x, cell.y);
-  const reach = CLUSTER_MAX_RADIUS + LANE_HALF_WIDTH + MIN_SYSTEM_SPACING;
-  if (segmentToBox(hub.position, hub.position, box) <= hub.radius) return true;
-  return LANE_DIRECTION_NAMES.some((name) => {
-    const d = LANE_DIRECTIONS[name];
-    const there = hubAt(galaxy, cell.x + d.x, cell.y + d.y).position;
-    return segmentToBox(hub.position, there, box) <= reach;
-  });
-}
-
-/**
  * Looks `key` up in a bounded cache, building and storing it when missing. With `touch`, a hit
  * moves the entry to the back, so the least recently used is evicted first; without, the oldest
- * built is, which is cheaper for the small parts looked up thousands of times per sector.
+ * built is, which is cheaper for parts looked up thousands of times per sector.
  */
 function remember<K, T>(cache: Map<K, T>, key: K, limit: number, build: () => T, touch = false): T {
   const found = cache.get(key);
-  if (found !== undefined || cache.has(key)) {
+  if (found !== undefined) {
     if (touch) {
       cache.delete(key);
-      cache.set(key, found as T);
+      cache.set(key, found);
     }
-    return found as T;
+    return found;
   }
   const value = build();
   cache.set(key, value);
@@ -279,7 +218,7 @@ function remember<K, T>(cache: Map<K, T>, key: K, limit: number, build: () => T,
   return value;
 }
 
-/** The systems a sector owns: its cluster and the lanes it owns. */
+/** The systems a sector owns: the stars of its hub's cell. */
 export function sectorSystems(galaxy: Galaxy, cx: number, cy: number): StarSystem[] {
   return remember(
     galaxy.sectors,
@@ -312,538 +251,251 @@ function hubPosition(seed: number, cx: number, cy: number): Vec2 {
   };
 }
 
-/** Raw density of a sector, before smoothing. */
-const rawDensity = (seed: number, cx: number, cy: number) =>
-  createRandom(hashSeed(seed, 'density', cx, cy)).next();
-
-/**
- * How many systems a sector's cluster aims for: 1 (a lone star in a void) to 30. Density is
- * smoothed with the neighbours' so clusters and voids come in patches.
- */
-function clusterSize(seed: number, cx: number, cy: number): number {
-  const smooth =
-    (2 * rawDensity(seed, cx, cy) +
-      rawDensity(seed, cx + 1, cy) +
-      rawDensity(seed, cx - 1, cy) +
-      rawDensity(seed, cx, cy + 1) +
-      rawDensity(seed, cx, cy - 1)) /
-    6;
-  const t = Math.min(1, Math.max(0, (smooth - 0.3) / 0.4));
-  const size = 1 + Math.round(34 * t);
-  // The start sector is never a void.
-  return cx === 0 && cy === 0 ? Math.max(size, 15) : size;
-}
-
-/** A sector's hub: where its cluster is centred, and the lumpy outline the cluster fills. */
-type Hub = {
-  cell: Vec2;
-  position: Vec2;
-  tier: number;
-  size: number;
-  /** Largest distance from the hub of any of its cluster's stars. */
-  radius: number;
-  /** Outline harmonics: the outline at angle θ is `radius · shape(θ)`, between 0.45 and 1. */
-  lobes: { amplitude: number; phase: number }[];
-  /** The cluster's stars before lanes claim their room, filled in by `clusterStars`. */
-  stars?: Stop[];
-  /** The sector its lane toward the start leads to, filled in by `sectorParent`. */
-  parent?: Vec2 | null;
-};
-
-function hubAt(galaxy: Galaxy, cx: number, cy: number): Hub {
-  return remember(galaxy.hubs, cellKey(cx, cy), PART_CACHE_LIMIT, () => {
-    const { seed } = galaxy;
-    const position = hubPosition(seed, cx, cy);
-    const tier = sectorTier(cx, cy);
-    const size = clusterSize(seed, cx, cy);
-    const random = createRandom(hashSeed(seed, 'shape', cx, cy));
-    // Two clusters leave room for a lane's gap between them: each takes under half of what is
-    // left, by the same rule, so the pair never adds up to more.
-    let room = CLUSTER_MAX_RADIUS;
-    for (let dx = -2; dx <= 2; dx++) {
-      for (let dy = -2; dy <= 2; dy++) {
-        if (dx === 0 && dy === 0) continue;
-        const other = hubPosition(seed, cx + dx, cy + dy);
-        const clearance = clusterClearance(Math.max(tier, sectorTier(cx + dx, cy + dy)));
-        room = Math.min(room, (distance(position, other) - clearance) / 2);
-      }
-    }
-    const wanted = 6 * Math.sqrt(size) + 4;
-    const lobes = [1, 2, 3].map((k) => ({
-      amplitude: random.range(0, 0.5 / k),
-      phase: random.range(0, 2 * Math.PI)
-    }));
-    return {
-      cell: { x: cx, y: cy },
-      position,
-      tier,
-      size,
-      radius: size === 1 ? 0 : Math.max(0, Math.min(wanted, room)),
-      lobes
-    };
-  });
-}
-
-/** How far a hub's outline reaches at `angle`, as a share of its radius: 0.45 to 1. */
-function outline(hub: Hub, angle: number): number {
-  const total = hub.lobes.reduce((sum, l) => sum + l.amplitude, 0);
-  const wave = hub.lobes.reduce(
-    (sum, l, i) => sum + l.amplitude * Math.cos((i + 1) * angle + l.phase),
-    0
-  );
-  return 0.45 + (0.55 * (1 + wave / (total || 1))) / 2;
-}
+/** The range tier of a hub: it grows with the hub's distance from the start, up to `MAX_TIER`. */
+const tierAt = (hub: Vec2): number =>
+  Math.min(MAX_TIER, Math.floor(Math.hypot(hub.x, hub.y) / TIER_WIDTH));
 
 type Stop = { id: string; position: Vec2; tier: number };
 
+/** A hub near a cell, as the cell's generation sees it. */
+type Neighbour = { cell: Vec2; hub: Vec2; tier: number };
+
+/** A sector's hub and Voronoi cell, and the stars that fill it once grown. */
+type Cell = {
+  cell: Vec2;
+  hub: Vec2;
+  tier: number;
+  /** Hubs near enough to bound the cell or crowd its stars. */
+  nearby: Neighbour[];
+  /**
+   * Neighbouring cells its stars may grow from, best first: those whose hubs are nearer the start,
+   * of the same tier first, then by the length of the shared edge. The first that seeds any star
+   * is its parent. Empty for the start's cell.
+   */
+  parents: Neighbour[];
+  /** Filled in by `cellStars`. */
+  stars?: Stop[];
+};
+
+function cellAt(galaxy: Galaxy, cx: number, cy: number): Cell {
+  return remember(galaxy.cells, cellKey(cx, cy), CELL_CACHE_LIMIT, () => {
+    const hub = hubPosition(galaxy.seed, cx, cy);
+    const nearby: Neighbour[] = [];
+    for (let dx = -3; dx <= 3; dx++) {
+      for (let dy = -3; dy <= 3; dy++) {
+        if (dx === 0 && dy === 0) continue;
+        const other = hubPosition(galaxy.seed, cx + dx, cy + dy);
+        nearby.push({ cell: { x: cx + dx, y: cy + dy }, hub: other, tier: tierAt(other) });
+      }
+    }
+    // Greedy routing on a Delaunay graph always finds a neighbour strictly nearer the target, so
+    // every cell but the start's has a parent candidate, and parents lead back to the start.
+    const tier = tierAt(hub);
+    const parents =
+      cx === 0 && cy === 0
+        ? []
+        : nearby
+            .filter((n) => Math.hypot(n.hub.x, n.hub.y) < Math.hypot(hub.x, hub.y))
+            .map((n) => ({ n, edge: sharedEdge(hub, n.hub, nearby) }))
+            .filter(({ edge }) => edge > 0)
+            .sort(
+              (a, b) => Number(b.n.tier === tier) - Number(a.n.tier === tier) || b.edge - a.edge
+            )
+            .map(({ n }) => n);
+    return { cell: { x: cx, y: cy }, hub, tier, nearby, parents };
+  });
+}
+
+/** Length of the edge the cells of hubs `a` and `b` share, 0 if they do not touch. */
+function sharedEdge(a: Vec2, b: Vec2, others: readonly Neighbour[]): number {
+  const middle = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  const length = distance(a, b);
+  const along = { x: -(b.y - a.y) / length, y: (b.x - a.x) / length };
+  // Points middle + t · along; each other hub c keeps those nearer a than c.
+  let low = -1e6;
+  let high = 1e6;
+  for (const { hub: c } of others) {
+    if (c.x === b.x && c.y === b.y) continue;
+    const towards = { x: c.x - a.x, y: c.y - a.y };
+    const slope = 2 * (along.x * towards.x + along.y * towards.y);
+    const room =
+      c.x * c.x +
+      c.y * c.y -
+      a.x * a.x -
+      a.y * a.y -
+      2 * (middle.x * towards.x + middle.y * towards.y);
+    if (slope > 0) high = Math.min(high, room / slope);
+    else if (slope < 0) low = Math.max(low, room / slope);
+    else if (room < 0) return 0;
+    if (low >= high) return 0;
+  }
+  return high - low;
+}
+
+/** How far `point` lies inside `hub`'s side of its bisector with `other` (negative: outside). */
+const sideOf = (point: Vec2, hub: Vec2, other: Vec2) =>
+  ((point.x - other.x) ** 2 +
+    (point.y - other.y) ** 2 -
+    (point.x - hub.x) ** 2 -
+    (point.y - hub.y) ** 2) /
+  (2 * distance(hub, other));
+
 /**
- * A cluster's stars before lanes claim their room: grown from the hub, each new star placed
- * 8–13.5 ly from a star already placed (Bridson's sampling), inside the hub's outline. Stars sit
- * closer together near the hub than near the rim.
+ * `sideOf(p, hub, other)` as `x · p.x + y · p.y + offset`, with the room to keep from that edge
+ * and whether it borders another tier.
  */
-function clusterStars(galaxy: Galaxy, hub: Hub): Stop[] {
-  if (hub.stars) return hub.stars;
-  const { x: cx, y: cy } = hub.cell;
-  const random = createRandom(hashSeed(galaxy.seed, 'sector', cx, cy));
-  const points = [hub.position];
-  const active = [0];
-  while (points.length < hub.size && active.length > 0) {
+function edgeFunction(hub: Vec2, other: Vec2, margin: number, border: boolean) {
+  const length = distance(hub, other);
+  return {
+    x: (hub.x - other.x) / length,
+    y: (hub.y - other.y) / length,
+    offset: (other.x ** 2 + other.y ** 2 - hub.x ** 2 - hub.y ** 2) / (2 * length),
+    margin,
+    border
+  };
+}
+
+/**
+ * Room a cell's stars keep from its edge with another cell, so stars on either side never come
+ * closer than the minimum spacing or, between tiers, than the lower tier's jump range.
+ */
+const edgeMargin = (a: number, b: number) =>
+  a === b ? MIN_SYSTEM_SPACING / 2 : ((RANGE_TIERS[Math.max(a, b) - 1] ?? 0) + 1) / 2;
+
+/**
+ * The stars of a cell, grown outward from its parent's (Bridson's sampling): each new star lies
+ * within the tier's jump range of a star already placed, so every star is reachable from the start
+ * at its tier's range, and nothing needs lanes. Spacing follows a noise field of clouds, thin
+ * regions and voids, and widens near another tier. A star stays clear of every other cell's edge
+ * by `edgeMargin`, except the parent's, where it is checked against the parent's stars: crossing
+ * into a higher tier takes a hop longer than the lower tier's range, and nothing shorter does.
+ */
+function cellStars(galaxy: Galaxy, cell: Cell): Stop[] {
+  if (cell.stars) return cell.stars;
+  const { x: cx, y: cy } = cell.cell;
+  let own: Vec2[] = cell.parents.length === 0 ? grow(galaxy, cell, null) : [];
+  for (const parent of cell.parents) {
+    own = grow(galaxy, cell, parent);
+    if (own.length > 0) break;
+  }
+  cell.stars = own.map((position, i) => ({ id: `s${cx}_${cy}_b${i}`, position, tier: cell.tier }));
+  return cell.stars;
+}
+
+/** The star positions of a cell grown from `parent`'s stars, or from its hub for the start's. */
+function grow(galaxy: Galaxy, cell: Cell, parent: Neighbour | null): Vec2[] {
+  const { seed } = galaxy;
+  const { x: cx, y: cy } = cell.cell;
+  const random = createRandom(hashSeed(seed, 'sector', cx, cy));
+  const range = RANGE_TIERS[cell.tier] ?? 0;
+  const crossing = parent !== null && parent.tier < cell.tier;
+  const lowerRange = crossing ? (RANGE_TIERS[cell.tier - 1] ?? 0) : 0;
+  // Each other cell's edge as a linear function: how far a point lies inside this cell's side.
+  // Hubs so far away that their edge stays beyond the margins and the borderlands are skipped.
+  const edges = cell.nearby
+    .filter((n) => n !== parent && distance(n.hub, cell.hub) < 2 * (CELL_REACH + BORDERLAND))
+    .sort((a, b) => distance(a.hub, cell.hub) - distance(b.hub, cell.hub))
+    .map((n) => edgeFunction(cell.hub, n.hub, edgeMargin(cell.tier, n.tier), n.tier !== cell.tier));
+  const parentEdge = parent ? edgeFunction(cell.hub, parent.hub, 0, crossing) : null;
+  const parentStars = parent ? cellStars(galaxy, cellAt(galaxy, parent.cell.x, parent.cell.y)) : [];
+  // Parent stars near the shared edge are where growth starts, and all a crossing must clear.
+  const seeds = parent
+    ? parentStars.filter((s) => sideOf(s.position, parent.hub, cell.hub) <= range)
+    : [];
+  const nearEdge = seeds;
+
+  /** Wanted spacing at a point inside the cell, or null where no star may go. */
+  const spacingAt = (p: Vec2): number | null => {
+    let border = Infinity;
+    for (const edge of parentEdge ? [parentEdge, ...edges] : edges) {
+      const side = edge.x * p.x + edge.y * p.y + edge.offset;
+      if (side < edge.margin) return null;
+      if (edge.border) border = Math.min(border, side);
+    }
+    const sparse = SPARSE_SHARE * range;
+    const cloud = cloudNoise(seed, p.x / CLOUD_SCALE, p.y / CLOUD_SCALE);
+    let spacing =
+      DENSE_SPACING + (sparse - DENSE_SPACING) * Math.min(1, Math.max(0, (cloud - 0.25) / 0.5));
+    if (border < BORDERLAND)
+      spacing = Math.max(spacing, sparse - (sparse - spacing) * (border / BORDERLAND));
+    const empty = valueNoise(seed ^ 0x2f6b, p.x / VOID_SCALE, p.y / VOID_SCALE);
+    if (empty > VOID_THRESHOLD && Math.hypot(p.x, p.y) > CALM_RADIUS) {
+      spacing = Math.max(spacing, VOID_SHARE * range);
+    }
+    return Math.max(MIN_SYSTEM_SPACING, spacing);
+  };
+
+  // Stars placed so far, own and the parent's, bucketed for spacing checks.
+  const BUCKET = 10;
+  const buckets = new Map<number, Vec2[]>();
+  const bucketOf = (x: number, y: number) =>
+    cellKey(Math.floor(x / BUCKET), Math.floor(y / BUCKET));
+  const add = (p: Vec2) => {
+    const key = bucketOf(p.x, p.y);
+    const list = buckets.get(key);
+    if (list) list.push(p);
+    else buckets.set(key, [p]);
+  };
+  const crowded = (p: Vec2, spacing: number) => {
+    const reach = Math.ceil(spacing / BUCKET);
+    const bx = Math.floor(p.x / BUCKET);
+    const by = Math.floor(p.y / BUCKET);
+    for (let dx = -reach; dx <= reach; dx++) {
+      for (let dy = -reach; dy <= reach; dy++) {
+        for (const q of buckets.get(cellKey(bx + dx, by + dy)) ?? []) {
+          if (distance(p, q) < spacing) return true;
+        }
+      }
+    }
+    return false;
+  };
+  for (const s of parentStars) add(s.position);
+
+  const own: Vec2[] = [];
+  const active: { position: Vec2; foreign: boolean }[] = seeds.map((s) => ({
+    position: s.position,
+    foreign: true
+  }));
+  if (!parent) {
+    own.push(cell.hub);
+    add(cell.hub);
+    active.push({ position: cell.hub, foreign: false });
+  }
+  while (active.length > 0) {
     const slot = random.int(0, active.length - 1);
-    const from = points[active[slot]!]!;
+    const from = active[slot]!;
+    const fromSpacing = spacingAt(from.position) ?? DENSE_SPACING;
+    // Hops out of a lower tier's cell are longer than its range, at most this tier's.
+    // Hops from the parent's stars reach as far as this tier's range, so sparse space still
+    // seeds the cell; out of a lower tier they are longer than that tier's range.
+    const [near, far] = from.foreign
+      ? [crossing ? lowerRange + 0.5 : MIN_SYSTEM_SPACING, range]
+      : [fromSpacing, Math.min(range, Math.max(1.7 * fromSpacing, fromSpacing + 4))];
     let placed = false;
-    for (let attempt = 0; attempt < 12 && !placed; attempt++) {
+    for (let attempt = 0; attempt < ATTEMPTS && !placed; attempt++) {
       const angle = random.range(0, 2 * Math.PI);
-      const step = random.range(CLUSTER_SPACING[0], CLUSTER_STEP);
+      const step = random.range(near, far);
       const candidate = {
-        x: from.x + Math.cos(angle) * step,
-        y: from.y + Math.sin(angle) * step
+        x: from.position.x + Math.cos(angle) * step,
+        y: from.position.y + Math.sin(angle) * step
       };
-      const offset = distance(candidate, hub.position);
-      const direction = Math.atan2(candidate.y - hub.position.y, candidate.x - hub.position.x);
-      if (offset > hub.radius * outline(hub, direction)) continue;
-      const rim = hub.radius > 0 ? offset / hub.radius : 0;
-      const spacing = CLUSTER_SPACING[0] + (CLUSTER_SPACING[1] - CLUSTER_SPACING[0]) * rim;
-      if (points.some((p) => distance(p, candidate) < spacing)) continue;
-      points.push(candidate);
-      active.push(points.length - 1);
+      const spacing = spacingAt(candidate);
+      if (spacing === null || crowded(candidate, spacing)) continue;
+      if (crossing && nearEdge.some((s) => distance(s.position, candidate) <= lowerRange)) continue;
+      own.push(candidate);
+      add(candidate);
+      active.push({ position: candidate, foreign: false });
       placed = true;
     }
     if (!placed) active.splice(slot, 1);
   }
-  hub.stars = points.map((position, i) => ({ id: `s${cx}_${cy}_b${i}`, position, tier: hub.tier }));
-  return hub.stars;
-}
-
-/**
- * Lane directions a sector owns, toward its east, north, north-east ("u") and south-east ("d")
- * neighbours. The other four of its eight neighbours own the lanes from their side.
- */
-const LANE_DIRECTIONS = {
-  e: { x: 1, y: 0 },
-  n: { x: 0, y: 1 },
-  u: { x: 1, y: 1 },
-  d: { x: 1, y: -1 }
-};
-type LaneDirection = keyof typeof LANE_DIRECTIONS;
-const LANE_DIRECTION_NAMES = Object.keys(LANE_DIRECTIONS) as LaneDirection[];
-
-/** The eight sectors around a sector. */
-const neighbours = (cell: Vec2): Vec2[] =>
-  LANE_DIRECTION_NAMES.flatMap((name) => {
-    const d = LANE_DIRECTIONS[name];
-    return [
-      { x: cell.x + d.x, y: cell.y + d.y },
-      { x: cell.x - d.x, y: cell.y - d.y }
-    ];
-  });
-
-/**
- * Whether the hubs of two neighbouring sectors are relative neighbours: no third hub is closer to
- * both than they are to each other. These links never cross, always leave a hub at least 60°
- * apart, and join every hub into one network, so the map reads as a natural web.
- */
-function relativeNeighbours(galaxy: Galaxy, a: Vec2, b: Vec2): boolean {
-  const pa = hubAt(galaxy, a.x, a.y).position;
-  const pb = hubAt(galaxy, b.x, b.y).position;
-  const length = distance(pa, pb);
-  // A hub closer to both lies within `length` (at most 325 ly) of `a`: three sectors away at most.
-  for (let dx = -3; dx <= 3; dx++) {
-    for (let dy = -3; dy <= 3; dy++) {
-      const c = { x: a.x + dx, y: a.y + dy };
-      if ((c.x === a.x && c.y === a.y) || (c.x === b.x && c.y === b.y)) continue;
-      const pc = hubAt(galaxy, c.x, c.y).position;
-      if (Math.max(distance(pa, pc), distance(pb, pc)) < length) return false;
-    }
-  }
-  return true;
-}
-
-/**
- * Whether no third hub lies within the circle whose diameter joins two neighbouring sectors' hubs
- * (a Gabriel link). These include the relative neighbours and a few more, still never crossing.
- */
-function openCircle(galaxy: Galaxy, a: Vec2, b: Vec2): boolean {
-  const pa = hubAt(galaxy, a.x, a.y).position;
-  const pb = hubAt(galaxy, b.x, b.y).position;
-  const middle = { x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2 };
-  const radius = distance(pa, pb) / 2;
-  for (let dx = -3; dx <= 3; dx++) {
-    for (let dy = -3; dy <= 3; dy++) {
-      const c = { x: a.x + dx, y: a.y + dy };
-      if ((c.x === a.x && c.y === a.y) || (c.x === b.x && c.y === b.y)) continue;
-      if (distance(hubAt(galaxy, c.x, c.y).position, middle) < radius) return false;
-    }
-  }
-  return true;
-}
-
-/**
- * The neighbour a sector's lane toward the start leads to: the nearest of its neighbours closer to
- * the start sector, preferring relative neighbours, or null for the start sector itself.
- * Following parents always reaches the start without entering a higher range tier, which is what
- * keeps every tier reachable.
- */
-function sectorParent(galaxy: Galaxy, cell: Vec2): Vec2 | null {
-  const hub = hubAt(galaxy, cell.x, cell.y);
-  if (hub.parent === undefined) hub.parent = findParent(galaxy, cell);
-  return hub.parent;
-}
-
-function findParent(galaxy: Galaxy, cell: Vec2): Vec2 | null {
-  if (cell.x === 0 && cell.y === 0) return null;
-  const here = hubAt(galaxy, cell.x, cell.y).position;
-  const nearer = neighbours(cell)
-    .filter((n) => Math.hypot(n.x, n.y) < Math.hypot(cell.x, cell.y))
-    .map((n) => ({
-      cell: n,
-      linked: relativeNeighbours(galaxy, cell, n),
-      length: distance(here, hubAt(galaxy, n.x, n.y).position)
-    }))
-    .sort((a, b) => Number(b.linked) - Number(a.linked) || a.length - b.length);
-  return nearer[0]?.cell ?? null;
-}
-
-const isParent = (galaxy: Galaxy, child: Vec2, parent: Vec2) => {
-  const p = sectorParent(galaxy, child);
-  return p !== null && p.x === parent.x && p.y === parent.y;
-};
-
-/** A lane's systems before others claim their room. */
-type Lane = {
-  key: string;
-  /** The stops in a line from hub to hub; `edge` marks the two either side of the gap. */
-  spine: (Stop & { edge: boolean })[];
-  /** Corridor stars beside the spine. Nothing is reached through them. */
-  satellites: Stop[];
-  /** Bounding box of every stop. */
-  min: Vec2;
-  max: Vec2;
-  /** Stops kept, filled in by `laneSystems`. */
-  kept?: { spine: Stop[]; satellites: Stop[] };
-};
-
-/** The lane a sector owns in a direction, or null if its hub is not linked that way. */
-function laneAt(galaxy: Galaxy, cx: number, cy: number, direction: LaneDirection): Lane | null {
-  return remember(
-    galaxy.lanes,
-    cellKey(cx, cy) * 4 + LANE_DIRECTION_NAMES.indexOf(direction),
-    PART_CACHE_LIMIT,
-    () => {
-      const here = { x: cx, y: cy };
-      const d = LANE_DIRECTIONS[direction];
-      const there = { x: cx + d.x, y: cy + d.y };
-      const linked =
-        relativeNeighbours(galaxy, here, there) ||
-        (openCircle(galaxy, here, there) &&
-          createRandom(hashSeed(galaxy.seed, 'link', cx, cy, direction)).chance(
-            EXTRA_LANE_CHANCE
-          )) ||
-        isParent(galaxy, here, there) ||
-        isParent(galaxy, there, here);
-      return linked
-        ? buildLane(galaxy, hubAt(galaxy, cx, cy), hubAt(galaxy, there.x, there.y), direction)
-        : null;
-    }
-  );
-}
-
-/** The star of a hub's cluster a lane toward `target` leaves from: the outermost facing it. */
-function exitStar(galaxy: Galaxy, hub: Hub, target: Vec2): Vec2 {
-  const length = distance(hub.position, target);
-  const along = {
-    x: (target.x - hub.position.x) / length,
-    y: (target.y - hub.position.y) / length
-  };
-  let best = hub.position;
-  let bestScore = 0;
-  for (const { position } of clusterStars(galaxy, hub)) {
-    const dx = position.x - hub.position.x;
-    const dy = position.y - hub.position.y;
-    const score = dx * along.x + dy * along.y - 1.5 * Math.abs(dx * along.y - dy * along.x);
-    if (score > bestScore) [best, bestScore] = [position, score];
-  }
-  return best;
-}
-
-/**
- * The systems along the lane from one hub to another, as a loose corridor: a spine of stops under
- * 14 ly apart, except across one gap sized for the lane's range tier `t` (longer than
- * `RANGE_TIERS[t - 1]`, at most `RANGE_TIERS[t]`), with stars scattered beside it. The gap lies
- * between the two clusters, clear of both. Nothing guarantees that no other path bridges it: a
- * cluster or lane passing close by may let a short-ranged ship through now and then.
- */
-function buildLane(galaxy: Galaxy, a: Hub, b: Hub, direction: LaneDirection): Lane {
-  const { x: cx, y: cy } = a.cell;
-  const random = createRandom(hashSeed(galaxy.seed, 'lane', cx, cy, direction));
-  // Entering a higher tier takes its range; a lane within one tier may be easier.
-  const tier =
-    a.tier !== b.tier
-      ? Math.max(a.tier, b.tier)
-      : random.chance(0.5)
-        ? a.tier
-        : random.int(0, a.tier);
-  // The lane runs between the two clusters' stars that face each other, not through the clusters.
-  const from = exitStar(galaxy, a, b.position);
-  const to = exitStar(galaxy, b, a.position);
-  const length = distance(from, to);
-  const along = { x: (to.x - from.x) / length, y: (to.y - from.y) / length };
-  const side = { x: -along.y, y: along.x };
-  const previous = RANGE_TIERS[tier - 1];
-  const gap =
-    previous === undefined
-      ? random.range(...LANE_STEP)
-      : random.range(previous + 1, (RANGE_TIERS[tier] ?? previous) - GAP_SCATTER);
-  // The gap lies between the two clusters, clear of both.
-  const lowest = 10 + gap / 2;
-  const highest = length - 10 - gap / 2;
-  // Near the middle of the lane, where it is farthest from every other lane leaving either hub.
-  const wanted = length / 2 + random.range(-GAP_DRIFT, GAP_DRIFT) * length;
-  const middle =
-    lowest <= highest ? Math.min(highest, Math.max(lowest, wanted)) : (lowest + highest) / 2;
-  const nearSide = middle - gap / 2;
-  const farSide = middle + gap / 2;
-
-  // The bow rises from each hub to a plateau over the gap, gentler on a short stretch.
-  const bow =
-    random.range(-LANE_BOW, LANE_BOW) * Math.min(1, nearSide / 40, (length - farSide) / 40);
-  const bowAt = (at: number) =>
-    at <= nearSide
-      ? Math.sin((Math.PI / 2) * (at / nearSide)) ** 2
-      : at >= farSide
-        ? Math.sin((Math.PI / 2) * ((length - at) / (length - farSide))) ** 2
-        : 1;
-  const near = [nearSide];
-  for (let at = nearSide; at > LANE_END; near.push(at)) at -= random.range(...LANE_STEP);
-  const far = [farSide];
-  for (let at = farSide; length - at > LANE_END; far.push(at)) at += random.range(...LANE_STEP);
-
-  const point = (at: number, offset: number) => ({
-    x: from.x + along.x * at + side.x * offset,
-    y: from.y + along.y * at + side.y * offset
-  });
-  const positions = [...near.reverse(), ...far];
-  const spine = positions.map((at, i) => {
-    const edge = i === near.length - 1 || i === near.length;
-    const fromEnd = Math.min(at, length - at);
-    const scatter = edge ? GAP_SCATTER : Math.min(LANE_SCATTER, Math.max(0, (fromEnd - 10) / 4));
-    return {
-      id: `s${cx}_${cy}_${direction}${i}`,
-      position: point(at, bow * bowAt(at) + random.range(-scatter, scatter)),
-      tier: at < middle ? a.tier : b.tier,
-      edge,
-      at
-    };
-  });
-
-  const satellites: Stop[] = [];
-  for (const stop of spine) {
-    if (stop.edge) continue;
-    // Outside the clusters, where the corridor is open space.
-    const hub = stop.at < middle ? a : b;
-    if (distance(stop.position, hub.position) < hub.radius + 10) continue;
-    const count = random.chance(0.6) ? (random.chance(0.3) ? 2 : 1) : 0;
-    for (let k = 0; k < count; k++) {
-      const sideways = random.chance(0.5) ? 1 : -1;
-      const tilt = random.range(-SATELLITE_ANGLE, SATELLITE_ANGLE);
-      const reach = random.range(...SATELLITE_DISTANCE);
-      const dx = side.x * sideways * Math.cos(tilt) + along.x * Math.sin(tilt);
-      const dy = side.y * sideways * Math.cos(tilt) + along.y * Math.sin(tilt);
-      satellites.push({
-        id: `s${cx}_${cy}_${direction}${spine.length + satellites.length}`,
-        position: { x: stop.position.x + dx * reach, y: stop.position.y + dy * reach },
-        tier: stop.tier
-      });
-    }
-  }
-
-  const all = [...spine, ...satellites].map((s) => s.position);
-  return {
-    key: `${cx},${cy},${direction}`,
-    spine: spine.map(({ id, position, tier, edge }) => ({ id, position, tier, edge })),
-    satellites,
-    min: {
-      x: Math.min(...all.map((p) => p.x)) - MIN_SYSTEM_SPACING,
-      y: Math.min(...all.map((p) => p.y)) - MIN_SYSTEM_SPACING
-    },
-    max: {
-      x: Math.max(...all.map((p) => p.x)) + MIN_SYSTEM_SPACING,
-      y: Math.max(...all.map((p) => p.y)) + MIN_SYSTEM_SPACING
-    }
-  };
-}
-
-const overlaps = (a: { min: Vec2; max: Vec2 }, b: { min: Vec2; max: Vec2 }) =>
-  a.min.x <= b.max.x && b.min.x <= a.max.x && a.min.y <= b.max.y && b.min.y <= a.max.y;
-
-/** Distance from the segment `a`–`b` to the box from `min` to `max` (0 when they touch). */
-function segmentToBox(a: Vec2, b: Vec2, box: { min: Vec2; max: Vec2 }): number {
-  const centre = { x: (box.min.x + box.max.x) / 2, y: (box.min.y + box.max.y) / 2 };
-  const half = { x: (box.max.x - box.min.x) / 2, y: (box.max.y - box.min.y) / 2 };
-  // Distance from the box's centre to the segment, less the box's half-diagonal: a lower bound,
-  // which is all a filter needs.
-  const ab = { x: b.x - a.x, y: b.y - a.y };
-  const lengthSquared = ab.x ** 2 + ab.y ** 2;
-  const t =
-    lengthSquared === 0
-      ? 0
-      : Math.max(
-          0,
-          Math.min(1, ((centre.x - a.x) * ab.x + (centre.y - a.y) * ab.y) / lengthSquared)
-        );
-  const closest = { x: a.x + ab.x * t, y: a.y + ab.y * t };
-  return Math.max(0, distance(closest, centre) - Math.hypot(half.x, half.y));
-}
-
-/** Every lane with a stop that may lie in the box from `min` to `max`. */
-function lanesAround(galaxy: Galaxy, box: { min: Vec2; max: Vec2 }): Lane[] {
-  const found: Lane[] = [];
-  for (const cell of sectorsAround(box.min, box.max)) {
-    const here = hubAt(galaxy, cell.x, cell.y).position;
-    for (const direction of LANE_DIRECTION_NAMES) {
-      const d = LANE_DIRECTIONS[direction];
-      const there = hubAt(galaxy, cell.x + d.x, cell.y + d.y).position;
-      // A lane's systems lie within a capsule around the line between its hubs: its exit stars
-      // within a cluster's radius of them, the corridor within its half-width of the exits.
-      const reach = CLUSTER_MAX_RADIUS + LANE_HALF_WIDTH + MIN_SYSTEM_SPACING;
-      if (segmentToBox(here, there, box) > reach) continue;
-      const lane = laneAt(galaxy, cell.x, cell.y, direction);
-      if (lane && overlaps(lane, box)) found.push(lane);
-    }
-  }
-  return found;
-}
-
-/** Hubs that may lie in the box from `min` to `max`, with room for their clusters. */
-function hubsAround(galaxy: Galaxy, box: { min: Vec2; max: Vec2 }): Hub[] {
-  const x0 = Math.floor((box.min.x - HUB_JITTER - CLUSTER_MAX_RADIUS) / SECTOR_SIZE);
-  const x1 = Math.ceil((box.max.x + HUB_JITTER + CLUSTER_MAX_RADIUS) / SECTOR_SIZE);
-  const y0 = Math.floor((box.min.y - HUB_JITTER - CLUSTER_MAX_RADIUS) / SECTOR_SIZE);
-  const y1 = Math.ceil((box.max.y + HUB_JITTER + CLUSTER_MAX_RADIUS) / SECTOR_SIZE);
-  const found: Hub[] = [];
-  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) found.push(hubAt(galaxy, x, y));
-  return found;
-}
-
-const crowds = (
-  position: Vec2,
-  others: readonly { position: Vec2 }[],
-  spacing = MIN_SYSTEM_SPACING
-) => others.some((o) => distance(o.position, position) < spacing);
-
-/** The spine stops a lane keeps: those not crowding a hub or a stop of a lane ranked before it. */
-function keptSpine(galaxy: Galaxy, lane: Lane): Stop[] {
-  return laneSystems(galaxy, lane).spine;
-}
-
-/**
- * The systems a lane keeps. A spine stop gives way to a hub, or to a spine stop of an earlier
- * lane (by key) that is itself kept; a corridor star gives way to any spine stop, a cluster,
- * a corridor star of an earlier lane, or one of its own placed before it. Corridor stars lead
- * nowhere, so they also give way to any system of another tier within that tier's jump range:
- * they never bridge a gap.
- */
-function laneSystems(galaxy: Galaxy, lane: Lane): { spine: Stop[]; satellites: Stop[] } {
-  if (lane.kept) return lane.kept;
-  const hubs = hubsAround(galaxy, lane);
-  const others = lanesAround(galaxy, lane).filter((l) => l.key !== lane.key);
-  const earlier = others.filter((l) => l.key < lane.key);
-  // Only an earlier lane with a stop actually crowding one of ours is resolved, so this recursion
-  // stays local.
-  const rivals = earlier.filter((l) => lane.spine.some((s) => crowds(s.position, l.spine)));
-  const spine = lane.spine
-    .filter((s) => !crowds(s.position, hubs))
-    .filter((s) => rivals.every((l) => !crowds(s.position, keptSpine(galaxy, l))))
-    .map(({ id, position, tier }) => ({ id, position, tier }));
-  // Every stop another lane might keep, which spares resolving lanes ranked after this one.
-  const neighbourSpines = others.flatMap((l) => l.spine);
-  const earlierSatellites = earlier.flatMap((l) => l.satellites);
-  // Systems of another tier within reach: a corridor star there would bridge a lane's gap.
-  const longest = RANGE_TIERS[MAX_TIER - 1] ?? 0;
-  const wide = {
-    min: { x: lane.min.x - longest, y: lane.min.y - longest },
-    max: { x: lane.max.x + longest, y: lane.max.y + longest }
-  };
-  // Away from tier boundaries every system near the lane shares its tier: nothing to bridge.
-  const tiers = new Set(
-    sectorsAround(wide.min, wide.max).flatMap((c) => [
-      sectorTier(c.x, c.y),
-      ...LANE_DIRECTION_NAMES.map((d) =>
-        sectorTier(c.x + LANE_DIRECTIONS[d].x, c.y + LANE_DIRECTIONS[d].y)
-      )
-    ])
-  );
-  const tiered =
-    tiers.size === 1
-      ? []
-      : [
-          ...lane.spine,
-          ...lanesAround(galaxy, wide)
-            .filter((l) => l.key !== lane.key)
-            .flatMap((l) => [...l.spine, ...l.satellites]),
-          ...hubsAround(galaxy, wide).flatMap((h) => clusterStars(galaxy, h))
-        ];
-  const bridges = (s: Stop) =>
-    tiered.some(
-      (o) =>
-        o.tier !== s.tier &&
-        distance(o.position, s.position) <= (RANGE_TIERS[Math.max(o.tier, s.tier) - 1] ?? 0)
-    );
-  const satellites: Stop[] = [];
-  for (const s of lane.satellites) {
-    const blocked =
-      bridges(s) ||
-      crowds(s.position, spine) ||
-      crowds(s.position, neighbourSpines) ||
-      crowds(s.position, earlierSatellites) ||
-      crowds(s.position, satellites) ||
-      hubs.some((h) => distance(h.position, s.position) < h.radius + MIN_SYSTEM_SPACING);
-    if (!blocked) satellites.push(s);
-  }
-  lane.kept = { spine, satellites };
-  return lane.kept;
+  return own;
 }
 
 /** Builds a sector's systems from the seed alone. */
 function buildSector(galaxy: Galaxy, cx: number, cy: number): StarSystem[] {
-  const hub = hubAt(galaxy, cx, cy);
-  const reach = hub.radius + MIN_SYSTEM_SPACING;
-  const area = {
-    min: { x: hub.position.x - reach, y: hub.position.y - reach },
-    max: { x: hub.position.x + reach, y: hub.position.y + reach }
-  };
-  const lanes = lanesAround(galaxy, area);
-  const laneStops = lanes.flatMap((l) => keptSpine(galaxy, l));
-  // A cluster star crowding a lane gives way; the lane keeps everything near it reachable.
-  const cluster = clusterStars(galaxy, hub).filter(
-    (s, i) => i === 0 || !crowds(s.position, laneStops)
-  );
-  const own = LANE_DIRECTION_NAMES.flatMap((direction) => {
-    const lane = laneAt(galaxy, cx, cy, direction);
-    if (!lane) return [];
-    const { spine, satellites } = laneSystems(galaxy, lane);
-    return [...spine, ...satellites];
-  });
-  return [...cluster, ...own].map((s, i) =>
+  const stars = cellStars(galaxy, cellAt(galaxy, cx, cy));
+  return stars.map((s, i) =>
     generateSystem(
       createRandom(hashSeed(galaxy.seed, 'system', s.id)),
       s,
