@@ -48,7 +48,7 @@ describe('market stocks', () => {
       resource: 'blue4',
       stock: 0,
       buy: null,
-      sell: Math.floor(17 * 8 * 0.9)
+      sell: Math.floor(17 * 1000 * 0.9)
     });
   });
 });

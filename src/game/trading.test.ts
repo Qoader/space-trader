@@ -10,23 +10,40 @@ const economy: SystemEconomy = {
   basePrice: { red: 7, green: 11, blue: 17 }
 };
 
+/** A ship that may carry every tier. */
+const containedShip = () => {
+  const ship = createShip();
+  return { ...ship, upgrades: { ...ship.upgrades, containment: 4 } };
+};
+
 const fullStock = (amount: number): Stock =>
   Object.fromEntries(RESOURCE_IDS.map((id) => [id, amount])) as Stock;
 
 describe('buy and sell', () => {
   it('moves credits, cargo and stock, and sold gas never returns to stock', () => {
-    const ship = createShip();
+    const ship = containedShip();
     const bought = buy(ship, economy, fullStock(100), 'red2', 5);
     if (!bought.ok) throw new Error(bought.reason);
     expect(bought.ship.cargo.red2).toBe(5);
     expect(bought.stock.red2).toBe(95);
-    expect(bought.ship.credits).toBe(ship.credits - 14 * 5);
+    expect(bought.ship.credits).toBe(ship.credits - 70 * 5);
 
     const sold = sell(bought.ship, economy, 'red2', 5);
     if (!sold.ok) throw new Error(sold.reason);
     expect(sold.ship.cargo.red2).toBeUndefined();
     expect(sold.ship.credits).toBe(bought.ship.credits + priceFor(economy, 'red2').sell * 5);
     expect(sold.ship.credits).toBeLessThan(ship.credits);
+  });
+
+  it('refuses tiers above what the gas containment holds', () => {
+    const ship = createShip();
+    expect(buy(ship, economy, fullStock(100), 'red2', 1)).toEqual({
+      ok: false,
+      reason: 'Carrying tier 2 gas needs gas containment level 1.'
+    });
+    const once = { ...ship, upgrades: { ...ship.upgrades, containment: 1 } };
+    expect(buy(once, economy, fullStock(100), 'red2', 1).ok).toBe(true);
+    expect(buy(once, economy, fullStock(100), 'red3', 1).ok).toBe(false);
   });
 
   it('tracks the average price paid until the gas is sold out', () => {
@@ -53,7 +70,7 @@ describe('buy and sell', () => {
     const stock = fullStock(100);
     expect(buy(ship, economy, stock, 'red1', 0).ok).toBe(false);
     expect(buy(ship, economy, stock, 'red1', 1.5).ok).toBe(false);
-    expect(buy({ ...ship, credits: 1 }, economy, stock, 'green5', 1).ok).toBe(false);
+    expect(buy({ ...ship, credits: 1 }, economy, stock, 'green1', 1).ok).toBe(false);
     expect(buy(ship, economy, stock, 'red1', shipStats(ship).cargoCapacity + 1).ok).toBe(false);
     expect(buy(ship, economy, { ...stock, green1: 0 }, 'green1', 1)).toEqual({
       ok: false,

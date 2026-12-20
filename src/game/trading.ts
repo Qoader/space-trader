@@ -1,8 +1,8 @@
 import { priceFor, type SystemEconomy } from './economy';
 import type { Stock } from './market';
-import type { ResourceId } from './resources';
+import { RESOURCES, type ResourceId } from './resources';
 import { fail, type Result } from './result';
-import { cargoOf, freeCargo, type Ship, type ShipResult } from './ship';
+import { cargoOf, freeCargo, shipStats, type Ship, type ShipResult } from './ship';
 
 /** Buying also drains the planet's stock. Ships and stocks are never mutated. */
 export type BuyResult = Result<{ ship: Ship; stock: Stock }>;
@@ -15,6 +15,9 @@ export function buy(
   qty: number
 ): BuyResult {
   if (!Number.isInteger(qty) || qty <= 0) return fail('Quantity must be a positive whole number.');
+  const { tier } = RESOURCES[resource];
+  if (tier > shipStats(ship).maxGasTier)
+    return fail(`Carrying tier ${tier} gas needs gas containment level ${tier - 1}.`);
   if (stock[resource] === 0) return fail('Out of stock.');
   if (qty > stock[resource]) return fail(`Only ${stock[resource]} in stock.`);
   const cost = priceFor(economy, resource).buy * qty;

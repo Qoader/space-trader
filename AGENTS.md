@@ -56,6 +56,8 @@ pnpm test:e2e      # Playwright; also runs in CI
   stock or in the hold, and each planet stocks only tiers up to its tech level and never the
   system's consumed colour. With `?seed=1` the starting system produces green, consumes red.
   Unit tests can use the produced colour's tier 1, which every civilization in the system sells.
+- Each tier costs 10× the one below, and buying tier N needs gas containment level N − 1
+  (`shipStats(ship).maxGasTier`); a new ship carries only tier 1.
 - Stocks live only for the current system (`state.stocks`) and are rebuilt on each jump. Prices
   never move; selling never adds stock.
 - Galaxy generation draws from one random stream per system, so adding or removing a `random`

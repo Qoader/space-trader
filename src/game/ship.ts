@@ -1,7 +1,7 @@
 import { cargoUsed, type Cargo, type ResourceId } from './resources';
 import type { Result } from './result';
 
-export const UPGRADE_IDS = ['engine', 'hull', 'cargo', 'fuelTank'] as const;
+export const UPGRADE_IDS = ['engine', 'hull', 'cargo', 'fuelTank', 'containment'] as const;
 export type UpgradeId = (typeof UPGRADE_IDS)[number];
 export const MAX_UPGRADE_LEVEL = 4;
 
@@ -28,16 +28,19 @@ export type ShipStats = {
   speed: number;
   /** Maximum interstellar jump, in light years. */
   jumpRange: number;
+  /** Highest gas tier the ship can carry: each containment level adds one. */
+  maxGasTier: number;
 };
 
 export function shipStats(ship: Ship): ShipStats {
-  const { engine, hull, cargo, fuelTank } = ship.upgrades;
+  const { engine, hull, cargo, fuelTank, containment } = ship.upgrades;
   return {
     maxHull: 100 + hull * 50,
     maxFuel: 40 + fuelTank * 20,
     cargoCapacity: 20 + cargo * 15,
     speed: 90 + engine * 30,
-    jumpRange: 22 + engine * 8
+    jumpRange: 22 + engine * 8,
+    maxGasTier: 1 + containment
   };
 }
 
@@ -53,6 +56,11 @@ export const UPGRADES: Record<UpgradeId, UpgradeInfo> = {
     id: 'fuelTank',
     name: 'Fuel tank',
     describe: (l) => `+20 fuel per level (level ${l})`
+  },
+  containment: {
+    id: 'containment',
+    name: 'Gas containment',
+    describe: (l) => `Carries gas up to tier ${l + 1} (level ${l})`
   }
 };
 
@@ -63,7 +71,7 @@ export function createShip(): Ship {
     fuel: 0,
     cargo: {},
     paid: {},
-    upgrades: { engine: 0, hull: 0, cargo: 0, fuelTank: 0 }
+    upgrades: { engine: 0, hull: 0, cargo: 0, fuelTank: 0, containment: 0 }
   };
   const stats = shipStats(ship);
   return { ...ship, hull: stats.maxHull, fuel: stats.maxFuel };

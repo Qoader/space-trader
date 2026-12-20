@@ -5,7 +5,9 @@ Mobile-first 2D space trading game built with Svelte, PixiJS, Vite and TypeScrip
 Fly your ship between the planets of a star system, then jump between star systems on the
 galaxy map. Planets may host civilizations: dock with them to trade gas, refuel, repair your
 hull and upgrade your ship. Gas comes in three colours (red, green, blue) and five tiers; each
-tier is worth twice the one below, and a civilization refines every tier up to its tech level.
+tier is worth ten times the one below, and a civilization refines every tier up to its tech level.
+Your ship starts able to carry only tier 1: each level of the gas containment upgrade unlocks
+the next tier.
 Each star system produces one colour (cheap), consumes another (dear) and is neutral on the
 third, so buy low in one system and sell high in another. Prices are fixed; markets hold limited
 stock, which restocks once you jump out of the system. Sold gas is consumed.

@@ -1,7 +1,10 @@
 export const GAS_COLOURS = ['red', 'green', 'blue'] as const;
 export type GasColour = (typeof GAS_COLOURS)[number];
 
-/** Gas tiers. A civilization refines every tier up to its tech level. */
+/**
+ * Gas tiers. A civilization refines every tier up to its tech level; a ship carries tiers above
+ * 1 only with enough gas containment upgrades.
+ */
 export const TIERS = [1, 2, 3, 4, 5] as const;
 export type Tier = (typeof TIERS)[number];
 
@@ -35,8 +38,8 @@ export const RESOURCES = Object.fromEntries(
   )
 ) as Record<ResourceId, ResourceInfo>;
 
-/** Each tier trades at twice the price of the one below. */
-export const tierMultiplier = (tier: Tier): number => 2 ** (tier - 1);
+/** Each tier trades at ten times the price of the one below. */
+export const tierMultiplier = (tier: Tier): number => 10 ** (tier - 1);
 
 export type Cargo = Partial<Record<ResourceId, number>>;
 

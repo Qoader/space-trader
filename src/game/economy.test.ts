@@ -23,11 +23,11 @@ describe('system economies', () => {
 });
 
 describe('gas prices', () => {
-  it('double with each tier and sell 10% below the buy price', () => {
+  it('rise tenfold with each tier and sell 10% below the buy price', () => {
     expect(TIERS.map((tier) => priceFor(economy, `green${tier}`).buy)).toEqual([
-      11, 22, 44, 88, 176
+      11, 110, 1100, 11_000, 110_000
     ]);
     expect(priceFor(economy, 'green1').sell).toBe(9);
-    expect(priceFor(economy, 'green5').sell).toBe(158);
+    expect(priceFor(economy, 'green5').sell).toBe(99_000);
   });
 });

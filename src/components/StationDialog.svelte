@@ -73,6 +73,7 @@
           {@const info = RESOURCES[quote.resource]}
           {@const held = cargoOf(snapshot.ship, quote.resource)}
           {@const paid = snapshot.ship.paid[quote.resource]}
+          {@const uncontained = info.tier > snapshot.stats.maxGasTier}
           <tr data-testid="market-{quote.resource}">
             <td>{info.icon} {info.name}</td>
             <td data-testid="stock-{quote.resource}">{quote.stock}</td>
@@ -99,7 +100,8 @@
             <td class="actions">
               <button
                 aria-label="Buy {qty} {info.name}"
-                disabled={quote.stock < qty}
+                disabled={quote.stock < qty || uncontained}
+                title={uncontained ? `Needs gas containment level ${info.tier - 1}` : undefined}
                 onclick={() => controller.buy(quote.resource, qty)}
               >
                 +
@@ -120,7 +122,8 @@
       <p class="market-note">Nothing for sale here.</p>
     {/if}
     <p class="market-note">
-      Each tier doubles the price. Sold gas is consumed.
+      Each tier costs ten times the one below and needs a gas containment upgrade. Sold gas is
+      consumed.
       {#if qty > 1}Small figures: total for {qty} units.{/if}
     </p>
   {:else}
