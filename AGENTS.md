@@ -97,13 +97,27 @@ pnpm test:e2e      # Playwright; also runs in CI
   are then discarded instead of pointing at systems that no longer exist.
 - The galaxy is endless: there is no list of systems. Ask `systemsNear(galaxy, point, radius)`
   or `findSystem(galaxy, id)`; ids name their sector (`s3_-2_b1`: sector 3, −2, cluster system
-  1; `e`/`n` instead of `b` for stops on the sector's east or north lane). The start system is
-  `s0_0_b0`. Sectors are built lazily into a bounded cache, so a system object may be rebuilt:
-  compare systems by id, not identity.
+  1; `e`/`n`/`u`/`d` instead of `b` for systems on the lane the sector owns toward its east,
+  north, north-east or south-east neighbour). The start system is `s0_0_b0`, at the origin.
+  Sectors are built lazily into a bounded cache, so a system object may be rebuilt: compare
+  systems by id, not identity.
+- Sectors are only an index: each holds one hub placed up to ±52 ly off its grid point, and
+  lanes join hubs that are relative neighbours (plus some Gabriel links and the parent link
+  toward the start), in any of eight directions. Clusters and lanes of neighbouring sectors
+  depend on each other, so `buildSector` reads hubs and lanes from the galaxy's `hubs` and
+  `lanes` caches. Keep `sectorMayReach` in step with how far a sector's systems can spread, or
+  `systemsNear` will miss systems.
 - Range tiers are tested, not just intended: `galaxy.test.ts` checks over several seeds that a
-  ship with `RANGE_TIERS[k]` reaches every system of tier ≤ k and none beyond. If you change
-  sector, cluster or lane sizes, keep the inequalities in the comments of `laneStops` and
-  `CLUSTER_CELLS` true, and run that test.
+  ship with `RANGE_TIERS[k]` reaches every system of tier ≤ k, none beyond for tiers 0–1, and at
+  most 5 % beyond for tiers 2–3. Reachability is argued in the comments of `MIN_SYSTEM_SPACING`,
+  `LANE_STEP` and `CLUSTER_STEP` (every hop under 14 ly, plus 7.5 when a system gives way); keep
+  them true if you change spacings. Leaks into a higher tier are allowed but kept rare: gaps stay
+  near the middle of their lane (`GAP_DRIFT`), and corridor stars, which lead nowhere, give way
+  to any system of another tier within jump range. Most leaks were corridor stars.
+- Generation cost matters on a jump into unexplored space. Measure a cold
+  `systemsNear(galaxy, far point, 60)`; it was about 25–65 ms on the dev VM. Lookups of hubs and
+  lanes run thousands of times per sector: their caches use numeric keys and do not reorder on a
+  hit.
 - Generation draws from independent streams (`hashSeed(seed, 'sector' | 'lane' | 'system' |
 'centre' | 'density', …)`), so a change to one sector's draws never moves another sector, but
   adding or removing a `random` call in `generateSystem` reshuffles every system (e.g. seed 1's

@@ -1,6 +1,6 @@
 # Procedural generation plan
 
-Status: all five steps done.
+Status: all six steps done.
 
 The galaxy has been generated from a seed since the start (`generateGalaxy`), but every player
 got seed 1, the disc held a fixed 36 systems, and planet kinds ignored their orbit. This plan
@@ -56,7 +56,8 @@ makes each game a new galaxy, makes the galaxy endless, and gives star systems m
 
 ### 2. Endless galaxy of clusters (done)
 
-As built (`src/game/galaxy.ts`; the constants there carry the exact numbers):
+The layout below was replaced by step 6, which keeps sectors, tiers and lazy generation but
+no longer looks like a grid. As first built (`src/game/galaxy.ts`; the constants there carry the exact numbers):
 
 - **Sectors.** The plane is a grid of 140 ly sectors. Each holds one cluster around its centre
   (jittered ±4 ly) and owns the lanes to its east and north neighbours. Ids name the sector:
@@ -135,3 +136,31 @@ Rules in `src/game/stars.ts`, generation in `generateSystem` (`galaxy.ts`, `GENE
   shipyard. Jumps still arrive at the outermost planet; the start is always a planet.
 - `GENERATOR_VERSION` 4. Wider systems zoom the system view out further, which brought the tap
   slop over the innermost orbit on phones: a tap on a star now wins over any farther planet.
+
+### 6. Organic layout (done)
+
+Clusters sat on a visible 140 ly grid, each a small rotated lattice, joined by straight east and
+north lanes. Decisions: drop the grid look entirely (a graph of irregular hubs), keep every
+system reachable but allow rare leaks into a higher tier, clusters as irregular blobs, lanes as
+loose corridors. As built (`galaxy.ts`, `GENERATOR_VERSION` 5):
+
+- **Hubs.** Sectors remain the lazy index; each holds one hub up to ±52 ly off its grid point
+  (the start hub is at the origin).
+- **Links.** Hubs of neighbouring sectors (eight directions) are linked if they are relative
+  neighbours (no third hub closer to both), which never cross and join every hub; Gabriel
+  neighbours get a link with 60 % chance, and each hub keeps its parent link toward the start.
+  Lane ids use `e`, `n`, `u` (north-east), `d` (south-east).
+- **Clusters.** Grown from the hub by Bridson sampling (each star 8–13.5 ly from one already
+  placed, sparser toward the rim) inside a lumpy outline of three random harmonics. A cluster's
+  radius shrinks so two hubs in reach leave room between their clusters for a lane's gap.
+- **Corridors.** A lane leaves from the cluster star facing the other hub. Its spine of stops
+  (under 14 ly apart, gently bowed) has one gap near the middle, sized for the tier as before,
+  and corridor stars scattered beside it.
+- **Spacing and reachability.** A system crowding one ranked before it gives way (cluster star to
+  a lane, lane stop to a hub or an earlier lane); whatever it led to is then within 21.5 ly of the
+  survivor, so nothing is cut off. Corridor stars lead nowhere, so they also give way to any
+  system of another tier within jump range.
+- **Measured.** Over seeds 1–6: nothing unreachable; no leaks at tiers 0–1; at tiers 2–3, leaks
+  reach 0–4 % of the higher-tier systems, where two lanes leaving one hub pass within 46 ly. A
+  cold 300 ly view builds ~450–550 systems (was ~330) in 140–300 ms on the dev VM (was 55–80);
+  a jump into unexplored space costs 25–65 ms (was 6–15).
