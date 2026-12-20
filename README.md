@@ -74,11 +74,16 @@ Rules (`src/game/`, no Pixi or DOM; ESLint forbids importing `pixi.js` here):
 
 Rendering (`src/render/`):
 
-- `gameRuntime.ts`: the Pixi application, frame loop, drawing of the system and galaxy views,
-  and pointer input (tap, double tap to reset the view, drag to pan, wheel or pinch to zoom). It reads controller state each
-  frame and holds no rules.
+- `gameRuntime.ts`: the Pixi application and frame loop. Connects gestures to the camera rig
+  and the controller, and redraws from controller state each frame. Holds no rules.
+- `gestures.ts`: DOM-free gesture recognizer (tap, double tap, drag to pan, pinch or wheel to
+  zoom), plus `attachGestures`, which feeds it the canvas's pointer and wheel events.
+- `cameraRig.ts`: the camera of each view, the zoom gestures that switch views and their
+  cooldown, and the camera reset when a button switches views.
 - `camera.ts`: pure pan and zoom per view, its limits, and the zoom thresholds that switch
   between the system view and the galaxy map.
+- `hitTest.ts`: which planet or star system a tap lands on.
+- `draw/`: drawing of the starfield, the system view, the galaxy map and the ship.
 - `viewport.ts`: pure world ↔ screen mapping. `palette.ts`: colours.
 
 `src/urlOptions.ts` reads the `?seed` and `?speed` URL parameters into controller options.
