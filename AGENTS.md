@@ -65,4 +65,6 @@ pnpm test:e2e      # Playwright; also runs in CI
 - Stocks live only for the current system (`state.stocks`) and are rebuilt on each jump. Prices
   never move; selling never adds stock.
 - Galaxy generation draws from one random stream per system, so adding or removing a `random`
-  call in `generateSystem` reshuffles everything after it (e.g. seed 1's starting civilization).
+  call in `generateSystem` reshuffles everything after it (e.g. seed 1's starting civilization). The star tint is one
+  `random.next()` draw, taken where the old palette `pick` was; `starColorFor` turns it and the
+  produced gas colour into the star colour once the economy exists.

@@ -42,6 +42,13 @@ export function generateEconomy(random: Random): SystemEconomy {
   return { demand, basePrice };
 }
 
+/** The one colour of gas a system produces. */
+export function producedColour(economy: SystemEconomy): GasColour {
+  const colour = GAS_COLOURS.find((c) => economy.demand[c] === 'produces');
+  if (!colour) throw new Error('Economy produces no gas');
+  return colour;
+}
+
 /** Prices are fixed: trading never moves them. */
 export function priceFor(economy: SystemEconomy, resource: ResourceId) {
   const { colour, tier } = RESOURCES[resource];

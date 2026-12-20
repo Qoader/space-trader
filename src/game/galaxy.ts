@@ -1,7 +1,8 @@
 import { createRandom, hashSeed, type Random } from './random';
 import { distance, type Vec2 } from './vector';
 import { civilizationName, type Civilization } from './civilizations';
-import { generateEconomy, type SystemEconomy } from './economy';
+import { generateEconomy, producedColour, type SystemEconomy } from './economy';
+import type { GasColour } from './resources';
 
 export const PLANET_KINDS = ['rocky', 'ocean', 'desert', 'ice', 'lava', 'gas'] as const;
 export type PlanetKind = (typeof PLANET_KINDS)[number];
@@ -25,6 +26,7 @@ export type StarSystem = {
   name: string;
   /** Position on the galaxy map, in light years. */
   position: Vec2;
+  /** Tinted after the colour of gas the system produces (`starColorFor`). */
   starColor: number;
   starRadius: number;
   planets: Planet[];
@@ -36,7 +38,10 @@ export type Galaxy = { seed: number; systems: StarSystem[]; radius: number };
 
 export type GalaxyOptions = { systemCount?: number; radius?: number; minSpacing?: number };
 
-const STAR_COLORS = [0xfff4d6, 0xffd27a, 0xff9d5c, 0xbcd6ff, 0xff6b5c] as const;
+/** Centre hue (degrees) of each gas colour's star tint. */
+const STAR_HUES: Record<GasColour, number> = { red: 8, green: 125, blue: 215 };
+/** A star's hue may stray this many degrees either side of its gas colour's centre hue. */
+const STAR_HUE_SPREAD = 18;
 const GREEK = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta', 'Eta', 'Theta'];
 const STAR_ROOTS = ['Vega', 'Orin', 'Kepl', 'Tau', 'Lyr', 'Cass', 'Dra', 'Hydr', 'Sol', 'Rigel'];
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
@@ -107,15 +112,41 @@ function generateSystem(
     });
     orbit += random.range(45, 75);
   }
+  // One draw, as the old pick from a fixed palette took, so every seed keeps its galaxy.
+  const tint = random.next();
+  const starRadius = random.range(22, 34);
+  const economy = generateEconomy(random);
   return {
     id,
     name,
     position,
-    starColor: random.pick(STAR_COLORS),
-    starRadius: random.range(22, 34),
+    starColor: starColorFor(producedColour(economy), tint),
+    starRadius,
     planets,
-    economy: generateEconomy(random)
+    economy
   };
+}
+
+/**
+ * A star colour in the hue band of a gas colour. `tint` in [0, 1) picks the hue within the band
+ * and, from the same value, a saturation and lightness, so stars of one colour still differ.
+ */
+export function starColorFor(colour: GasColour, tint: number): number {
+  const hue = STAR_HUES[colour] + (tint * 2 - 1) * STAR_HUE_SPREAD;
+  const wobble = (tint * 7) % 1;
+  return hslToRgb(hue, 0.7 + wobble * 0.3, 0.6 + ((tint * 13) % 1) * 0.15);
+}
+
+/** HSL (hue in degrees, saturation and lightness in [0, 1]) to a 0xrrggbb number. */
+function hslToRgb(hue: number, saturation: number, lightness: number): number {
+  const h = (((hue % 360) + 360) % 360) / 30;
+  const a = saturation * Math.min(lightness, 1 - lightness);
+  const channel = (n: number) => {
+    const k = (n + h) % 12;
+    const value = lightness - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return Math.round(value * 255);
+  };
+  return (channel(0) << 16) | (channel(8) << 8) | channel(4);
 }
 
 /** Planet position (relative to its star) at the given game time, in seconds. */

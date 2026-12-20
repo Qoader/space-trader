@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { generateGalaxy, planetPosition, startingPlanet } from './galaxy';
+import { producedColour } from './economy';
+import { generateGalaxy, planetPosition, starColorFor, startingPlanet } from './galaxy';
 import { distance } from './vector';
 
 describe('generateGalaxy', () => {
@@ -34,6 +35,37 @@ describe('generateGalaxy', () => {
 
   it('starts the player at a civilization with a shipyard', () => {
     expect(startingPlanet(generateGalaxy(1)).planet.civilization?.hasShipyard).toBe(true);
+  });
+});
+
+describe('starColorFor', () => {
+  const channels = (c: number) => ({ r: (c >> 16) & 0xff, g: (c >> 8) & 0xff, b: c & 0xff });
+
+  it('makes the gas colour the dominant channel, whatever the tint', () => {
+    for (let tint = 0; tint < 1; tint += 0.01) {
+      const red = channels(starColorFor('red', tint));
+      const green = channels(starColorFor('green', tint));
+      const blue = channels(starColorFor('blue', tint));
+      expect(red.r).toBeGreaterThan(Math.max(red.g, red.b));
+      expect(green.g).toBeGreaterThan(Math.max(green.r, green.b));
+      expect(blue.b).toBeGreaterThan(Math.max(blue.r, blue.g));
+    }
+  });
+
+  it('varies the tint between stars of one colour', () => {
+    expect(starColorFor('green', 0.1)).not.toBe(starColorFor('green', 0.8));
+  });
+
+  it('colours each star after the gas its system produces', () => {
+    const dominant = (c: number) => {
+      const { r, g, b } = channels(c);
+      return r > g && r > b ? 'red' : g > b ? 'green' : 'blue';
+    };
+    const galaxy = generateGalaxy(1);
+    for (const system of galaxy.systems) {
+      expect(dominant(system.starColor)).toBe(producedColour(system.economy));
+    }
+    expect(new Set(galaxy.systems.map((s) => s.starColor)).size).toBeGreaterThan(3);
   });
 });
 

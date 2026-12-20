@@ -9,7 +9,8 @@ tier is worth ten times the one below, and a civilization refines every tier up 
 Your ship starts able to carry only tier 1: each level of the gas containment upgrade unlocks
 the next tier.
 Each star system produces one colour (cheap), consumes another (dear) and is neutral on the
-third, so buy low in one system and sell high in another. Prices are fixed; markets hold limited
+third, so buy low in one system and sell high in another. A star's colour shows the gas its
+system produces. Prices are fixed; markets hold limited
 stock, which restocks once you jump out of the system. Sold gas is consumed.
 
 Play it at <https://qoader.github.io/space-trader/>.
