@@ -1,5 +1,5 @@
-import type { View } from '../game/state';
-import type { Vec2 } from '../game/vector';
+import type { View } from '../app/state';
+import type { Vec2 } from '../core/vector';
 import {
   GALAXY_ENTRY_ZOOM,
   SYSTEM_ENTRY_ZOOM,

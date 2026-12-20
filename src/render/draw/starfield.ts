@@ -1,5 +1,5 @@
 import type { Graphics } from 'pixi.js';
-import { createRandom } from '../../game/random';
+import { createRandom } from '../../core/random';
 
 const STAR_COUNT = 160;
 

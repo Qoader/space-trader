@@ -1,13 +1,8 @@
-import {
-  planetPosition,
-  systemBodies,
-  systemsNear,
-  type Galaxy,
-  type Planet,
-  type StarSystem
-} from '../game/galaxy';
-import { starsAt } from '../game/stars';
-import { distance, type Vec2 } from '../game/vector';
+import { planetPosition, type Planet } from '../domain/world/bodies';
+import { systemBodies, type StarSystem } from '../domain/world/system';
+import { systemsNear, type Galaxy } from '../domain/world/galaxy';
+import { starsAt } from '../domain/world/stars';
+import { distance, type Vec2 } from '../core/vector';
 
 /** Taps within this many screen pixels of a planet or star select it. */
 export const TAP_SLOP = 28;

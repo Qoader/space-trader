@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { generateGalaxy, planetPosition, sectorSystems, systemsNear } from '../game/galaxy';
+import { generateGalaxy, sectorSystems, systemsNear } from '../domain/world/galaxy';
+import { planetPosition } from '../domain/world/bodies';
 import { TAP_SLOP, planetAt, systemAt } from './hitTest';
 
 const galaxy = generateGalaxy(1);

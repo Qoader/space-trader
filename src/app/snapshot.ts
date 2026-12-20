@@ -1,0 +1,81 @@
+import type { SystemEconomy } from '../domain/economy/economy';
+import type { ShipMode } from '../domain/travel/flight';
+import type { Planet } from '../domain/world/bodies';
+import { marketQuotes, type Quote } from '../domain/trade/market';
+import { isScanned } from '../domain/travel/exploration';
+import { jumpOption, jumpOptions, type JumpOption } from '../domain/travel/navigation';
+import { stationServices, type StationServices } from '../domain/ship/shipyard';
+import { shipStats, type Ship, type ShipStats } from '../domain/ship/ship';
+import { findSystem } from '../domain/world/galaxy';
+import { systemBodies } from '../domain/world/system';
+import { currentSystem, dockedAt, orbitingPlanet, type GameState, type View } from './state';
+
+/** What Svelte renders. Rebuilt only when something discrete changes, never per frame. */
+export type GameSnapshot = {
+  version: number;
+  /** The galaxy's seed: the same seed builds the same galaxy. */
+  seed: number;
+  view: View;
+  system: { id: string; name: string; economy: SystemEconomy };
+  /** Every planet and moon, each planet followed by its moons. */
+  planets: {
+    id: string;
+    name: string;
+    kind: Planet['kind'];
+    civilization: string | null;
+    /** True for a moon. */
+    moon: boolean;
+  }[];
+  mode: ShipMode;
+  orbiting: Planet | null;
+  docked: boolean;
+  ship: Ship;
+  stats: ShipStats;
+  quotes: Quote[];
+  /** Fuel, repairs and upgrades on offer where the ship is docked; null when not docked. */
+  services: StationServices | null;
+  /** Systems within jump range, nearest first (galaxy map only). */
+  jumps: JumpOption[];
+  selectedJump: JumpOption | null;
+  /** Whether the sensors have scanned the selected system; if not, the map hides its details. */
+  selectedScanned: boolean;
+  /** Name of the system a jump under way is heading to. */
+  jumpingTo: string | null;
+  message: string | null;
+};
+
+export function buildSnapshot(state: GameState, version: number): GameSnapshot {
+  const system = currentSystem(state);
+  const docked = dockedAt(state);
+  const jumps = state.view === 'galaxy' ? jumpOptions(state.ship, state.galaxy, system) : [];
+  // The map may select any system it shows, in range or not, scanned or not.
+  const selectedJump =
+    state.view === 'galaxy' && state.selectedSystemId
+      ? jumpOption(state.ship, system, findSystem(state.galaxy, state.selectedSystemId))
+      : null;
+  return {
+    version,
+    seed: state.galaxy.seed,
+    view: state.view,
+    system: { id: system.id, name: system.name, economy: system.economy },
+    planets: systemBodies(system).map((p) => ({
+      id: p.id,
+      name: p.name,
+      kind: p.kind,
+      civilization: p.civilization?.name ?? null,
+      moon: p.parentId !== null
+    })),
+    mode: state.mode,
+    orbiting: orbitingPlanet(state),
+    docked: state.docked,
+    ship: state.ship,
+    stats: shipStats(state.ship),
+    quotes: docked ? marketQuotes(system.economy, docked.stock, state.ship.cargo) : [],
+    services: docked ? stationServices(state.ship, docked.civilization) : null,
+    jumps,
+    selectedJump,
+    selectedScanned: selectedJump !== null && isScanned(state, selectedJump.system),
+    jumpingTo: state.jump ? findSystem(state.galaxy, state.jump.toSystemId).name : null,
+    message: state.message
+  };
+}

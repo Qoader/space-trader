@@ -1,4 +1,4 @@
-import type { Vec2 } from '../game/vector';
+import type { Vec2 } from '../core/vector';
 
 /** Maps world coordinates to screen pixels: screen = centre + world * scale. No Pixi here. */
 export type Viewport = { centerX: number; centerY: number; scale: number };

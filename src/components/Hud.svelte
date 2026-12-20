@@ -1,7 +1,7 @@
 <script lang="ts">
-  import type { GameController } from '../game/gameController';
-  import type { GameSnapshot } from '../game/snapshot';
-  import { cargoUsed } from '../game/resources';
+  import type { GameController } from '../app/gameController';
+  import type { GameSnapshot } from '../app/snapshot';
+  import { cargoUsed } from '../domain/economy/resources';
 
   let {
     snapshot,

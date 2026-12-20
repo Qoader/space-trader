@@ -16,6 +16,13 @@ pnpm test:e2e      # Playwright; also runs in CI
 - In `App.svelte`, keep the session in `$state.raw`: a deep `$state` proxy would wrap the
   controller's mutable state, which the render loop reads and the controller mutates directly.
 - Prettier is enforced in CI (`pnpm format:check`). Run `pnpm format` before committing.
+- `src/architecture.test.ts` enforces the layers (`docs/architecture.md`): core → domain → app →
+  render/platform → ui → root, the domain slices economy → ship → world → trade/travel, and
+  the modules internal to `domain/world/`. Type-only imports count too. A new top folder under
+  `src/` fails the test until it is added to `LAYERS`.
+- `domain/world/generation.test.ts` pins a digest of what seeds 1 and 42 build. A failure after
+  a refactor means generation changed by accident. After a deliberate change, bump
+  `GENERATOR_VERSION` and record the new digests (the failure prints them).
 
 ## Toolchain
 
@@ -69,7 +76,7 @@ pnpm test:e2e      # Playwright; also runs in CI
   `JUMP_SECONDS` of game time later (unit tests `tick` past it). The galaxy map stays open
   throughout and after arrival; selecting systems, "Back to system" and zoom are ignored
   while `state.jump` is set. The animation is drawn from `state.jump` in `draw/galaxyView.ts`.
-- In-system flights are timed, not speed-based: `planFlight` (`src/game/flight.ts`) fixes a
+- In-system flights are timed, not speed-based: `planFlight` (`src/domain/travel/flight.ts`) fixes a
   duration of 0.35–1 s from the distance (engine upgrades do not change it; `?speed=` divides it)
   and the ship follows an eased, slightly bowed curve. Orbiting modes carry a `phase`, so compare
   them with `toMatchObject`, not `toEqual`.
@@ -89,11 +96,11 @@ pnpm test:e2e      # Playwright; also runs in CI
   (`shipStats(ship).maxGasTier`); a new ship carries only tier 1.
 - Stocks live only for the current system (`state.stocks`) and are rebuilt on each jump. Prices
   never move; selling never adds stock.
-- Without `?seed=`, the app loads and saves its game in localStorage (`src/session.ts`). E2E
+- Without `?seed=`, the app loads and saves its game in localStorage (`src/platform/session.ts`). E2E
   tests that rely on a known galaxy pin the seed; Playwright gives every test a fresh context, so
   a test without a seed starts with nothing saved.
-- Bump `GENERATOR_VERSION` (`galaxy.ts`) whenever a seed would build a different galaxy, and
-  `SAVE_VERSION` (`save.ts`) whenever `SavedGame` or the `Ship` it holds changes shape: old saves
+- Bump `GENERATOR_VERSION` (`domain/world/galaxy.ts`) whenever a seed would build a different galaxy, and
+  `SAVE_VERSION` (`app/save.ts`) whenever `SavedGame` or the `Ship` it holds changes shape: old saves
   are then discarded instead of pointing at systems that no longer exist.
 - The galaxy is endless: there is no list of systems. Ask `systemsNear(galaxy, point, radius)`
   or `findSystem(galaxy, id)`; ids name their sector (`s3_-2_b1`: sector 3, −2, star 1). The
@@ -115,12 +122,12 @@ pnpm test:e2e      # Playwright; also runs in CI
   so voids and borderlands only open up in outer tiers.
 - Generation cost matters on a jump into unexplored space. Measure a cold
   `systemsNear(galaxy, far point, 60)`; it was about 30 ms on the dev VM. The hot loop is
-  `spacingAt`, which tests each candidate against every cell edge: edges are precomputed as linear
+  `spacingAt` (`starfield.ts`), which tests each candidate against every cell edge: edges are precomputed as linear
   functions (`edgeFunction`) to avoid square roots.
 - Generation draws from independent streams (`hashSeed(seed, 'sector' | 'system' | 'centre', …)`
   and the noise fields of `noise.ts`). A change to one cell's draws moves the cells grown from it
   (its descendants away from the start), but
-  adding or removing a `random` call in `generateSystem` reshuffles every system (e.g. seed 1's
+  adding or removing a `random` call in `generateSystem` (`systemGeneration.ts`) reshuffles every system (e.g. seed 1's
   starting civilization). The star tint is one `random.next()` draw; `starColorFor` turns it and
   the produced gas colour into the star colour once the economy exists.
 - The galaxy map is centred on the system it opened on (the rig latches each view's origin when

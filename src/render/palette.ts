@@ -1,4 +1,4 @@
-import type { PlanetKind } from '../game/galaxy';
+import type { PlanetKind } from '../domain/world/bodies';
 
 export const PLANET_COLORS: Record<PlanetKind, number> = {
   rocky: 0xa08f7a,

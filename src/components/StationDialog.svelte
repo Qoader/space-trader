@@ -1,9 +1,8 @@
 <script lang="ts">
-  import type { GameController } from '../game/gameController';
-  import type { GameSnapshot } from '../game/snapshot';
-  import { GAS_COLOURS, RESOURCES } from '../game/resources';
-  import { UPGRADE_IDS, UPGRADES, cargoOf } from '../game/ship';
-  import { FUEL_PRICE, repairCost, upgradeCost } from '../game/shipyard';
+  import type { GameController } from '../app/gameController';
+  import type { GameSnapshot } from '../app/snapshot';
+  import { GAS_COLOURS, RESOURCES } from '../domain/economy/resources';
+  import { cargoOf } from '../domain/ship/ship';
 
   let { snapshot, controller }: { snapshot: GameSnapshot; controller: GameController } = $props();
   let tab = $state<'market' | 'shipyard'>('market');
@@ -13,6 +12,7 @@
 
   const planet = $derived(snapshot.orbiting!);
   const civ = $derived(planet.civilization!);
+  const services = $derived(snapshot.services!);
 
   $effect(() => {
     if (!dialog.open) dialog.showModal();
@@ -129,23 +129,22 @@
   {:else}
     <ul class="services">
       <li>
-        <span>Refuel ({FUEL_PRICE}/unit)</span>
+        <span>Refuel ({services.fuelPrice}/unit)</span>
         <button onclick={() => controller.refuel()}>Refuel</button>
       </li>
-      {#if civ.hasShipyard}
+      {#if services.shipyard}
         <li>
-          <span>Repair hull ({repairCost(snapshot.ship)} cr)</span>
+          <span>Repair hull ({services.shipyard.repairCost} cr)</span>
           <button onclick={() => controller.repair()}>Repair</button>
         </li>
-        {#each UPGRADE_IDS as id (id)}
-          {@const cost = upgradeCost(snapshot.ship, id)}
+        {#each services.shipyard.upgrades as offer (offer.id)}
           <li>
             <span>
-              {UPGRADES[id].name}
-              <small>{UPGRADES[id].describe(snapshot.ship.upgrades[id])}</small>
+              {offer.name}
+              <small>{offer.description}</small>
             </span>
-            <button disabled={cost === null} onclick={() => controller.upgrade(id)}>
-              {cost === null ? 'Max' : `Upgrade ${UPGRADES[id].name} (${cost} cr)`}
+            <button disabled={offer.cost === null} onclick={() => controller.upgrade(offer.id)}>
+              {offer.cost === null ? 'Max' : `Upgrade ${offer.name} (${offer.cost} cr)`}
             </button>
           </li>
         {/each}

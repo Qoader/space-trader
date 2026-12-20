@@ -1,7 +1,7 @@
 import { Application, Container, Graphics } from 'pixi.js';
-import { systemOuterRadius } from '../game/galaxy';
-import type { GameController } from '../game/gameController';
-import { currentSystem } from '../game/state';
+import { systemOuterRadius } from '../domain/world/system';
+import type { GameController } from '../app/gameController';
+import { currentSystem } from '../app/state';
 import { createCameraRig } from './cameraRig';
 import { drawGalaxyView } from './draw/galaxyView';
 import { createGalaxySystemsLayer } from './galaxySystemsLayer';

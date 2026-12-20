@@ -44,9 +44,9 @@ makes each game a new galaxy, makes the galaxy endless, and gives star systems m
 
 ### 1. New seed per galaxy, auto-save, "New galaxy" (done)
 
-- `src/session.ts` (browser side) picks a seed with `crypto.getRandomValues` when the URL has
+- `src/platform/session.ts` (browser side) picks a seed with `crypto.getRandomValues` when the URL has
   none, so game rules still never call `Math.random`.
-- `src/game/save.ts` turns the session state into a `SavedGame` (everything but the galaxy,
+- `src/app/save.ts` turns the session state into a `SavedGame` (everything but the galaxy,
   which is rebuilt from its seed) and checks one read back. A save carries `SAVE_VERSION` and
   `GENERATOR_VERSION` (`galaxy.ts`); either one changing discards old saves, because the same
   seed would build a different galaxy.
@@ -57,7 +57,7 @@ makes each game a new galaxy, makes the galaxy endless, and gives star systems m
 ### 2. Endless galaxy of clusters (done)
 
 The layout below was replaced by step 6, which keeps sectors, tiers and lazy generation but
-no longer looks like a grid. As first built (`src/game/galaxy.ts`; the constants there carry the exact numbers):
+no longer looks like a grid. As first built (now in `src/domain/world/starfield.ts`; the constants there carry the exact numbers):
 
 - **Sectors.** The plane is a grid of 140 ly sectors. Each holds one cluster around its centre
   (jittered ±4 ly) and owns the lanes to its east and north neighbours. Ids name the sector:
@@ -93,7 +93,7 @@ no longer looks like a grid. As first built (`src/game/galaxy.ts`; the constants
 ### 3. Fog of war, Sensors upgrade, map range (done)
 
 - `state.visited` holds the ids of the systems the ship has been to (saved; `SAVE_VERSION` 2).
-  `src/game/exploration.ts` decides what is scanned: systems within the ship's current sensor
+  `src/domain/travel/exploration.ts` decides what is scanned: systems within the ship's current sensor
   range of a visited system. The range is the current one, so a sensor upgrade also reveals more
   around places already visited.
 - New "Sensors" upgrade: 25 ly + 10 per level (25–65 ly), tech-gated like the others. The plan
@@ -105,7 +105,7 @@ no longer looks like a grid. As first built (`src/game/galaxy.ts`; the constants
 
 ### 4. Richer star systems (done)
 
-Rules in `src/game/stars.ts`, generation in `generateSystem` (`galaxy.ts`, `GENERATOR_VERSION` 3):
+Rules in `src/domain/world/stars.ts`, generation in `generateSystem` (`systemGeneration.ts`, `GENERATOR_VERSION` 3):
 
 - **Star types**: red dwarf (35 %), yellow star (35 %), blue giant (15 %), white dwarf (15 %).
   Each sets the star's radius, glow, planet count (2–4, 3–6, 4–7, 2–3), first orbit, orbit
@@ -142,7 +142,7 @@ Rules in `src/game/stars.ts`, generation in `generateSystem` (`galaxy.ts`, `GENE
 Clusters sat on a visible 140 ly grid, each a small rotated lattice, joined by straight east and
 north lanes. Decisions: drop the grid look entirely (a graph of irregular hubs), keep every
 system reachable but allow rare leaks into a higher tier, clusters as irregular blobs, lanes as
-loose corridors. As built (`galaxy.ts`, `GENERATOR_VERSION` 5):
+loose corridors. As built (`starfield.ts`, `GENERATOR_VERSION` 5):
 
 - **Hubs.** Sectors remain the lazy index; each holds one hub up to ±52 ly off its grid point
   (the start hub is at the origin).
@@ -169,7 +169,7 @@ loose corridors. As built (`galaxy.ts`, `GENERATOR_VERSION` 5):
 
 The web of clusters and corridors still read as pathways, and the map felt sparse. Decisions:
 no pathways at all, a continuous starfield; tiers gated by sparse borderlands; about twice the
-density. As built (`galaxy.ts`, `noise.ts`, `GENERATOR_VERSION` 6):
+density. As built (`starfield.ts`, `core/noise.ts`, `GENERATOR_VERSION` 6):
 
 - **Cells.** Each sector's hub (±52 ly off its grid point, the start's at the origin) owns its
   Voronoi cell. A cell's tier comes from its hub's distance to the start (280 ly per tier), so

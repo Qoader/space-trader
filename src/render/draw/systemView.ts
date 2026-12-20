@@ -1,8 +1,8 @@
 import type { Graphics } from 'pixi.js';
-import { planetPosition, type Planet } from '../../game/galaxy';
-import { createRandom } from '../../game/random';
-import { STAR_TYPE_INFO, starsAt, type Belt } from '../../game/stars';
-import { currentSystem, type GameState } from '../../game/state';
+import { planetPosition, type Planet } from '../../domain/world/bodies';
+import { createRandom } from '../../core/random';
+import { STAR_TYPE_INFO, starsAt, type Belt } from '../../domain/world/stars';
+import { currentSystem, type GameState } from '../../app/state';
 import { COLORS, PLANET_COLORS } from '../palette';
 import { worldToScreen, type Viewport } from '../viewport';
 

@@ -1,0 +1,72 @@
+import { orbitPose } from '../domain/travel/flight';
+import { startingPlanet, findSystem, type Galaxy } from '../domain/world/galaxy';
+import { findPlanet } from '../domain/world/system';
+import { restockSystem } from '../domain/trade/market';
+import { createShip } from '../domain/ship/ship';
+import type { SavedGame } from './save';
+import type { GameState } from './state';
+
+/**
+ * Where a session's state comes from: a new game in a galaxy, or a stored game checked against
+ * its galaxy.
+ */
+
+/** A new game: orbiting the starting planet, on a new ship. */
+export function newGameState(galaxy: Galaxy): GameState {
+  const start = startingPlanet(galaxy);
+  const startPose = orbitPose(start.planet, 0);
+  return {
+    galaxy,
+    time: 0,
+    systemId: start.system.id,
+    shipPosition: startPose.position,
+    shipHeading: startPose.heading,
+    mode: { kind: 'orbiting', planetId: start.planet.id, phase: 0 },
+    docked: false,
+    view: 'system',
+    selectedSystemId: null,
+    jump: null,
+    ship: createShip(),
+    visited: new Set([start.system.id]),
+    jumps: 0,
+    stocks: restockSystem(start.system, galaxy.seed, 0),
+    message: null
+  };
+}
+
+/** A stored game in its galaxy. Throws when an id in the save names nothing there. */
+export function restoredState(galaxy: Galaxy, saved: SavedGame): GameState {
+  const system = findSystem(galaxy, saved.systemId);
+  const { mode } = saved;
+  const planet = findPlanet(
+    system,
+    mode.kind === 'orbiting' ? mode.planetId : mode.target.planetId
+  );
+  if (saved.jump) findSystem(galaxy, saved.jump.toSystemId);
+  for (const id of saved.visited) findSystem(galaxy, id);
+  if (saved.docked && !(planet.civilization && saved.stocks[planet.id])) {
+    throw new Error(`Saved game docked at ${planet.id}, which has no market`);
+  }
+  // A flight's pose comes back on the first tick; until then the ship waits where it set off.
+  const pose =
+    mode.kind === 'orbiting'
+      ? orbitPose(planet, saved.time, mode.phase)
+      : { position: mode.from, heading: 0 };
+  return {
+    galaxy,
+    time: saved.time,
+    systemId: system.id,
+    shipPosition: pose.position,
+    shipHeading: pose.heading,
+    mode,
+    docked: saved.docked,
+    view: saved.jump ? 'galaxy' : saved.view,
+    selectedSystemId: null,
+    jump: saved.jump,
+    ship: saved.ship,
+    visited: new Set([...saved.visited, system.id]),
+    jumps: saved.jumps,
+    stocks: saved.stocks,
+    message: null
+  };
+}

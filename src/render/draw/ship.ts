@@ -1,5 +1,5 @@
 import type { Graphics } from 'pixi.js';
-import type { GameState } from '../../game/state';
+import type { GameState } from '../../app/state';
 import { COLORS } from '../palette';
 import { worldToScreen, type Viewport } from '../viewport';
 

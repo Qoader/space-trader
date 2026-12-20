@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import type { GameController } from '../game/gameController';
+  import type { GameController } from '../app/gameController';
   import { createGameRuntime } from '../render/gameRuntime';
 
   let { controller }: { controller: GameController } = $props();

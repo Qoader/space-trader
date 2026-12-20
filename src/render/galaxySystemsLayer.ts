@@ -1,6 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
-import { fogVersion } from '../game/exploration';
-import type { GameState } from '../game/state';
+import { fogVersion } from '../domain/travel/exploration';
+import type { GameState } from '../app/state';
 import { drawGalaxySystems, type WorldRect } from './draw/galaxyView';
 import { screenToWorld, type Viewport } from './viewport';
 

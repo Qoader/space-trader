@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
-  import { browserStore, newSession, startSession, storeSession } from './session';
+  import { browserStore, newSession, startSession, storeSession } from './platform/session';
   import GameCanvas from './components/GameCanvas.svelte';
   import Hud from './components/Hud.svelte';
   import StationDialog from './components/StationDialog.svelte';

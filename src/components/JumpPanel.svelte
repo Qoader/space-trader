@@ -1,8 +1,8 @@
 <script lang="ts">
-  import type { GameController } from '../game/gameController';
-  import type { GameSnapshot } from '../game/snapshot';
-  import { STAR_TYPE_INFO } from '../game/stars';
-  import type { StarSystem } from '../game/galaxy';
+  import type { GameController } from '../app/gameController';
+  import type { GameSnapshot } from '../app/snapshot';
+  import { STAR_TYPE_INFO } from '../domain/world/stars';
+  import type { StarSystem } from '../domain/world/system';
 
   let { snapshot, controller }: { snapshot: GameSnapshot; controller: GameController } = $props();
   const starLabel = (system: StarSystem) =>

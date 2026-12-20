@@ -1,9 +1,10 @@
 import type { Graphics } from 'pixi.js';
-import { scannedNear } from '../../game/exploration';
-import { findSystem, systemBodies, systemsNear } from '../../game/galaxy';
-import { shipStats } from '../../game/ship';
-import { JUMP_CHARGE_SECONDS, JUMP_TRAVEL_SECONDS } from '../../game/navigation';
-import { currentSystem, type GameState, type JumpInProgress } from '../../game/state';
+import { scannedNear } from '../../domain/travel/exploration';
+import { findSystem, systemsNear } from '../../domain/world/galaxy';
+import { systemBodies } from '../../domain/world/system';
+import { shipStats } from '../../domain/ship/ship';
+import { JUMP_CHARGE_SECONDS, JUMP_TRAVEL_SECONDS } from '../../domain/travel/navigation';
+import { currentSystem, type GameState, type JumpInProgress } from '../../app/state';
 import { COLORS } from '../palette';
 import { worldToScreen, type Viewport } from '../viewport';
 import { drawShipJumping, drawShipMarker } from './ship';

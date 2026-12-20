@@ -1,4 +1,4 @@
-import type { Vec2 } from '../game/vector';
+import type { Vec2 } from '../core/vector';
 
 /** A pointer that moves further than this many pixels pans instead of tapping. */
 export const DRAG_THRESHOLD = 8;

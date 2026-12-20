@@ -18,12 +18,29 @@ export default tseslint.config(
     languageOptions: { parserOptions: { parser: tseslint.parser } }
   },
   {
-    // Game rules stay renderer-independent: only src/render and components may use Pixi.
-    files: ['src/game/**/*.ts'],
+    // Editor feedback for the layer rules; src/architecture.test.ts enforces the full set.
+    // Core, domain and app run without Pixi, Svelte or the browser, and never use Math.random.
+    files: ['src/core/**/*.ts', 'src/domain/**/*.ts', 'src/app/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
-        { paths: [{ name: 'pixi.js', message: 'src/game must not depend on Pixi.' }] }
+        {
+          paths: [
+            { name: 'pixi.js', message: 'Only src/render may use Pixi.' },
+            { name: 'svelte', message: 'Only components and the app shell may use Svelte.' }
+          ]
+        }
+      ],
+      'no-restricted-globals': [
+        'error',
+        ...['window', 'document', 'localStorage', 'sessionStorage', 'navigator'].map((name) => ({
+          name,
+          message: 'Browser access belongs in src/platform or src/render.'
+        }))
+      ],
+      'no-restricted-properties': [
+        'error',
+        { object: 'Math', property: 'random', message: 'Use a seeded stream (core/random.ts).' }
       ]
     }
   }

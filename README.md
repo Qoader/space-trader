@@ -61,31 +61,61 @@ root). Vite's `base` is `/space-trader/` to match the Pages URL.
 
 ## Module ownership
 
-Rules (`src/game/`, no Pixi or DOM; ESLint forbids importing `pixi.js` here):
+The code is layered; `src/architecture.test.ts` enforces it and
+[docs/architecture.md](docs/architecture.md) explains it. Each layer may use only the layers
+below it:
 
-- `random.ts`: seeded random streams. Game rules never use `Math.random`.
-- `galaxy.ts`: the endless galaxy, built lazily sector by sector from one seed (a continuous
-  starfield grown cell by cell, range tiers), star system and planet generation, orbits, start
-  position. `noise.ts`: the smooth noise fields behind its clouds and voids. See
-  [the plan](docs/procedural-generation.md) for how range tiers are guaranteed.
-  `GENERATOR_VERSION` names what a seed builds.
-- `civilizations.ts`: civilization data and names. `resources.ts`: the gases (colour × tier)
-  and the tier price ladder.
-- `economy.ts`: each system's gas economy (demand and seeded base price per colour, shared by
-  its planets) and the fixed prices derived from it.
-- `market.ts`: the per-planet stocks rebuilt on each arrival, and the quotes a market shows.
-- `trading.ts`: buying and selling gas. `shipyard.ts`: refuelling, repairs, upgrades and their
-  prices. Every transaction returns a new `Ship` (a purchase also a new `Stock`) or a refusal
-  reason (`result.ts`); ships and stocks are immutable.
-- `ship.ts`: ship state, upgrade levels and the stats derived from them.
-- `stars.ts`: star types, orbit zones and the planet and moon kinds each forms, belts, binary
-  pairs and where their stars are at a given time.
-- `exploration.ts`: fog of war: which systems the sensors have scanned around visited systems.
-- `navigation.ts`: interstellar jumps (range, fuel, hull wear, and how long a jump takes).
-- `flight.ts`: in-system motion: orbiting a planet and flying to another. The ship is always
-  doing one or the other; it cannot stop at an arbitrary point.
+```text
+root      main.ts, App.svelte, styles.css    composition root
+ui        components/                         Svelte: renders snapshots, calls commands
+platform  platform/                           browser: URL options, localStorage
+render    render/                             Pixi: draws state, turns gestures into commands
+app       app/                                one session: state, controller, snapshot, save
+domain    domain/{economy,ship,world,trade,travel}   game rules, pure and immutable
+core      core/                               helpers with no game knowledge
+```
+
+Core (`src/core/`):
+
+- `random.ts`: seeded random streams. Game rules never use `Math.random`. `noise.ts`: smooth
+  noise fields. `vector.ts`, `result.ts` (success or refusal reason), `cache.ts` (bounded
+  caches), `color.ts` (HSL to RGB).
+
+Domain (`src/domain/`, no Pixi, DOM or session state). Its slices form a chain: `economy` and
+`ship` know nothing of the galaxy, `world` is generated from them, `trade` and `travel` are
+played out in the world.
+
+- `economy/resources.ts`: the gases (colour × tier) and the tier price ladder.
+  `economy/civilizations.ts`: civilization data and names. `economy/economy.ts`: each system's
+  gas economy (demand and seeded base price per colour, shared by its planets) and the fixed
+  prices derived from it.
+- `ship/ship.ts`: ship state, upgrade levels and the stats derived from them.
+  `ship/shipyard.ts`: refuelling, repairs, upgrades, their prices and what a station offers.
+- `world/galaxy.ts`: the endless galaxy, its sector cache and queries (`systemsNear`,
+  `findSystem`, start position). `GENERATOR_VERSION` names what a seed builds;
+  `generation.test.ts` records it.
+  - `world/bodies.ts`: planets and moons, their orbits and positions.
+    `world/system.ts`: the `StarSystem` and queries on its bodies.
+  - `world/stars.ts`: star types, orbit zones and the planet and moon kinds each forms, belts,
+    binary pairs and where their stars are at a given time.
+  - Internal to `world/`: `starfield.ts` (where stars are: the continuous starfield grown cell
+    by cell, range tiers; see [the plan](docs/procedural-generation.md)),
+    `systemGeneration.ts` (what a system holds), `names.ts`, `starColor.ts`.
+- `trade/market.ts`: the per-planet stocks rebuilt on each arrival, and the quotes a market
+  shows. `trade/trading.ts`: buying and selling gas.
+- `travel/navigation.ts`: interstellar jumps (range, fuel, hull wear, and how long a jump
+  takes). `travel/flight.ts`: in-system motion: orbiting a planet and flying to another; the
+  ship is always doing one or the other. `travel/exploration.ts`: fog of war: which systems the
+  sensors have scanned around visited systems.
+
+Every transaction returns a new `Ship` (a purchase also a new `Stock`) or a refusal reason;
+ships and stocks are immutable.
+
+App (`src/app/`):
+
 - `state.ts`: the shape of one session's mutable state and the queries on it (current system,
-  orbited planet, docked civilization).
+  orbited planet, docked civilization). `newGame.ts`: the state of a new game, or of a stored
+  game checked against its galaxy.
 - `save.ts`: the `SavedGame` stored between visits (the state without its galaxy, which the seed
   rebuilds) and the checks a stored save must pass.
 - `snapshot.ts`: the `GameSnapshot` Svelte renders, built from the state.
@@ -109,9 +139,9 @@ Rendering (`src/render/`):
   instead of being rebuilt each frame.
 - `viewport.ts`: pure world ↔ screen mapping. `palette.ts`: colours.
 
-`src/urlOptions.ts` reads the `?seed` and `?speed` URL parameters into controller options.
-`src/session.ts` decides which game a page load shows (pinned seed, saved game or a new random
-galaxy), picks random seeds and writes saves to localStorage.
+Platform (`src/platform/`): `urlOptions.ts` reads the `?seed` and `?speed` URL parameters into
+controller options. `session.ts` decides which game a page load shows (pinned seed, saved game
+or a new random galaxy), picks random seeds and writes saves to localStorage.
 
 UI (`src/components/`): Svelte components render the snapshot and call controller commands.
 `Hud.svelte` (gauges, controls, destinations), `JumpPanel.svelte` (galaxy map targets),
