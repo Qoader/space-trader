@@ -5,7 +5,7 @@ import { UPGRADE_IDS, type Ship } from './ship';
 import type { GameState, JumpInProgress, View } from './state';
 
 /** Bump when `SavedGame` or anything it holds (e.g. `Ship`) changes shape. */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 /**
  * A game session as stored between visits: the whole state except the galaxy, which is rebuilt
@@ -23,6 +23,7 @@ export type SavedGame = {
   view: View;
   jump: JumpInProgress | null;
   ship: Ship;
+  visited: string[];
   jumps: number;
   stocks: SystemStocks;
 };
@@ -39,6 +40,7 @@ export function saveGame(state: GameState): SavedGame {
     view: state.view,
     jump: state.jump,
     ship: state.ship,
+    visited: [...state.visited],
     jumps: state.jumps,
     stocks: state.stocks
   };
@@ -110,6 +112,8 @@ export function parseSave(text: string | null): SavedGame | null {
     (value.view === 'system' || value.view === 'galaxy') &&
     isJump(value.jump) &&
     isShip(value.ship) &&
+    Array.isArray(value.visited) &&
+    value.visited.every((id) => typeof id === 'string') &&
     Number.isInteger(value.jumps) &&
     isRecord(value.stocks) &&
     Object.values(value.stocks).every((s) => isRecord(s) && Object.values(s).every(isNumber));

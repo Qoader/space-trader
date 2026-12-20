@@ -1,5 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
-import type { Galaxy } from '../game/galaxy';
+import { fogVersion } from '../game/exploration';
+import type { GameState } from '../game/state';
 import { drawGalaxySystems, type WorldRect } from './draw/galaxyView';
 import { screenToWorld, type Viewport } from './viewport';
 
@@ -11,7 +12,8 @@ const MAX_RESCALE = 1.25;
 /**
  * The galaxy map's systems. The systems around the screen are drawn once, then pans and small
  * zooms only move and scale the drawing; it is redrawn when the screen leaves the drawn area or
- * the zoom changes too much, so a pan does not rebuild hundreds of shapes every frame.
+ * the zoom changes too much, or what the sensors have scanned changes, so a pan does not rebuild
+ * hundreds of shapes every frame.
  *
  * Caching the drawing as a texture (`cacheAsTexture`) was tried and halved the frame rate in
  * headless Chromium's software renderer: a large texture costs more to fill than the circles.
@@ -20,7 +22,7 @@ export function createGalaxySystemsLayer() {
   const graphics = new Graphics();
   const layer = new Container();
   layer.addChild(graphics);
-  let drawn: { viewport: Viewport; rect: WorldRect; galaxy: Galaxy } | null = null;
+  let drawn: { viewport: Viewport; rect: WorldRect; fog: string } | null = null;
 
   const screenRect = (viewport: Viewport, width: number, height: number, margin: number) => {
     const a = screenToWorld(viewport, { x: -margin, y: -margin });
@@ -32,13 +34,13 @@ export function createGalaxySystemsLayer() {
     layer,
 
     /** Shows the systems for `viewport` on a `width` × `height` screen. */
-    show(galaxy: Galaxy, viewport: Viewport, width: number, height: number) {
+    show(state: GameState, viewport: Viewport, width: number, height: number) {
       layer.visible = true;
       const visible = screenRect(viewport, width, height, 0);
       const k = drawn ? viewport.scale / drawn.viewport.scale : 1;
       const covered =
         drawn !== null &&
-        drawn.galaxy === galaxy &&
+        drawn.fog === fogVersion(state) &&
         k <= MAX_RESCALE &&
         k >= 1 / MAX_RESCALE &&
         visible.x0 >= drawn.rect.x0 &&
@@ -46,8 +48,9 @@ export function createGalaxySystemsLayer() {
         visible.x1 <= drawn.rect.x1 &&
         visible.y1 <= drawn.rect.y1;
       if (!covered) {
-        drawn = { viewport, rect: screenRect(viewport, width, height, MARGIN_PX), galaxy };
-        drawGalaxySystems(graphics, galaxy, viewport, drawn.rect);
+        const rect = screenRect(viewport, width, height, MARGIN_PX);
+        drawn = { viewport, rect, fog: fogVersion(state) };
+        drawGalaxySystems(graphics, state, viewport, rect);
       }
       // Drawn at screen point s for the drawing's viewport; now at centre + (s − centre₀)·k.
       const scale = drawn ? viewport.scale / drawn.viewport.scale : 1;

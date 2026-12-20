@@ -1,5 +1,6 @@
 import type { Graphics } from 'pixi.js';
-import { findSystem, systemsNear, type Galaxy } from '../../game/galaxy';
+import { scannedNear } from '../../game/exploration';
+import { findSystem, systemsNear } from '../../game/galaxy';
 import { shipStats } from '../../game/ship';
 import { JUMP_CHARGE_SECONDS, JUMP_TRAVEL_SECONDS } from '../../game/navigation';
 import { currentSystem, type GameState, type JumpInProgress } from '../../game/state';
@@ -40,20 +41,28 @@ export function drawGalaxyView(
 /** A world-space rectangle, in light years. */
 export type WorldRect = { x0: number; y0: number; x1: number; y1: number };
 
-/** Every system inside `rect`, drawn for `viewport`. The galaxy is endless: draw only an area. */
+/**
+ * Every system inside `rect`, drawn for `viewport`. The galaxy is endless: draw only an area.
+ * Systems the sensors have not scanned are dim grey dots: no gas colour, no civilizations.
+ */
 export function drawGalaxySystems(
   g: Graphics,
-  galaxy: Galaxy,
+  state: GameState,
   viewport: Viewport,
   rect: WorldRect
 ) {
   g.clear();
   const centre = { x: (rect.x0 + rect.x1) / 2, y: (rect.y0 + rect.y1) / 2 };
   const radius = Math.hypot(rect.x1 - rect.x0, rect.y1 - rect.y0) / 2;
-  for (const system of systemsNear(galaxy, centre, radius)) {
+  const scanned = scannedNear(state, centre, radius);
+  for (const system of systemsNear(state.galaxy, centre, radius)) {
     const { x, y } = system.position;
     if (x < rect.x0 || x > rect.x1 || y < rect.y0 || y > rect.y1) continue;
     const p = worldToScreen(viewport, system.position);
+    if (!scanned.has(system.id)) {
+      g.circle(p.x, p.y, 2).fill({ color: COLORS.unscanned, alpha: 0.45 });
+      continue;
+    }
     g.circle(p.x, p.y, 3.5).fill(system.starColor);
     if (system.planets.some((planet) => planet.civilization))
       g.circle(p.x, p.y, 6).stroke({ color: COLORS.civilization, width: 1, alpha: 0.6 });

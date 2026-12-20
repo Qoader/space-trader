@@ -89,6 +89,7 @@ export function createGameController({
     const to = findSystem(galaxy, systemId);
     state.jump = null;
     state.systemId = to.id;
+    state.visited.add(to.id);
     state.jumps++;
     state.stocks = restockSystem(to, seed, state.jumps);
     const planet = outermostPlanet(to);
@@ -226,6 +227,7 @@ function newGameState(galaxy: Galaxy): GameState {
     selectedSystemId: null,
     jump: null,
     ship: createShip(),
+    visited: new Set([start.system.id]),
     jumps: 0,
     stocks: restockSystem(start.system, galaxy.seed, 0),
     message: null
@@ -241,6 +243,7 @@ function restoredState(galaxy: Galaxy, saved: SavedGame): GameState {
     mode.kind === 'orbiting' ? mode.planetId : mode.target.planetId
   );
   if (saved.jump) findSystem(galaxy, saved.jump.toSystemId);
+  for (const id of saved.visited) findSystem(galaxy, id);
   if (saved.docked && !(planet.civilization && saved.stocks[planet.id])) {
     throw new Error(`Saved game docked at ${planet.id}, which has no market`);
   }
@@ -261,6 +264,7 @@ function restoredState(galaxy: Galaxy, saved: SavedGame): GameState {
     selectedSystemId: null,
     jump: saved.jump,
     ship: saved.ship,
+    visited: new Set([...saved.visited, system.id]),
     jumps: saved.jumps,
     stocks: saved.stocks,
     message: null

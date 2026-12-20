@@ -68,7 +68,11 @@ pnpm test:e2e      # Playwright; also runs in CI
   and the ship follows an eased, slightly bowed curve. Orbiting modes carry a `phase`, so compare
   them with `toMatchObject`, not `toEqual`.
 - Jumps wear the hull (`HULL_WEAR_PER_LIGHT_YEAR`) but never below 1.
-- Shipyard upgrades need tech level ≥ next upgrade level.
+- Shipyard upgrades need tech level ≥ next upgrade level. There are six (`UPGRADE_IDS`); adding
+  one changes `Ship`, so bump `SAVE_VERSION`.
+- Fog of war: the galaxy map shows details only for systems within sensor range of a visited
+  system (`exploration.ts`). Sensor range always exceeds jump range, so the jump list and e2e
+  tests that use it only ever see scanned systems.
 - Trade goods are gases: `ResourceId` is colour + tier (`red1` … `blue5`), labelled
   "Red gas T1" in the UI, so e2e buttons read "Buy 1 Red gas T1". Markets list only gases in
   stock or in the hold, and each planet stocks only tiers up to its tech level and never the

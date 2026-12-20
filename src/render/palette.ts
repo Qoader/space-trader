@@ -13,6 +13,8 @@ export const COLORS = {
   space: 0x05070f,
   orbit: 0x26304d,
   civilization: 0x7cf2b0,
+  /** Systems beyond sensor range on the galaxy map. */
+  unscanned: 0x8a94a8,
   ship: 0xf2f5ff,
   shipEngine: 0x58c4ff,
   jumpRange: 0x58c4ff,

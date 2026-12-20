@@ -27,6 +27,8 @@ export type GameState = {
   /** Set from the jump command until arrival (`JUMP_SECONDS` of game time later). */
   jump: JumpInProgress | null;
   ship: Ship;
+  /** Ids of the systems the ship has been to, the current one included. Only grows. */
+  visited: Set<string>;
   /** Jumps made so far; seeds each arrival's restock. */
   jumps: number;
   /** Market stocks of the current system. Rebuilt on arrival, so leaving restocks it. */

@@ -22,7 +22,7 @@ const SYSTEM_VIEW_MARGIN = 70;
 /** Light years the galaxy map shows around the current system, fitted to the screen. */
 const GALAXY_MAP_RADIUS = 110;
 /** Light years the galaxy map may be panned away from the system it opened on. */
-const GALAXY_PAN_RADIUS = 500;
+const GALAXY_PAN_RADIUS = 1000;
 
 /**
  * Owns the Pixi application: startup, the frame loop that ticks the controller and redraws, and
@@ -111,7 +111,7 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
     const zoom = rig.zoomOf(state.view).toFixed(2);
     if (app.canvas.dataset.zoom !== zoom) app.canvas.dataset.zoom = zoom;
     if (state.view === 'galaxy') {
-      systems.show(state.galaxy, viewport, app.screen.width, app.screen.height);
+      systems.show(state, viewport, app.screen.width, app.screen.height);
       drawGalaxyView(scene, shipLayer, state, viewport);
     } else {
       systems.hide();

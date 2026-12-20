@@ -12,9 +12,11 @@
     <p>Charging the drive.</p>
   {:else if snapshot.selectedJump}
     {@const target = snapshot.selectedJump}
-    <h2>{target.system.name}</h2>
+    {@const name = snapshot.selectedScanned ? target.system.name : 'Unknown system'}
+    <h2>{name}</h2>
     <p>
-      {target.distance.toFixed(1)} ly · {target.fuelCost} fuel · {target.system.planets.length} planets
+      {target.distance.toFixed(1)} ly · {target.fuelCost} fuel ·
+      {snapshot.selectedScanned ? `${target.system.planets.length} planets` : 'beyond sensor range'}
     </p>
     <button
       class="primary"
@@ -22,7 +24,7 @@
       onclick={() => controller.jumpTo(target.system.id)}
     >
       {#if !target.inRange}Out of range{:else if !target.affordable}Not enough fuel{:else}Jump to
-        {target.system.name}{/if}
+        {name}{/if}
     </button>
     <button onclick={() => controller.selectSystem(null)}>Cancel</button>
   {:else}

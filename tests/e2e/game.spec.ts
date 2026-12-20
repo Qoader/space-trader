@@ -38,6 +38,7 @@ test('docks, buys and sells goods at the starting civilization', async ({ page }
   await station.getByRole('tab', { name: 'Shipyard' }).click();
   await station.getByRole('button', { name: /^Upgrade Cargo bay/ }).click();
   await expect(page.getByTestId('cargo')).toHaveText('1/35');
+  await expect(station.getByRole('button', { name: /^Upgrade Sensors/ })).toBeVisible();
 
   await station.getByRole('button', { name: 'Undock' }).click();
   await expect(station).toBeHidden();

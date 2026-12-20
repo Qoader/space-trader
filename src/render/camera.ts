@@ -12,7 +12,8 @@ export type Camera = { center: Vec2; zoom: number };
 /** Zoom limits per view. The transition thresholds below lie inside them. */
 export const ZOOM_LIMITS: Record<View, { min: number; max: number }> = {
   system: { min: 0.4, max: 8 },
-  galaxy: { min: 0.7, max: 6 }
+  // The galaxy is endless: zoomed right out, the map shows about 300 ly around its centre.
+  galaxy: { min: 0.35, max: 6 }
 };
 
 /** Zooming the system view out below this switches to the galaxy map. */

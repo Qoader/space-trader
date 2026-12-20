@@ -1,6 +1,6 @@
 # Procedural generation plan
 
-Status: steps 1 and 2 done; steps 3–5 not started.
+Status: steps 1–3 done; steps 4 and 5 not started.
 
 The galaxy has been generated from a seed since the start (`generateGalaxy`), but every player
 got seed 1, the disc held a fixed 36 systems, and planet kinds ignored their orbit. This plan
@@ -89,14 +89,18 @@ As built (`src/game/galaxy.ts`; the constants there carry the exact numbers):
   it. The jump panel is capped at 30 % of the screen height, since clusters put many systems in
   range.
 
-### 3. Fog of war, Sensors upgrade, ship-centred map
+### 3. Fog of war, Sensors upgrade, map range (done)
 
-- Saved state gains `visited` system ids. Systems within sensor range of a visited system are
-  scanned (name and colour shown); the rest are dim dots.
-- New `sensors` upgrade (tech-gated like the others), e.g. 15 ly + 10 per level. Bump
-  `SAVE_VERSION` (the ship's upgrade record changes).
-- The galaxy view is already centred on the current system (step 2). Still to decide: whether to
-  allow zooming out further than 157 ly on an endless map, and what fog hides at that scale.
+- `state.visited` holds the ids of the systems the ship has been to (saved; `SAVE_VERSION` 2).
+  `src/game/exploration.ts` decides what is scanned: systems within the ship's current sensor
+  range of a visited system. The range is the current one, so a sensor upgrade also reveals more
+  around places already visited.
+- New "Sensors" upgrade: 25 ly + 10 per level (25–65 ly), tech-gated like the others. The plan
+  suggested 15 + 10; 25 keeps sensors beyond the jump range level for level, so every system in
+  the jump list is scanned and has a name.
+- The map draws unscanned systems as dim grey dots, without gas colour or civilization ring; a
+  selected one reads "Unknown system". The systems layer redraws when `fogVersion` changes.
+- The galaxy map zooms out to 0.35 (about 300 ly around its centre) and pans up to 1000 ly.
 
 ### 4. Richer star systems
 

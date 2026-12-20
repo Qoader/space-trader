@@ -36,6 +36,7 @@ describe('saved games', () => {
     delete upgrades.engine;
     expect(parseSave(JSON.stringify({ ...saved, ship: { ...saved.ship, upgrades } }))).toBeNull();
     expect(parseSave(JSON.stringify({ ...saved, mode: { kind: 'idle' } }))).toBeNull();
+    expect(parseSave(JSON.stringify({ ...saved, visited: [1] }))).toBeNull();
   });
 });
 
@@ -55,6 +56,8 @@ describe('restoring a saved game', () => {
     expect(restored.state.mode).toEqual(controller.state.mode);
     expect(restored.state.stocks).toEqual(controller.state.stocks);
     expect(restored.state.stocks[home]).toEqual(controller.state.stocks[home]);
+    expect(restored.state.visited).toEqual(controller.state.visited);
+    expect(restored.state.visited.size).toBe(2);
     const snapshot = restored.getSnapshot();
     expect(snapshot.system.id).toBe(option.system.id);
     expect(snapshot.ship).toEqual(controller.getSnapshot().ship);
@@ -91,6 +94,7 @@ describe('restoring a saved game', () => {
   it('throws when the save names a system or planet its galaxy lacks', () => {
     const saved = createGameController({ seed: 1 }).save();
     expect(() => createGameController({ saved: { ...saved, systemId: 'nowhere' } })).toThrow();
+    expect(() => createGameController({ saved: { ...saved, visited: ['s0_0_b99'] } })).toThrow();
     expect(() =>
       createGameController({
         saved: { ...saved, mode: { kind: 'orbiting', planetId: 'x', phase: 0 } }

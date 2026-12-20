@@ -2,6 +2,7 @@ import type { SystemEconomy } from './economy';
 import type { ShipMode } from './flight';
 import type { Planet } from './galaxy';
 import { marketQuotes, type Quote } from './market';
+import { isScanned } from './exploration';
 import { jumpOption, jumpOptions, type JumpOption } from './navigation';
 import { shipStats, type Ship, type ShipStats } from './ship';
 import { findSystem } from './galaxy';
@@ -24,6 +25,8 @@ export type GameSnapshot = {
   /** Systems within jump range, nearest first (galaxy map only). */
   jumps: JumpOption[];
   selectedJump: JumpOption | null;
+  /** Whether the sensors have scanned the selected system; if not, the map hides its details. */
+  selectedScanned: boolean;
   /** Name of the system a jump under way is heading to. */
   jumpingTo: string | null;
   message: string | null;
@@ -33,6 +36,11 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
   const system = currentSystem(state);
   const docked = dockedAt(state);
   const jumps = state.view === 'galaxy' ? jumpOptions(state.ship, state.galaxy, system) : [];
+  // The map may select any system it shows, in range or not, scanned or not.
+  const selectedJump =
+    state.view === 'galaxy' && state.selectedSystemId
+      ? jumpOption(state.ship, system, findSystem(state.galaxy, state.selectedSystemId))
+      : null;
   return {
     version,
     seed: state.galaxy.seed,
@@ -51,11 +59,8 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
     stats: shipStats(state.ship),
     quotes: docked ? marketQuotes(system.economy, docked.stock, state.ship.cargo) : [],
     jumps,
-    // The map may select any system it shows, in range or not.
-    selectedJump:
-      state.view === 'galaxy' && state.selectedSystemId
-        ? jumpOption(state.ship, system, findSystem(state.galaxy, state.selectedSystemId))
-        : null,
+    selectedJump,
+    selectedScanned: selectedJump !== null && isScanned(state, selectedJump.system),
     jumpingTo: state.jump ? findSystem(state.galaxy, state.jump.toSystemId).name : null,
     message: state.message
   };

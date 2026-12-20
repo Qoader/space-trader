@@ -1,7 +1,14 @@
 import { cargoUsed, type Cargo, type ResourceId } from './resources';
 import type { Result } from './result';
 
-export const UPGRADE_IDS = ['engine', 'hull', 'cargo', 'fuelTank', 'containment'] as const;
+export const UPGRADE_IDS = [
+  'engine',
+  'hull',
+  'cargo',
+  'fuelTank',
+  'containment',
+  'sensors'
+] as const;
 export type UpgradeId = (typeof UPGRADE_IDS)[number];
 export const MAX_UPGRADE_LEVEL = 4;
 
@@ -28,19 +35,28 @@ export type ShipStats = {
   jumpRange: number;
   /** Highest gas tier the ship can carry: each containment level adds one. */
   maxGasTier: number;
+  /** Light years around each visited system in which the galaxy map shows systems. */
+  sensorRange: number;
 };
+
+/**
+ * Sensor range, in light years, of sensors at `level`: always beyond the jump range of an engine
+ * at the same level, so every system in jump range of a visited system is scanned.
+ */
+export const sensorRangeAt = (level: number): number => 25 + level * 10;
 
 /** Jump range, in light years, of an engine at `level`. The galaxy's range tiers follow it. */
 export const jumpRangeAt = (level: number): number => 22 + level * 8;
 
 export function shipStats(ship: Ship): ShipStats {
-  const { engine, hull, cargo, fuelTank, containment } = ship.upgrades;
+  const { engine, hull, cargo, fuelTank, containment, sensors } = ship.upgrades;
   return {
     maxHull: 100 + hull * 50,
     maxFuel: 40 + fuelTank * 20,
     cargoCapacity: 20 + cargo * 15,
     jumpRange: jumpRangeAt(engine),
-    maxGasTier: 1 + containment
+    maxGasTier: 1 + containment,
+    sensorRange: sensorRangeAt(sensors)
   };
 }
 
@@ -65,6 +81,11 @@ export const UPGRADES: Record<UpgradeId, UpgradeInfo> = {
     id: 'containment',
     name: 'Gas containment',
     describe: (l) => `Carries gas up to tier ${l + 1} (level ${l})`
+  },
+  sensors: {
+    id: 'sensors',
+    name: 'Sensors',
+    describe: (l) => `Maps ${sensorRangeAt(l)} ly around visited systems (level ${l})`
   }
 };
 
@@ -75,7 +96,7 @@ export function createShip(): Ship {
     fuel: 0,
     cargo: {},
     paid: {},
-    upgrades: { engine: 0, hull: 0, cargo: 0, fuelTank: 0, containment: 0 }
+    upgrades: { engine: 0, hull: 0, cargo: 0, fuelTank: 0, containment: 0, sensors: 0 }
   };
   const stats = shipStats(ship);
   return { ...ship, hull: stats.maxHull, fuel: stats.maxFuel };
