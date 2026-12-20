@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import { createGameController, optionsFromQuery } from './game/gameController';
+  import { createGameController } from './game/gameController';
+  import { optionsFromQuery } from './urlOptions';
   import GameCanvas from './components/GameCanvas.svelte';
   import Hud from './components/Hud.svelte';
   import StationDialog from './components/StationDialog.svelte';

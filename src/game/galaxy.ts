@@ -1,7 +1,7 @@
 import { createRandom, hashSeed, type Random } from './random';
 import { distance, type Vec2 } from './vector';
 import { civilizationName, type Civilization } from './civilizations';
-import { generateEconomy, type SystemEconomy } from './market';
+import { generateEconomy, type SystemEconomy } from './economy';
 
 export const PLANET_KINDS = ['rocky', 'ocean', 'desert', 'ice', 'lava', 'gas'] as const;
 export type PlanetKind = (typeof PLANET_KINDS)[number];
@@ -123,6 +123,10 @@ export function planetPosition(planet: Planet, time: number): Vec2 {
   const angle = planet.orbitPhase + (time / planet.orbitPeriod) * Math.PI * 2;
   return { x: Math.cos(angle) * planet.orbitRadius, y: Math.sin(angle) * planet.orbitRadius };
 }
+
+/** Radius of the system's outermost orbit. */
+export const systemOuterRadius = (system: StarSystem): number =>
+  system.planets.at(-1)?.orbitRadius ?? 200;
 
 export function findSystem(galaxy: Galaxy, id: string): StarSystem {
   const system = galaxy.systems.find((s) => s.id === id);

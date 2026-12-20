@@ -1,5 +1,6 @@
 import type { Galaxy, StarSystem } from './galaxy';
-import { shipStats, type Ship } from './ship';
+import { fail } from './result';
+import { shipStats, type Ship, type ShipResult } from './ship';
 import { distance } from './vector';
 
 /** Fuel burnt per light year of interstellar jump. */
@@ -35,13 +36,11 @@ export function jumpOptions(ship: Ship, galaxy: Galaxy, from: StarSystem): JumpO
     .sort((a, b) => a.distance - b.distance);
 }
 
-export type JumpResult = { ok: true; ship: Ship } | { ok: false; reason: string };
-
-export function jump(ship: Ship, from: StarSystem, to: StarSystem): JumpResult {
-  if (from.id === to.id) return { ok: false, reason: 'Already in this system.' };
+export function jump(ship: Ship, from: StarSystem, to: StarSystem): ShipResult {
+  if (from.id === to.id) return fail('Already in this system.');
   const option = jumpOption(ship, from, to);
-  if (!option.inRange) return { ok: false, reason: 'Out of jump range. Upgrade your engine.' };
-  if (!option.affordable) return { ok: false, reason: 'Not enough fuel.' };
+  if (!option.inRange) return fail('Out of jump range. Upgrade your engine.');
+  if (!option.affordable) return fail('Not enough fuel.');
   return {
     ok: true,
     ship: {

@@ -15,7 +15,6 @@ export const COLORS = {
   civilization: 0x7cf2b0,
   ship: 0xf2f5ff,
   shipEngine: 0x58c4ff,
-  lane: 0x3a4a7a,
   jumpRange: 0x58c4ff,
   selection: 0xffd166
 };

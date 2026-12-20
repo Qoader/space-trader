@@ -1,3 +1,4 @@
+import type { View } from '../game/gameController';
 import type { Vec2 } from '../game/vector';
 import { fitViewport, type Viewport } from './viewport';
 
@@ -8,10 +9,8 @@ import { fitViewport, type Viewport } from './viewport';
  */
 export type Camera = { center: Vec2; zoom: number };
 
-export type CameraView = 'system' | 'galaxy';
-
 /** Zoom limits per view. The transition thresholds below lie inside them. */
-export const ZOOM_LIMITS: Record<CameraView, { min: number; max: number }> = {
+export const ZOOM_LIMITS: Record<View, { min: number; max: number }> = {
   system: { min: 0.4, max: 8 },
   galaxy: { min: 0.7, max: 6 }
 };
@@ -90,7 +89,7 @@ export function zoomCameraAt(
 }
 
 /** The view a zoom to `zoom` should switch to, or null to stay in `view`. */
-export function zoomTransition(view: CameraView, zoom: number): CameraView | null {
+export function zoomTransition(view: View, zoom: number): View | null {
   if (view === 'system' && zoom < SYSTEM_EXIT_ZOOM) return 'galaxy';
   if (view === 'galaxy' && zoom > GALAXY_EXIT_ZOOM) return 'system';
   return null;

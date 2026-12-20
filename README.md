@@ -56,11 +56,12 @@ Rules (`src/game/`, no Pixi or DOM; ESLint forbids importing `pixi.js` here):
 - `galaxy.ts`: galaxy, star system and planet generation from one seed, orbits, start position.
 - `civilizations.ts`: civilization data and names. `resources.ts`: the gases (colour × tier)
   and the tier price ladder.
-- `market.ts`: each system's gas economy (demand and seeded base price per colour, shared by
-  its planets), fixed prices, and the per-planet stocks rebuilt on each arrival.
-  `trading.ts`: buying, selling, refuelling, repairs and upgrades. Every transaction returns a
-  new `Ship` (a purchase also a new `Stock`) or a refusal reason; ships and stocks are
-  immutable.
+- `economy.ts`: each system's gas economy (demand and seeded base price per colour, shared by
+  its planets) and the fixed prices derived from it.
+- `market.ts`: the per-planet stocks rebuilt on each arrival, and the quotes a market shows.
+- `trading.ts`: buying and selling gas. `shipyard.ts`: refuelling, repairs, upgrades and their
+  prices. Every transaction returns a new `Ship` (a purchase also a new `Stock`) or a refusal
+  reason (`result.ts`); ships and stocks are immutable.
 - `ship.ts`: ship state, upgrade levels and the stats derived from them.
 - `navigation.ts`: interstellar jumps (range, fuel, hull wear).
 - `gameController.ts`: one game session. Owns the mutable state, the `tick(dt)` simulation and
@@ -75,6 +76,8 @@ Rendering (`src/render/`):
 - `camera.ts`: pure pan and zoom per view, its limits, and the zoom thresholds that switch
   between the system view and the galaxy map.
 - `viewport.ts`: pure world ↔ screen mapping. `palette.ts`: colours.
+
+`src/urlOptions.ts` reads the `?seed` and `?speed` URL parameters into controller options.
 
 UI (`src/components/`): Svelte components render the snapshot and call controller commands.
 `Hud.svelte` (gauges, controls, destinations), `JumpPanel.svelte` (galaxy map targets),

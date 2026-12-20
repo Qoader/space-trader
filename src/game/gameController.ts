@@ -4,21 +4,25 @@ import {
   generateGalaxy,
   planetPosition,
   startingPlanet,
+  systemOuterRadius,
   type Galaxy,
   type Planet,
   type StarSystem
 } from './galaxy';
-import {
-  marketQuotes,
-  restockSystem,
-  type Quote,
-  type SystemEconomy,
-  type SystemStocks
-} from './market';
+import type { SystemEconomy } from './economy';
+import { marketQuotes, restockSystem, type Quote, type SystemStocks } from './market';
 import { jump, jumpOptions, type JumpOption } from './navigation';
 import { RESOURCES, type ResourceId } from './resources';
-import { createShip, shipStats, type Ship, type ShipStats, type UpgradeId } from './ship';
-import { buy, refuel, repair, sell, upgrade, type TradeResult } from './trading';
+import {
+  createShip,
+  shipStats,
+  type Ship,
+  type ShipResult,
+  type ShipStats,
+  type UpgradeId
+} from './ship';
+import { refuel, repair, upgrade } from './shipyard';
+import { buy, sell } from './trading';
 import { distance, moveToward, type Vec2 } from './vector';
 
 export type View = 'system' | 'galaxy';
@@ -76,6 +80,8 @@ export type GameControllerOptions = {
 
 /** Distance from a planet's surface at which the ship counts as arrived / orbiting. */
 export const ORBIT_GAP = 14;
+/** A jump arrives this far outside the system's outermost orbit. */
+const ARRIVAL_MARGIN = 60;
 
 export type GameController = ReturnType<typeof createGameController>;
 
@@ -150,7 +156,7 @@ export function createGameController({
     publish();
   }
 
-  function applyTrade(result: TradeResult, success: string) {
+  function applyTrade(result: ShipResult, success: string) {
     if (result.ok) {
       state.ship = result.ship;
       say(success);
@@ -267,9 +273,7 @@ export function createGameController({
       state.systemId = to.id;
       state.jumps++;
       state.stocks = restockSystem(to, seed, state.jumps);
-      // Arrive at the system's edge, outside the outermost orbit.
-      const outer = to.planets.at(-1)?.orbitRadius ?? 200;
-      state.shipPosition = { x: -(outer + 60), y: 0 };
+      state.shipPosition = { x: -(systemOuterRadius(to) + ARRIVAL_MARGIN), y: 0 };
       state.shipHeading = 0;
       state.mode = { kind: 'idle' };
       state.docked = false;
@@ -291,16 +295,5 @@ export function createGameController({
     upgrade: (id: UpgradeId) =>
       applyTrade(upgrade(state.ship, dockedCivilization(), id), 'Upgrade installed.'),
     dismissMessage: () => say(null)
-  };
-}
-
-/** Reads controller options from the page URL: `?seed=42&speed=20`. */
-export function optionsFromQuery(search: string): GameControllerOptions {
-  const params = new URLSearchParams(search);
-  const seed = Number(params.get('seed'));
-  const speed = Number(params.get('speed'));
-  return {
-    seed: Number.isInteger(seed) && seed > 0 ? seed : undefined,
-    speedMultiplier: Number.isFinite(speed) && speed > 0 ? speed : undefined
   };
 }

@@ -1,6 +1,6 @@
 import { Application, Container, Graphics } from 'pixi.js';
-import { findSystem, planetPosition } from '../game/galaxy';
-import type { GameController } from '../game/gameController';
+import { findSystem, planetPosition, systemOuterRadius } from '../game/galaxy';
+import type { GameController, View } from '../game/gameController';
 import { shipStats } from '../game/ship';
 import { createRandom } from '../game/random';
 import { distance } from '../game/vector';
@@ -23,6 +23,9 @@ export type GameRuntime = { destroy: () => void };
 
 /** Taps within this many screen pixels of a planet or star select it. */
 const TAP_SLOP = 28;
+/** World units shown beyond the outermost orbit in the system view, and beyond the galaxy rim. */
+const SYSTEM_VIEW_MARGIN = 70;
+const GALAXY_VIEW_MARGIN = 6;
 const MAX_FRAME_SECONDS = 0.1;
 /** A pointer that moves further than this many pixels pans instead of tapping. */
 const DRAG_THRESHOLD = 8;
@@ -58,19 +61,19 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
 
   let viewport: Viewport = { centerX: 0, centerY: 0, scale: 1 };
   /** Pan and zoom per view. Reset when the view changes, unless a zoom chose the new camera. */
-  const cameras: Record<'system' | 'galaxy', Camera> = {
+  const cameras: Record<View, Camera> = {
     system: defaultCamera(),
     galaxy: defaultCamera()
   };
   let transitionAt = -Infinity;
   let lastView = controller.state.view;
 
-  const systemRadius = () => {
-    const system = findSystem(controller.state.galaxy, controller.state.systemId);
-    return (system.planets.at(-1)?.orbitRadius ?? 200) + 70;
+  const worldRadius = () => {
+    const { galaxy, systemId, view } = controller.state;
+    return view === 'galaxy'
+      ? galaxy.radius + GALAXY_VIEW_MARGIN
+      : systemOuterRadius(findSystem(galaxy, systemId)) + SYSTEM_VIEW_MARGIN;
   };
-  const worldRadius = () =>
-    controller.state.view === 'galaxy' ? controller.state.galaxy.radius + 6 : systemRadius();
   const updateViewport = () => {
     const view = controller.state.view;
     cameras[view] = clampCamera(cameras[view], worldRadius());

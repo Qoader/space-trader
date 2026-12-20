@@ -1,4 +1,5 @@
 import { cargoUsed, type Cargo, type ResourceId } from './resources';
+import type { Result } from './result';
 
 export const UPGRADE_IDS = ['engine', 'hull', 'cargo', 'fuelTank'] as const;
 export type UpgradeId = (typeof UPGRADE_IDS)[number];
@@ -15,6 +16,9 @@ export type Ship = {
   paid: Partial<Record<ResourceId, number>>;
   upgrades: Record<UpgradeId, number>;
 };
+
+/** A transaction or jump returns a new ship or a reason it was refused; ships are never mutated. */
+export type ShipResult = Result<{ ship: Ship }>;
 
 export type ShipStats = {
   maxHull: number;
@@ -64,18 +68,6 @@ export function createShip(): Ship {
   const stats = shipStats(ship);
   return { ...ship, hull: stats.maxHull, fuel: stats.maxFuel };
 }
-
-export const FUEL_PRICE = 6;
-export const REPAIR_PRICE_PER_POINT = 4;
-
-/** Cost of the next level of an upgrade, or null when maxed. */
-export function upgradeCost(ship: Ship, id: UpgradeId): number | null {
-  const level = ship.upgrades[id];
-  return level >= MAX_UPGRADE_LEVEL ? null : 400 * Math.pow(2, level);
-}
-
-/** The shipyard tech level needed to buy the next level of an upgrade. */
-export const upgradeTechRequired = (ship: Ship, id: UpgradeId): number => ship.upgrades[id] + 1;
 
 export const freeCargo = (ship: Ship): number =>
   shipStats(ship).cargoCapacity - cargoUsed(ship.cargo);

@@ -1,15 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Civilization } from './civilizations';
-import {
-  BASE_PRICE_RANGE,
-  generateEconomy,
-  marketQuotes,
-  priceFor,
-  restock,
-  type SystemEconomy
-} from './market';
-import { createRandom } from './random';
-import { GAS_COLOURS, TIERS } from './resources';
+import type { SystemEconomy } from './economy';
+import { marketQuotes, restock } from './market';
+import { TIERS } from './resources';
 
 const civ = (techLevel: number): Civilization => ({
   name: 'Testians',
@@ -21,30 +14,6 @@ const economy: SystemEconomy = {
   demand: { red: 'produces', green: 'neutral', blue: 'consumes' },
   basePrice: { red: 7, green: 11, blue: 17 }
 };
-
-describe('system economies', () => {
-  it('produce one colour, consume another and are neutral on the third', () => {
-    for (let seed = 1; seed <= 50; seed++) {
-      const { demand, basePrice } = generateEconomy(createRandom(seed));
-      expect(Object.values(demand).sort()).toEqual(['consumes', 'neutral', 'produces']);
-      for (const colour of GAS_COLOURS) {
-        const [min, max] = BASE_PRICE_RANGE[demand[colour]];
-        expect(basePrice[colour]).toBeGreaterThanOrEqual(min);
-        expect(basePrice[colour]).toBeLessThanOrEqual(max);
-      }
-    }
-  });
-});
-
-describe('gas prices', () => {
-  it('double with each tier and sell 10% below the buy price', () => {
-    expect(TIERS.map((tier) => priceFor(economy, `green${tier}`).buy)).toEqual([
-      11, 22, 44, 88, 176
-    ]);
-    expect(priceFor(economy, 'green1').sell).toBe(9);
-    expect(priceFor(economy, 'green5').sell).toBe(158);
-  });
-});
 
 describe('market stocks', () => {
   it('holds every tier up to the tech level, and none of the consumed colour', () => {

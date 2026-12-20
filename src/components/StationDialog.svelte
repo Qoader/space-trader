@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { GameController, GameSnapshot } from '../game/gameController';
   import { GAS_COLOURS, RESOURCES } from '../game/resources';
-  import { UPGRADE_IDS, UPGRADES, upgradeCost, FUEL_PRICE, cargoOf } from '../game/ship';
-  import { repairCost } from '../game/trading';
+  import { UPGRADE_IDS, UPGRADES, cargoOf } from '../game/ship';
+  import { FUEL_PRICE, repairCost, upgradeCost } from '../game/shipyard';
 
   let { snapshot, controller }: { snapshot: GameSnapshot; controller: GameController } = $props();
   let tab = $state<'market' | 'shipyard'>('market');

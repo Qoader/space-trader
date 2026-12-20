@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createGameController, optionsFromQuery } from './gameController';
+import { createGameController } from './gameController';
 import { findSystem } from './galaxy';
 import { GAS_COLOURS, type ResourceId } from './resources';
 
@@ -78,12 +78,5 @@ describe('game controller', () => {
     expect(snapshot.system.id).toBe(option.system.id);
     expect(snapshot.ship.fuel).toBe(snapshot.stats.maxFuel - option.fuelCost);
     expect(findSystem(controller.state.galaxy, snapshot.system.id).name).toBe(snapshot.system.name);
-  });
-});
-
-describe('optionsFromQuery', () => {
-  it('parses seed and speed, ignoring junk', () => {
-    expect(optionsFromQuery('?seed=42&speed=5')).toEqual({ seed: 42, speedMultiplier: 5 });
-    expect(optionsFromQuery('?seed=abc')).toEqual({ seed: undefined, speedMultiplier: undefined });
   });
 });
