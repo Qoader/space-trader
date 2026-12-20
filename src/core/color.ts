@@ -9,3 +9,16 @@ export function hslToRgb(hue: number, saturation: number, lightness: number): nu
   };
   return (channel(0) << 16) | (channel(8) << 8) | channel(4);
 }
+
+/** Blends two 0xrrggbb colours: `t` = 0 gives `a`, 1 gives `b`. */
+export function mixColor(a: number, b: number, t: number): number {
+  const channel = (shift: number) => {
+    const x = (a >> shift) & 0xff;
+    const y = (b >> shift) & 0xff;
+    return Math.round(x + (y - x) * t) << shift;
+  };
+  return channel(16) | channel(8) | channel(0);
+}
+
+/** A 0xrrggbb colour as a CSS hex string. */
+export const cssColor = (color: number): string => `#${color.toString(16).padStart(6, '0')}`;

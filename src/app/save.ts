@@ -2,10 +2,11 @@ import { GENERATOR_VERSION } from '../domain/world/galaxy';
 import type { ShipMode } from '../domain/travel/flight';
 import type { SystemStocks } from '../domain/trade/market';
 import { UPGRADE_IDS, type Ship } from '../domain/ship/ship';
+import { isHullId, isPaintId } from '../domain/ship/appearance';
 import type { GameState, JumpInProgress, View } from './state';
 
 /** Bump when `SavedGame` or anything it holds (e.g. `Ship`) changes shape. */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 /**
  * A game session as stored between visits: the whole state except the galaxy, which is rebuilt
@@ -53,7 +54,7 @@ const isNumber = (value: unknown): value is number =>
 
 function isShip(value: unknown): value is Ship {
   if (!isRecord(value)) return false;
-  const { credits, hull, fuel, cargo, paid, upgrades } = value;
+  const { credits, hull, fuel, cargo, paid, upgrades, look } = value;
   return (
     isNumber(credits) &&
     isNumber(hull) &&
@@ -62,7 +63,11 @@ function isShip(value: unknown): value is Ship {
     Object.values(cargo).every(isNumber) &&
     isRecord(paid) &&
     isRecord(upgrades) &&
-    UPGRADE_IDS.every((id) => isNumber(upgrades[id]))
+    UPGRADE_IDS.every((id) => isNumber(upgrades[id])) &&
+    isRecord(look) &&
+    isHullId(look.hull) &&
+    isPaintId(look.paint) &&
+    isPaintId(look.accent)
   );
 }
 

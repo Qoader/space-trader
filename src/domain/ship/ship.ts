@@ -1,5 +1,6 @@
 import { cargoUsed, type Cargo, type ResourceId } from '../economy/resources';
 import type { Result } from '../../core/result';
+import { DEFAULT_LOOK, type ShipLook } from './appearance';
 
 export const UPGRADE_IDS = [
   'engine',
@@ -22,6 +23,8 @@ export type Ship = {
   /** Average price paid per unit of each resource held. */
   paid: Partial<Record<ResourceId, number>>;
   upgrades: Record<UpgradeId, number>;
+  /** Hull shape and paint: cosmetic, changed at a shipyard. */
+  look: ShipLook;
 };
 
 /** A transaction or jump returns a new ship or a reason it was refused; ships are never mutated. */
@@ -96,7 +99,8 @@ export function createShip(): Ship {
     fuel: 0,
     cargo: {},
     paid: {},
-    upgrades: { engine: 0, hull: 0, cargo: 0, fuelTank: 0, containment: 0, sensors: 0 }
+    upgrades: { engine: 0, hull: 0, cargo: 0, fuelTank: 0, containment: 0, sensors: 0 },
+    look: DEFAULT_LOOK
   };
   const stats = shipStats(ship);
   return { ...ship, hull: stats.maxHull, fuel: stats.maxFuel };

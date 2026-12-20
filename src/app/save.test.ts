@@ -35,6 +35,8 @@ describe('saved games', () => {
     const upgrades: Partial<typeof saved.ship.upgrades> = { ...saved.ship.upgrades };
     delete upgrades.engine;
     expect(parseSave(JSON.stringify({ ...saved, ship: { ...saved.ship, upgrades } }))).toBeNull();
+    const look = { ...saved.ship.look, hull: 'brick' };
+    expect(parseSave(JSON.stringify({ ...saved, ship: { ...saved.ship, look } }))).toBeNull();
     expect(parseSave(JSON.stringify({ ...saved, mode: { kind: 'idle' } }))).toBeNull();
     expect(parseSave(JSON.stringify({ ...saved, visited: [1] }))).toBeNull();
   });

@@ -15,7 +15,8 @@ import { RESOURCES, type ResourceId } from '../domain/economy/resources';
 import { newGameState, restoredState } from './newGame';
 import { saveGame, type SavedGame } from './save';
 import type { ShipResult, UpgradeId } from '../domain/ship/ship';
-import { refuel, repair, upgrade } from '../domain/ship/shipyard';
+import { hullsOffered, refit, refuel, repair, upgrade } from '../domain/ship/shipyard';
+import type { ShipLook } from '../domain/ship/appearance';
 import { buildSnapshot, type GameSnapshot } from './snapshot';
 import { currentSystem, dockedAt, orbitingPlanet } from './state';
 import { buy, sell } from '../domain/trade/trading';
@@ -202,6 +203,12 @@ export function createGameController({
     },
     upgrade: (id: UpgradeId) =>
       applyTrade(upgrade(state.ship, docked().civilization, id), 'Upgrade installed.'),
+    /** Changes the hull shape or paint, for a price, at the shipyard the ship is docked at. */
+    refit(look: ShipLook) {
+      const { planet, civilization } = docked();
+      const offered = hullsOffered(galaxy.seed, planet.id);
+      applyTrade(refit(state.ship, civilization, offered, look), 'Refit complete.');
+    },
     dismissMessage: () => say(null)
   };
 }

@@ -92,6 +92,11 @@ pnpm test:e2e      # Playwright; also runs in CI
   system's consumed colour. The e2e trading test reads the produced colour from the market's demand labels (`demand-red` …)
   instead of hard-coding it, because every generator change moves seed 1's economy.
   Unit tests can use the produced colour's tier 1, which every civilization in the system sells.
+- The ship's look (`ship.look`: hull, paint, accent) is cosmetic. Colours sell at every shipyard
+  for one flat fee; each shipyard builds two or three hulls, drawn from
+  `hashSeed(seed, 'hulls', planetId)` outside generation, so changing that list needs no
+  `GENERATOR_VERSION` bump. E2E tests find buttons as "Hull paint Crimson", "Wedge hull",
+  "Apply refit (150 cr)". New hull art goes in `render/draw/shipShapes.ts` (nose along +x).
 - Each tier costs 10× the one below, and buying tier N needs gas containment level N − 1
   (`shipStats(ship).maxGasTier`); a new ship carries only tier 1.
 - Stocks live only for the current system (`state.stocks`) and are rebuilt on each jump. Prices

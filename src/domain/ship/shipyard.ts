@@ -1,5 +1,16 @@
 import type { Civilization } from '../economy/civilizations';
 import { fail } from '../../core/result';
+import { createRandom, hashSeed } from '../../core/random';
+import {
+  HULL_IDS,
+  HULLS,
+  isHullId,
+  isPaintId,
+  REPAINT_PRICE,
+  refitCost,
+  type HullId,
+  type ShipLook
+} from './appearance';
 import {
   MAX_UPGRADE_LEVEL,
   shipStats,
@@ -80,6 +91,47 @@ export function upgrade(ship: Ship, civ: Civilization, id: UpgradeId): ShipResul
   };
 }
 
+/**
+ * The hull shapes a shipyard builds: two or three of them, fixed for the station by the galaxy's
+ * seed and the id of the planet it orbits, so players hunt the galaxy for the hull they want.
+ */
+export function hullsOffered(seed: number, stationId: string): HullId[] {
+  const random = createRandom(hashSeed(seed, 'hulls', stationId));
+  const pool = [...HULL_IDS];
+  const offered: HullId[] = [];
+  for (let n = random.int(2, 3); n > 0; n--)
+    offered.push(...pool.splice(random.int(0, pool.length - 1), 1));
+  return HULL_IDS.filter((id) => offered.includes(id));
+}
+
+/**
+ * Changes the ship's look: a new hull must be one this shipyard builds (`offered`) and costs its
+ * price; new colours cost `REPAINT_PRICE`, sold at every shipyard.
+ */
+export function refit(
+  ship: Ship,
+  civ: Civilization,
+  offered: readonly HullId[],
+  look: ShipLook
+): ShipResult {
+  if (!civ.hasShipyard) return fail('No shipyard here.');
+  if (!isHullId(look.hull) || !isPaintId(look.paint) || !isPaintId(look.accent))
+    return fail('Unknown hull or paint.');
+  if (look.hull !== ship.look.hull && !offered.includes(look.hull))
+    return fail(`This shipyard does not build the ${HULLS[look.hull].name} hull.`);
+  const cost = refitCost(ship.look, look);
+  if (cost === 0) return fail('Nothing to change.');
+  if (cost > ship.credits) return fail('Not enough credits.');
+  return {
+    ok: true,
+    ship: {
+      ...ship,
+      credits: ship.credits - cost,
+      look: { hull: look.hull, paint: look.paint, accent: look.accent }
+    }
+  };
+}
+
 /** What a civilization's station offers the ship: fuel everywhere, the rest at a shipyard. */
 export type StationServices = {
   fuelPrice: number;
@@ -88,10 +140,17 @@ export type StationServices = {
     repairCost: number;
     /** Every upgrade with its current level; `cost` is null once maxed. */
     upgrades: { id: UpgradeId; name: string; description: string; cost: number | null }[];
+    /** Hull shapes built here, with their prices. */
+    hulls: { id: HullId; name: string; description: string; price: number }[];
+    repaintPrice: number;
   } | null;
 };
 
-export function stationServices(ship: Ship, civ: Civilization): StationServices {
+export function stationServices(
+  ship: Ship,
+  civ: Civilization,
+  hulls: readonly HullId[] = []
+): StationServices {
   return {
     fuelPrice: FUEL_PRICE,
     shipyard: civ.hasShipyard
@@ -102,7 +161,9 @@ export function stationServices(ship: Ship, civ: Civilization): StationServices 
             name: UPGRADES[id].name,
             description: UPGRADES[id].describe(ship.upgrades[id]),
             cost: upgradeCost(ship, id)
-          }))
+          })),
+          hulls: hulls.map((id) => ({ ...HULLS[id] })),
+          repaintPrice: REPAINT_PRICE
         }
       : null
   };

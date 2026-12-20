@@ -3,9 +3,21 @@
   import type { GameSnapshot } from '../app/snapshot';
   import { GAS_COLOURS, RESOURCES } from '../domain/economy/resources';
   import { cargoOf } from '../domain/ship/ship';
+  import {
+    HULL_IDS,
+    HULLS,
+    PAINT_IDS,
+    PAINTS,
+    refitCost,
+    type ShipLook
+  } from '../domain/ship/appearance';
+  import { cssColor } from '../core/color';
+  import ShipPreview from './ShipPreview.svelte';
 
   let { snapshot, controller }: { snapshot: GameSnapshot; controller: GameController } = $props();
-  let tab = $state<'market' | 'shipyard'>('market');
+  let tab = $state<'market' | 'shipyard' | 'appearance'>('market');
+  /** The look being tried on in the Appearance tab; null shows the ship as it is. */
+  let draft = $state<ShipLook | null>(null);
   let qty = $state(1);
   const QUANTITIES = [1, 5, 10];
   let dialog: HTMLDialogElement;
@@ -13,6 +25,18 @@
   const planet = $derived(snapshot.orbiting!);
   const civ = $derived(planet.civilization!);
   const services = $derived(snapshot.services!);
+  const look = $derived(draft ?? snapshot.ship.look);
+  const cost = $derived(refitCost(snapshot.ship.look, look));
+  /** The fitted hull and those this shipyard builds. */
+  const hulls = $derived(
+    HULL_IDS.filter(
+      (id) => id === snapshot.ship.look.hull || services.shipyard?.hulls.some((h) => h.id === id)
+    )
+  );
+  const SLOTS = [
+    { key: 'paint', label: 'Hull paint' },
+    { key: 'accent', label: 'Accent' }
+  ] as const;
 
   $effect(() => {
     if (!dialog.open) dialog.showModal();
@@ -51,6 +75,9 @@
     </button>
     <button role="tab" aria-selected={tab === 'shipyard'} onclick={() => (tab = 'shipyard')}>
       Shipyard
+    </button>
+    <button role="tab" aria-selected={tab === 'appearance'} onclick={() => (tab = 'appearance')}>
+      Appearance
     </button>
   </div>
 
@@ -126,6 +153,68 @@
       consumed.
       {#if qty > 1}Small figures: total for {qty} units.{/if}
     </p>
+  {:else if tab === 'appearance'}
+    {#if services.shipyard}
+      <div class="refit">
+        <div class="refit-preview">
+          <ShipPreview {look} size={128} thrust label="Preview: {HULLS[look.hull].name} hull" />
+        </div>
+        <fieldset>
+          <legend>Hull</legend>
+          <div class="hulls">
+            {#each hulls as id (id)}
+              {@const fitted = id === snapshot.ship.look.hull}
+              <button
+                class="hull"
+                aria-pressed={look.hull === id}
+                aria-label="{HULLS[id].name} hull"
+                title={HULLS[id].description}
+                onclick={() => (draft = { ...look, hull: id })}
+              >
+                <ShipPreview look={{ ...look, hull: id }} size={44} />
+                <span>{HULLS[id].name}</span>
+                <small>{fitted ? 'Fitted' : `${HULLS[id].price} cr`}</small>
+              </button>
+            {/each}
+          </div>
+          <p class="market-note">
+            Each shipyard builds only some hulls: look for others elsewhere.
+          </p>
+        </fieldset>
+        {#each SLOTS as slot (slot.key)}
+          <fieldset>
+            <legend>{slot.label}</legend>
+            <div class="swatches">
+              {#each PAINT_IDS as id (id)}
+                <button
+                  class="swatch"
+                  style:--swatch={cssColor(PAINTS[id].color)}
+                  aria-pressed={look[slot.key] === id}
+                  aria-label="{slot.label} {PAINTS[id].name}"
+                  title={PAINTS[id].name}
+                  onclick={() => (draft = { ...look, [slot.key]: id })}
+                ></button>
+              {/each}
+            </div>
+          </fieldset>
+        {/each}
+        <p class="market-note">
+          New colours {services.shipyard.repaintPrice} cr, whichever change. A new hull costs its price.
+        </p>
+        <div class="refit-actions">
+          <button disabled={cost === 0} onclick={() => (draft = null)}>Reset</button>
+          <button
+            class="primary"
+            disabled={cost === 0 || cost > snapshot.ship.credits}
+            onclick={() => controller.refit(look)}
+          >
+            {cost === 0 ? 'No changes' : `Apply refit (${cost} cr)`}
+          </button>
+        </div>
+      </div>
+    {:else}
+      <p class="market-note">This civilization has no shipyard.</p>
+    {/if}
   {:else}
     <ul class="services">
       <li>

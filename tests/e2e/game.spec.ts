@@ -53,6 +53,33 @@ test('docks, buys and sells goods at the starting civilization', async ({ page }
   await expect(station).toBeHidden();
 });
 
+test('repaints the ship and changes its hull at the shipyard', async ({ page }) => {
+  await page.goto(GAME_URL);
+  await page.getByRole('button', { name: /^Dock at/ }).click();
+  const station = page.getByRole('dialog');
+  await station.getByRole('tab', { name: 'Appearance' }).click();
+  await expect(station.getByRole('button', { name: 'No changes' })).toBeDisabled();
+
+  await station.getByRole('button', { name: 'Hull paint Crimson' }).click();
+  await station.getByRole('button', { name: 'Accent Gold' }).click();
+  await station.getByRole('button', { name: 'Apply refit (150 cr)' }).click();
+  await expect(page.getByTestId('credits')).toHaveText('850');
+  await expect(station.getByRole('button', { name: 'No changes' })).toBeDisabled();
+
+  // The start shipyard builds at least two hulls; the dart is already fitted.
+  const name = await station
+    .locator('button.hull[aria-pressed="false"]')
+    .first()
+    .getAttribute('aria-label');
+  const hull = station.getByRole('button', { name: name!, exact: true });
+  await hull.click();
+  const apply = station.getByRole('button', { name: /^Apply refit \((\d+) cr\)$/ });
+  const price = Number((await apply.textContent())!.match(/\d+/)![0]);
+  await apply.click();
+  await expect(page.getByTestId('credits')).toHaveText(String(850 - price));
+  await expect(hull).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('flies to another planet in the system', async ({ page }) => {
   await page.goto(GAME_URL);
   await page.getByRole('button', { name: 'Destinations' }).click();

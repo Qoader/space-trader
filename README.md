@@ -90,7 +90,9 @@ played out in the world.
   gas economy (demand and seeded base price per colour, shared by its planets) and the fixed
   prices derived from it.
 - `ship/ship.ts`: ship state, upgrade levels and the stats derived from them.
-  `ship/shipyard.ts`: refuelling, repairs, upgrades, their prices and what a station offers.
+  `ship/appearance.ts`: the ship's cosmetic look (hull shape, paint and accent swatches) and
+  what changing it costs. `ship/shipyard.ts`: refuelling, repairs, upgrades, refits (which hulls
+  each shipyard builds), their prices and what a station offers.
 - `world/galaxy.ts`: the endless galaxy, its sector cache and queries (`systemsNear`,
   `findSystem`, start position). `GENERATOR_VERSION` names what a seed builds;
   `generation.test.ts` records it.
@@ -135,6 +137,8 @@ Rendering (`src/render/`):
   between the system view and the galaxy map.
 - `hitTest.ts`: which planet or star system a tap lands on.
 - `draw/`: drawing of the starfield, the system view, the galaxy map and the ship.
+  `draw/shipShapes.ts` holds each hull as data (polygons, ellipses, drive nozzles), drawn both
+  by Pixi (`draw/ship.ts`) and as SVG by the shipyard preview (`components/ShipPreview.svelte`).
 - `galaxySystemsLayer.ts`: the galaxy map's systems, drawn around the screen and moved on pan
   instead of being rebuilt each frame.
 - `viewport.ts`: pure world ↔ screen mapping. `palette.ts`: colours.

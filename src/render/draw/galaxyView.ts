@@ -36,7 +36,7 @@ export function drawGalaxyView(
       .stroke({ color: COLORS.selection, width: 1.5, alpha: 0.8 });
     scene.circle(t.x, t.y, 9).stroke({ color: COLORS.selection, width: 2 });
   }
-  drawShipMarker(shipLayer, here);
+  drawShipMarker(shipLayer, state.ship.look, here);
 }
 
 /** A world-space rectangle, in light years. */
@@ -102,7 +102,7 @@ function drawJump(
         .stroke({ color: COLORS.shipEngine, width: 1.5, alpha: ring * (0.4 + 0.6 * charge) });
     }
     scene.circle(from.x, from.y, 3 + 7 * charge).fill({ color: COLORS.shipEngine, alpha: 0.35 });
-    drawShipJumping(shipLayer, from, heading, charge);
+    drawShipJumping(shipLayer, state.ship.look, from, heading, charge);
     return;
   }
 
@@ -121,5 +121,5 @@ function drawJump(
       .circle(to.x, to.y, 6 + 18 * flash)
       .stroke({ color: COLORS.shipEngine, width: 2, alpha: 1 - flash });
   }
-  drawShipJumping(shipLayer, ship, heading, 1);
+  drawShipJumping(shipLayer, state.ship.look, ship, heading, 1);
 }

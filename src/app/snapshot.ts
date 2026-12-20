@@ -4,7 +4,7 @@ import type { Planet } from '../domain/world/bodies';
 import { marketQuotes, type Quote } from '../domain/trade/market';
 import { isScanned } from '../domain/travel/exploration';
 import { jumpOption, jumpOptions, type JumpOption } from '../domain/travel/navigation';
-import { stationServices, type StationServices } from '../domain/ship/shipyard';
+import { hullsOffered, stationServices, type StationServices } from '../domain/ship/shipyard';
 import { shipStats, type Ship, type ShipStats } from '../domain/ship/ship';
 import { findSystem } from '../domain/world/galaxy';
 import { systemBodies } from '../domain/world/system';
@@ -71,7 +71,13 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
     ship: state.ship,
     stats: shipStats(state.ship),
     quotes: docked ? marketQuotes(system.economy, docked.stock, state.ship.cargo) : [],
-    services: docked ? stationServices(state.ship, docked.civilization) : null,
+    services: docked
+      ? stationServices(
+          state.ship,
+          docked.civilization,
+          hullsOffered(state.galaxy.seed, docked.planet.id)
+        )
+      : null,
     jumps,
     selectedJump,
     selectedScanned: selectedJump !== null && isScanned(state, selectedJump.system),
