@@ -53,6 +53,10 @@ pnpm test:e2e      # Playwright; also runs in CI
   `JUMP_SECONDS` of game time later (unit tests `tick` past it). The galaxy map stays open
   throughout and after arrival; selecting systems, "Back to system" and zoom are ignored
   while `state.jump` is set. The animation is drawn from `state.jump` in `draw/galaxyView.ts`.
+- In-system flights are timed, not speed-based: `planFlight` (`src/game/flight.ts`) fixes a
+  duration of 0.35–1 s from the distance (engine upgrades do not change it; `?speed=` divides it)
+  and the ship follows an eased, slightly bowed curve. Orbiting modes carry a `phase`, so compare
+  them with `toMatchObject`, not `toEqual`.
 - Jumps wear the hull (`HULL_WEAR_PER_LIGHT_YEAR`) but never below 1.
 - Shipyard upgrades need tech level ≥ next upgrade level.
 - Trade goods are gases: `ResourceId` is colour + tier (`red1` … `blue5`), labelled

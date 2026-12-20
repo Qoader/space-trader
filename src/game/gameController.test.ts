@@ -33,7 +33,7 @@ describe('game controller', () => {
     controller.flyToPlanet(target.id);
     expect(controller.state.mode.kind).toBe('flying');
     runFor(controller, 20);
-    expect(controller.state.mode).toEqual({ kind: 'orbiting', planetId: target.id });
+    expect(controller.state.mode).toMatchObject({ kind: 'orbiting', planetId: target.id });
   });
 
   it('trades only while docked and publishes snapshots', () => {

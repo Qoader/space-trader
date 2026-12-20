@@ -24,8 +24,6 @@ export type ShipStats = {
   maxHull: number;
   maxFuel: number;
   cargoCapacity: number;
-  /** In-system speed, in system units per second. */
-  speed: number;
   /** Maximum interstellar jump, in light years. */
   jumpRange: number;
   /** Highest gas tier the ship can carry: each containment level adds one. */
@@ -38,14 +36,17 @@ export function shipStats(ship: Ship): ShipStats {
     maxHull: 100 + hull * 50,
     maxFuel: 40 + fuelTank * 20,
     cargoCapacity: 20 + cargo * 15,
-    speed: 90 + engine * 30,
     jumpRange: 22 + engine * 8,
     maxGasTier: 1 + containment
   };
 }
 
 export const UPGRADES: Record<UpgradeId, UpgradeInfo> = {
-  engine: { id: 'engine', name: 'Engine', describe: (l) => `Speed and jump range (level ${l})` },
+  engine: {
+    id: 'engine',
+    name: 'Engine',
+    describe: (l) => `Jump range +8 ly per level (level ${l})`
+  },
   hull: {
     id: 'hull',
     name: 'Hull plating',

@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { flightStep, ORBIT_GAP, orbitPose, targetPosition, type Pose } from './flight';
+import {
+  flightDuration,
+  flightPose,
+  MAX_FLIGHT_SECONDS,
+  MIN_FLIGHT_SECONDS,
+  ORBIT_GAP,
+  orbitPhaseAt,
+  orbitPose,
+  planFlight,
+  targetPosition,
+  type Flight,
+  type Pose
+} from './flight';
 import { planetPosition, type Planet, type StarSystem } from './galaxy';
 import { distance } from './vector';
 
@@ -52,33 +64,62 @@ describe('targetPosition', () => {
   });
 });
 
-describe('flightStep', () => {
+describe('planFlight and flightPose', () => {
   const point = { kind: 'point', point: { x: 100, y: 0 } } as const;
+  const toPlanet = { kind: 'planet', planetId: planet.id } as const;
+  const poseAt = (flight: Flight, u: number) =>
+    flightPose(system, flight, flight.startedAt + u * flight.duration, 0).pose;
 
-  it('moves at most one step toward the target and turns to face it', () => {
-    const { pose, arrived } = flightStep(at(0, 0), system, point, 0, 10);
-    expect(pose.position).toEqual({ x: 10, y: 0 });
-    expect(pose.heading).toBe(0);
-    expect(arrived).toBe(false);
-    expect(flightStep(at(100, 50), system, point, 0, 10).pose.heading).toBeCloseTo(-Math.PI / 2);
+  it('takes at most a second however far, and longer for longer trips', () => {
+    const short = flightDuration(5);
+    const long = flightDuration(400);
+    expect(short).toBeGreaterThanOrEqual(MIN_FLIGHT_SECONDS);
+    expect(long).toBeGreaterThan(short);
+    expect(flightDuration(100_000)).toBe(MAX_FLIGHT_SECONDS);
   });
 
-  it('arrives on top of a point without overshooting', () => {
-    const { pose, arrived } = flightStep(at(95, 0), system, point, 0, 10);
-    expect(pose.position).toEqual({ x: 100, y: 0 });
-    expect(arrived).toBe(true);
+  it('starts at the ship and lands exactly on a point', () => {
+    const flight = planFlight(at(0, 0), system, point, 3);
+    expect(poseAt(flight, 0).position).toEqual({ x: 0, y: 0 });
+    const end = flightPose(system, flight, 3 + flight.duration + 0.01, 0);
+    expect(end.arrived).toBe(true);
+    expect(end.pose.position.x).toBeCloseTo(100);
+    expect(end.pose.position.y).toBeCloseTo(0);
+    expect(flightPose(system, flight, 3 + flight.duration / 2, 0).arrived).toBe(false);
   });
 
-  it('keeps its heading once it sits on the target', () => {
-    const pose = { position: { x: 100, y: 0 }, heading: 1.2 };
-    expect(flightStep(pose, system, point, 0, 10).pose.heading).toBe(1.2);
+  it('bows slightly off the straight line', () => {
+    const flight = planFlight(at(0, 0), system, point, 0);
+    const mid = poseAt(flight, 0.5).position;
+    expect(Math.abs(mid.y)).toBeGreaterThan(2);
+    expect(Math.abs(mid.y)).toBeLessThan(20);
   });
 
-  it('arrives at a planet once within orbit distance of it', () => {
-    const target = { kind: 'planet', planetId: planet.id } as const;
-    const far = flightStep(at(0, 0), system, target, 0, 1);
-    expect(far.arrived).toBe(false);
-    const near = flightStep(at(100 - planet.radius - ORBIT_GAP - 1, 0), system, target, 0, 1);
-    expect(near.arrived).toBe(true);
+  it('bows toward the side the ship already faces', () => {
+    const left = planFlight({ position: { x: 0, y: 0 }, heading: 1 }, system, point, 0);
+    const right = planFlight({ position: { x: 0, y: 0 }, heading: -1 }, system, point, 0);
+    expect(poseAt(left, 0.5).position.y).toBeGreaterThan(0);
+    expect(poseAt(right, 0.5).position.y).toBeLessThan(0);
+  });
+
+  it('accelerates, then decelerates', () => {
+    const flight = planFlight(at(0, 0), system, point, 0);
+    const travelled = (a: number, b: number) =>
+      distance(poseAt(flight, a).position, poseAt(flight, b).position);
+    expect(travelled(0, 0.1)).toBeLessThan(travelled(0.45, 0.55) / 2);
+    expect(travelled(0.9, 1)).toBeLessThan(travelled(0.45, 0.55) / 2);
+  });
+
+  it('enters orbit where the orbit carries on, so the ship does not jump on arrival', () => {
+    const flight = planFlight(at(-300, 40), system, toPlanet, 2);
+    const arrivalTime = 2 + flight.duration;
+    const end = flightPose(system, flight, arrivalTime, 0);
+    expect(end.arrived).toBe(true);
+    const orbit = orbitPose(planet, arrivalTime, orbitPhaseAt(flight.approach, arrivalTime));
+    expect(end.pose.position.x).toBeCloseTo(orbit.position.x);
+    expect(end.pose.position.y).toBeCloseTo(orbit.position.y);
+    expect(distance(end.pose.position, planetPosition(planet, arrivalTime))).toBeCloseTo(
+      planet.radius + ORBIT_GAP
+    );
   });
 });

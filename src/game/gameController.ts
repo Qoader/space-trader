@@ -1,4 +1,11 @@
-import { flightStep, orbitPose, type FlightTarget, type Pose } from './flight';
+import {
+  flightPose,
+  orbitPhaseAt,
+  orbitPose,
+  planFlight,
+  type FlightTarget,
+  type Pose
+} from './flight';
 import {
   findPlanet,
   findSystem,
@@ -9,7 +16,7 @@ import {
 import { restockSystem } from './market';
 import { JUMP_SECONDS, jump } from './navigation';
 import { RESOURCES, type ResourceId } from './resources';
-import { createShip, shipStats, type ShipResult, type UpgradeId } from './ship';
+import { createShip, type ShipResult, type UpgradeId } from './ship';
 import { refuel, repair, upgrade } from './shipyard';
 import { buildSnapshot, type GameSnapshot } from './snapshot';
 import { currentSystem, dockedAt, orbitingPlanet, type GameState } from './state';
@@ -18,7 +25,7 @@ import type { Vec2 } from './vector';
 
 export type GameControllerOptions = {
   seed?: number;
-  /** Multiplies in-system flight speed. Tests use it to keep journeys short. */
+  /** Divides in-system flight times. Tests use it to keep journeys short. */
   speedMultiplier?: number;
 };
 
@@ -44,7 +51,7 @@ export function createGameController({
     systemId: start.system.id,
     shipPosition: startPose.position,
     shipHeading: startPose.heading,
-    mode: { kind: 'orbiting', planetId: start.planet.id },
+    mode: { kind: 'orbiting', planetId: start.planet.id, phase: 0 },
     docked: false,
     view: 'system',
     selectedSystemId: null,
@@ -104,7 +111,9 @@ export function createGameController({
     if (state.view !== 'system') return;
     if (target.kind === 'planet' && orbitingPlanet(state)?.id === target.planetId) return;
     state.docked = false;
-    state.mode = { kind: 'flying', target };
+    const pose = { position: state.shipPosition, heading: state.shipHeading };
+    const flight = planFlight(pose, currentSystem(state), target, state.time);
+    state.mode = { kind: 'flying', ...flight, duration: flight.duration / speedMultiplier };
     say(null);
   }
 
@@ -126,18 +135,17 @@ export function createGameController({
       const { mode } = state;
       const system = currentSystem(state);
       if (mode.kind === 'orbiting') {
-        setPose(orbitPose(findPlanet(system, mode.planetId), state.time));
+        setPose(orbitPose(findPlanet(system, mode.planetId), state.time, mode.phase));
         return;
       }
       if (mode.kind !== 'flying') return;
-      const pose = { position: state.shipPosition, heading: state.shipHeading };
-      const step = shipStats(state.ship).speed * speedMultiplier * dt;
-      const flight = flightStep(pose, system, mode.target, state.time, step);
+      const flight = flightPose(system, mode, state.time, state.shipHeading);
       setPose(flight.pose);
       if (!flight.arrived) return;
       const { target } = mode;
       if (target.kind === 'planet') {
-        state.mode = { kind: 'orbiting', planetId: target.planetId };
+        const phase = orbitPhaseAt(mode.approach, state.time);
+        state.mode = { kind: 'orbiting', planetId: target.planetId, phase };
         say(`Orbiting ${findPlanet(system, target.planetId).name}.`);
       } else {
         state.mode = { kind: 'idle' };
