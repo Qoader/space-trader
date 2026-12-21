@@ -39,7 +39,6 @@ describe('startSession', () => {
   it('resumes the saved game', () => {
     const first = startSession('', memoryStore(), () => 42);
     first.controller.dock();
-    first.controller.refuel();
     const store = memoryStore();
     storeSession(first, store);
     const resumed = startSession('', store, () => 7);

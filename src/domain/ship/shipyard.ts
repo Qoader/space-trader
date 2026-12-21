@@ -21,7 +21,6 @@ import {
   type UpgradeId
 } from './ship';
 
-export const FUEL_PRICE = 6;
 export const REPAIR_PRICE_PER_POINT = 4;
 
 /** Cost of the next level of an upgrade, or null when maxed. */
@@ -54,22 +53,6 @@ export function repair(ship: Ship, civ: Civilization): ShipResult {
       ...ship,
       hull: Math.min(shipStats(ship).maxHull, ship.hull + points),
       credits: ship.credits - points * REPAIR_PRICE_PER_POINT
-    }
-  };
-}
-
-/** Fills the tank as far as the player can afford. Any civilization sells fuel. */
-export function refuel(ship: Ship): ShipResult {
-  const missing = Math.ceil(shipStats(ship).maxFuel - ship.fuel);
-  if (missing <= 0) return fail('Fuel tank is already full.');
-  const units = affordableUnits(ship, missing, FUEL_PRICE);
-  if (units <= 0) return fail('Not enough credits.');
-  return {
-    ok: true,
-    ship: {
-      ...ship,
-      fuel: Math.min(shipStats(ship).maxFuel, ship.fuel + units),
-      credits: ship.credits - units * FUEL_PRICE
     }
   };
 }
@@ -132,9 +115,8 @@ export function refit(
   };
 }
 
-/** What a civilization's station offers the ship: fuel everywhere, the rest at a shipyard. */
+/** What a civilization's station offers the ship: repairs, upgrades and refits at a shipyard. */
 export type StationServices = {
-  fuelPrice: number;
   /** Null where there is no shipyard. */
   shipyard: {
     repairCost: number;
@@ -152,7 +134,6 @@ export function stationServices(
   hulls: readonly HullId[] = []
 ): StationServices {
   return {
-    fuelPrice: FUEL_PRICE,
     shipyard: civ.hasShipyard
       ? {
           repairCost: repairCost(ship),

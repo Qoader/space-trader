@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StarSystem } from '../world/system';
-import { jump, jumpOption } from './navigation';
+import { jump } from './navigation';
 import { createShip, shipStats } from '../ship/ship';
 
 const system = (id: string, x: number): StarSystem => ({
@@ -21,21 +21,15 @@ const system = (id: string, x: number): StarSystem => ({
 });
 
 describe('jump', () => {
-  it('burns fuel and wears the hull', () => {
+  it('leaves the ship as it was', () => {
     const ship = createShip();
-    const result = jump(ship, system('a', 0), system('b', 10));
-    if (!result.ok) throw new Error(result.reason);
-    expect(result.ship.fuel).toBe(
-      ship.fuel - jumpOption(ship, system('a', 0), system('b', 10)).fuelCost
-    );
-    expect(result.ship.hull).toBeLessThan(ship.hull);
+    expect(jump(ship, system('a', 0), system('b', 10))).toEqual({ ok: true, ship });
   });
 
-  it('refuses jumps beyond range or fuel', () => {
+  it('refuses jumps beyond range', () => {
     const ship = createShip();
     const far = shipStats(ship).jumpRange + 1;
     expect(jump(ship, system('a', 0), system('b', far)).ok).toBe(false);
-    expect(jump({ ...ship, fuel: 0 }, system('a', 0), system('b', 5)).ok).toBe(false);
     expect(jump(ship, system('a', 0), system('a', 0)).ok).toBe(false);
   });
 });

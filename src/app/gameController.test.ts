@@ -68,7 +68,7 @@ describe('game controller', () => {
     expect(gasStock()).toBe(before - 3);
 
     controller.showGalaxy();
-    const option = controller.getSnapshot().jumps.find((j) => j.inRange && j.affordable)!;
+    const option = controller.getSnapshot().jumps.find((j) => j.inRange)!;
     controller.jumpTo(option.system.id);
     runFor(controller, JUMP_SECONDS + 0.1);
     expect(controller.state.stocks[home]).toBeUndefined();
@@ -78,7 +78,7 @@ describe('game controller', () => {
     const controller = createGameController({ seed: 1 });
     controller.showGalaxy();
     const start = controller.getSnapshot().system.id;
-    const option = controller.getSnapshot().jumps.find((j) => j.inRange && j.affordable)!;
+    const option = controller.getSnapshot().jumps.find((j) => j.inRange)!;
     controller.selectSystem(option.system.id);
     expect(controller.getSnapshot().selectedJump?.system.id).toBe(option.system.id);
     controller.jumpTo(option.system.id);
@@ -97,14 +97,13 @@ describe('game controller', () => {
     expect(snapshot.message).toBe(`Arrived in ${option.system.name}.`);
     expect(snapshot.view).toBe('galaxy');
     expect(snapshot.system.id).toBe(option.system.id);
-    expect(snapshot.ship.fuel).toBe(snapshot.stats.maxFuel - option.fuelCost);
     expect(findSystem(controller.state.galaxy, snapshot.system.id).name).toBe(snapshot.system.name);
   });
 
   it('arrives orbiting the outermost planet, on its side away from the star', () => {
     const controller = createGameController({ seed: 1 });
     controller.showGalaxy();
-    const option = controller.getSnapshot().jumps.find((j) => j.inRange && j.affordable)!;
+    const option = controller.getSnapshot().jumps.find((j) => j.inRange)!;
     controller.jumpTo(option.system.id);
     runFor(controller, JUMP_SECONDS + 0.1);
     const system = findSystem(controller.state.galaxy, option.system.id);
@@ -152,7 +151,7 @@ describe('fog of war', () => {
   it('marks each system arrived at as visited, which scans around it', () => {
     const controller = createGameController({ seed: 1 });
     controller.showGalaxy();
-    const option = controller.getSnapshot().jumps.find((j) => j.inRange && j.affordable)!;
+    const option = controller.getSnapshot().jumps.find((j) => j.inRange)!;
     const before = fogVersion(controller.state);
     controller.jumpTo(option.system.id);
     runFor(controller, JUMP_SECONDS + 0.1);

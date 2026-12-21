@@ -1,16 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Civilization } from '../economy/civilizations';
 import { createShip, MAX_UPGRADE_LEVEL, shipStats, UPGRADE_IDS } from './ship';
-import {
-  FUEL_PRICE,
-  hullsOffered,
-  refit,
-  refuel,
-  repair,
-  stationServices,
-  upgrade,
-  upgradeCost
-} from './shipyard';
+import { hullsOffered, refit, repair, stationServices, upgrade, upgradeCost } from './shipyard';
 import { DEFAULT_LOOK, HULL_IDS, HULLS, REPAINT_PRICE } from './appearance';
 
 const farmers: Civilization = { name: 'Testians', techLevel: 2, hasShipyard: true };
@@ -22,13 +13,6 @@ describe('shipyard', () => {
     if (!result.ok) throw new Error(result.reason);
     expect(result.ship.hull).toBe(60);
     expect(result.ship.credits).toBe(0);
-  });
-
-  it('refuels to the tank size', () => {
-    const ship = { ...createShip(), fuel: 0 };
-    const result = refuel(ship);
-    if (!result.ok) throw new Error(result.reason);
-    expect(result.ship.fuel).toBe(shipStats(ship).maxFuel);
   });
 
   it('upgrades within the tech level and raises stats', () => {
@@ -50,10 +34,10 @@ describe('shipyard', () => {
 });
 
 describe('station services', () => {
-  it('offers fuel everywhere, repairs and upgrades only at a shipyard', () => {
+  it('offers repairs and upgrades only at a shipyard', () => {
     const ship = { ...createShip(), hull: 90 };
     const outpost = stationServices(ship, { ...farmers, hasShipyard: false });
-    expect(outpost).toEqual({ fuelPrice: FUEL_PRICE, shipyard: null });
+    expect(outpost).toEqual({ shipyard: null });
     const yard = stationServices(ship, farmers).shipyard!;
     expect(yard.repairCost).toBe(40);
     expect(yard.upgrades.map((u) => u.id)).toEqual(UPGRADE_IDS);

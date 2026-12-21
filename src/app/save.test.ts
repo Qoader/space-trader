@@ -46,7 +46,7 @@ describe('restoring a saved game', () => {
   it('resumes in the same system, with the same ship, time and market stock', () => {
     const controller = createGameController({ seed: 1 });
     controller.showGalaxy();
-    const option = controller.getSnapshot().jumps.find((j) => j.inRange && j.affordable)!;
+    const option = controller.getSnapshot().jumps.find((j) => j.inRange)!;
     controller.jumpTo(option.system.id);
     runFor(controller, JUMP_SECONDS + 0.1);
     controller.showSystem();
@@ -81,7 +81,7 @@ describe('restoring a saved game', () => {
   it('finishes a jump that was under way, on the galaxy map', () => {
     const controller = createGameController({ seed: 1 });
     controller.showGalaxy();
-    const option = controller.getSnapshot().jumps.find((j) => j.inRange && j.affordable)!;
+    const option = controller.getSnapshot().jumps.find((j) => j.inRange)!;
     controller.jumpTo(option.system.id);
     const restored = createGameController({ saved: roundTrip(controller)! });
     expect(restored.getSnapshot().jumpingTo).toBe(option.system.name);

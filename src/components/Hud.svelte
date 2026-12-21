@@ -28,10 +28,6 @@
       <dd data-testid="hull">{pct(snapshot.ship.hull, snapshot.stats.maxHull)}%</dd>
     </div>
     <div>
-      <dt>Fuel</dt>
-      <dd data-testid="fuel">{Math.floor(snapshot.ship.fuel)}/{snapshot.stats.maxFuel}</dd>
-    </div>
-    <div>
       <dt>Cargo</dt>
       <dd data-testid="cargo">{cargoUsed(snapshot.ship.cargo)}/{snapshot.stats.cargoCapacity}</dd>
     </div>

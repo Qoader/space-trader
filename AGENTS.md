@@ -72,7 +72,7 @@ pnpm test:e2e      # Playwright; also runs in CI
 - A single canvas tap acts after 250 ms (`DOUBLE_TAP_MS`), because a second tap close by makes
   it a double tap, which resets the camera instead. The canvas exposes the current zoom as
   `data-zoom` (`"1.00"` = whole view) for e2e tests.
-- A jump is not instant: `jumpTo` spends fuel and hull at once, but the ship arrives
+- A jump is not instant: `jumpTo` returns at once, but the ship arrives
   `JUMP_SECONDS` of game time later (unit tests `tick` past it). The galaxy map stays open
   throughout and after arrival; selecting systems, "Back to system" and zoom are ignored
   while `state.jump` is set. The animation is drawn from `state.jump` in `draw/galaxyView.ts`.
@@ -80,8 +80,9 @@ pnpm test:e2e      # Playwright; also runs in CI
   duration of 0.35–1 s from the distance (engine upgrades do not change it; `?speed=` divides it)
   and the ship follows an eased, slightly bowed curve. Orbiting modes carry a `phase`, so compare
   them with `toMatchObject`, not `toEqual`.
-- Jumps wear the hull (`HULL_WEAR_PER_LIGHT_YEAR`) but never below 1.
-- Shipyard upgrades need tech level ≥ next upgrade level. There are six (`UPGRADE_IDS`); adding
+- There is no fuel and jumps do not wear the hull: jumps are limited only by range. The hull
+  stat (and repairs) stay for later use.
+- Shipyard upgrades need tech level ≥ next upgrade level. There are five (`UPGRADE_IDS`); adding
   one changes `Ship`, so bump `SAVE_VERSION`.
 - Fog of war: the galaxy map shows details only for systems within sensor range of a visited
   system (`exploration.ts`). Sensor range always exceeds jump range, so the jump list and e2e

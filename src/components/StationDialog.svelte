@@ -217,10 +217,6 @@
     {/if}
   {:else}
     <ul class="services">
-      <li>
-        <span>Refuel ({services.fuelPrice}/unit)</span>
-        <button onclick={() => controller.refuel()}>Refuel</button>
-      </li>
       {#if services.shipyard}
         <li>
           <span>Repair hull ({services.shipyard.repairCost} cr)</span>

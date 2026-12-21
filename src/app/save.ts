@@ -6,7 +6,7 @@ import { isHullId, isPaintId } from '../domain/ship/appearance';
 import type { GameState, JumpInProgress, View } from './state';
 
 /** Bump when `SavedGame` or anything it holds (e.g. `Ship`) changes shape. */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 /**
  * A game session as stored between visits: the whole state except the galaxy, which is rebuilt
@@ -54,11 +54,10 @@ const isNumber = (value: unknown): value is number =>
 
 function isShip(value: unknown): value is Ship {
   if (!isRecord(value)) return false;
-  const { credits, hull, fuel, cargo, paid, upgrades, look } = value;
+  const { credits, hull, cargo, paid, upgrades, look } = value;
   return (
     isNumber(credits) &&
     isNumber(hull) &&
-    isNumber(fuel) &&
     isRecord(cargo) &&
     Object.values(cargo).every(isNumber) &&
     isRecord(paid) &&

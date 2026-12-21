@@ -15,7 +15,7 @@ import { RESOURCES, type ResourceId } from '../domain/economy/resources';
 import { newGameState, restoredState } from './newGame';
 import { saveGame, type SavedGame } from './save';
 import type { ShipResult, UpgradeId } from '../domain/ship/ship';
-import { hullsOffered, refit, refuel, repair, upgrade } from '../domain/ship/shipyard';
+import { hullsOffered, refit, repair, upgrade } from '../domain/ship/shipyard';
 import type { ShipLook } from '../domain/ship/appearance';
 import { buildSnapshot, type GameSnapshot } from './snapshot';
 import { currentSystem, dockedAt, orbitingPlanet } from './state';
@@ -168,7 +168,7 @@ export function createGameController({
       publish();
     },
     /**
-     * Starts a jump: fuel and hull are spent at once, and the ship arrives `JUMP_SECONDS` later,
+     * Starts a jump: the ship arrives `JUMP_SECONDS` later,
      * still on the galaxy map. Selecting systems and leaving the map wait for the arrival.
      */
     jumpTo(systemId: string) {
@@ -197,10 +197,6 @@ export function createGameController({
       );
     },
     repair: () => applyTrade(repair(state.ship, docked().civilization), 'Hull repaired.'),
-    refuel: () => {
-      docked();
-      applyTrade(refuel(state.ship), 'Tank refuelled.');
-    },
     upgrade: (id: UpgradeId) =>
       applyTrade(upgrade(state.ship, docked().civilization, id), 'Upgrade installed.'),
     /** Changes the hull shape or paint, for a price, at the shipyard the ship is docked at. */

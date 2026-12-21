@@ -32,7 +32,7 @@ export type GameSnapshot = {
   ship: Ship;
   stats: ShipStats;
   quotes: Quote[];
-  /** Fuel, repairs and upgrades on offer where the ship is docked; null when not docked. */
+  /** Repairs, upgrades and refits on offer where the ship is docked; null when not docked. */
   services: StationServices | null;
   /** Systems within jump range, nearest first (galaxy map only). */
   jumps: JumpOption[];

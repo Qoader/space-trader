@@ -6,7 +6,7 @@ Fly your ship between the planets of a star system, then jump between star syste
 endless galaxy map: clusters of stars joined by lanes, whose gaps need a longer jump range the
 further you go from the start, where civilizations are more advanced. The map shows only what
 your sensors have scanned around the systems you have visited; upgrade them to see further.
-Planets and their moons may host civilizations: dock with them to trade gas and refuel, and at a
+Planets and their moons may host civilizations: dock with them to trade gas, and at a
 planet's shipyard repair your hull and upgrade your ship (moon outposts have none). Gas comes in three colours (red, green, blue) and five tiers; each
 tier is worth ten times the one below, and a civilization refines every tier up to its tech level.
 Your ship starts able to carry only tier 1: each level of the gas containment upgrade unlocks
@@ -91,7 +91,7 @@ played out in the world.
   prices derived from it.
 - `ship/ship.ts`: ship state, upgrade levels and the stats derived from them.
   `ship/appearance.ts`: the ship's cosmetic look (hull shape, paint and accent swatches) and
-  what changing it costs. `ship/shipyard.ts`: refuelling, repairs, upgrades, refits (which hulls
+  what changing it costs. `ship/shipyard.ts`: repairs, upgrades, refits (which hulls
   each shipyard builds), their prices and what a station offers.
 - `world/galaxy.ts`: the endless galaxy, its sector cache and queries (`systemsNear`,
   `findSystem`, start position). `GENERATOR_VERSION` names what a seed builds;
@@ -105,7 +105,7 @@ played out in the world.
     `systemGeneration.ts` (what a system holds), `names.ts`, `starColor.ts`.
 - `trade/market.ts`: the per-planet stocks rebuilt on each arrival, and the quotes a market
   shows. `trade/trading.ts`: buying and selling gas.
-- `travel/navigation.ts`: interstellar jumps (range, fuel, hull wear, and how long a jump
+- `travel/navigation.ts`: interstellar jumps (range, and how long a jump
   takes). `travel/flight.ts`: in-system motion: orbiting a planet and flying to another; the
   ship is always doing one or the other. `travel/exploration.ts`: fog of war: which systems the
   sensors have scanned around visited systems.
