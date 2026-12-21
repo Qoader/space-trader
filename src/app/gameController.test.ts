@@ -322,3 +322,20 @@ describe('contracts', () => {
     expect(controller.getSnapshot().fx.some((e) => e.kind === 'expired')).toBe(true);
   });
 });
+
+describe('encounters', () => {
+  it('blocks docking until the encounter is resolved, then celebrates the outcome', () => {
+    const controller = createGameController({ seed: 1 });
+    controller.state.encounter = { kind: 'beacon', reward: 100, risk: 0 };
+    controller.dock();
+    expect(controller.getSnapshot().docked).toBe(false);
+    const credits = controller.state.ship.credits;
+    controller.resolveEncounter('accept');
+    const snapshot = controller.getSnapshot();
+    expect(snapshot.encounter).toBeNull();
+    expect(snapshot.ship.credits).toBe(credits + 100);
+    expect(snapshot.fx.at(-1)).toMatchObject({ kind: 'notice', tone: 'good' });
+    controller.dock();
+    expect(controller.getSnapshot().docked).toBe(true);
+  });
+});

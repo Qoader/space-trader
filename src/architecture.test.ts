@@ -45,7 +45,7 @@ const DOMAIN_SLICES: Record<string, string[]> = {
   ship: ['economy'],
   world: ['economy', 'ship'],
   trade: ['world', 'ship', 'economy'],
-  travel: ['world', 'ship'],
+  travel: ['world', 'ship', 'economy'],
   career: []
 };
 

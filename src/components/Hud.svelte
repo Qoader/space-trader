@@ -33,6 +33,18 @@
     lastCredits = credits;
   });
 
+  let hullHit = $state(false);
+  let lastHull: number | null = null;
+  $effect(() => {
+    const hull = snapshot.ship.hull;
+    if (lastHull !== null && hull < lastHull) {
+      hullHit = false;
+      requestAnimationFrame(() => (hullHit = true));
+      setTimeout(() => (hullHit = false), 800);
+    }
+    lastHull = hull;
+  });
+
   const cargo = $derived(cargoUsed(snapshot.ship.cargo));
   const cargoFull = $derived(cargo >= snapshot.stats.cargoCapacity);
   const hullPct = $derived(pct(snapshot.ship.hull, snapshot.stats.maxHull));
@@ -55,7 +67,7 @@
         <span aria-hidden="true">{Math.round(shownCredits.current).toLocaleString('en-US')}</span>
       </dd>
     </div>
-    <div class:warn={hullPct < 50}>
+    <div class:warn={hullPct < 50} class:pulse-down={hullHit}>
       <dt>Hull</dt>
       <dd data-testid="hull">{hullPct}%</dd>
     </div>

@@ -6,6 +6,7 @@
   import StationDialog from './components/StationDialog.svelte';
   import JumpPanel from './components/JumpPanel.svelte';
   import FxLayer from './components/FxLayer.svelte';
+  import EncounterDialog from './components/EncounterDialog.svelte';
 
   const store = browserStore();
   const search = window.location.search;
@@ -51,6 +52,13 @@
   {/if}
   {#if snapshot.docked && snapshot.market}
     <StationDialog {snapshot} controller={session.controller} />
+  {/if}
+  {#if snapshot.encounter}
+    <EncounterDialog
+      encounter={snapshot.encounter}
+      credits={snapshot.ship.credits}
+      controller={session.controller}
+    />
   {/if}
   {#key session}
     <FxLayer fx={snapshot.fx} />

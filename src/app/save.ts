@@ -6,10 +6,11 @@ import { isHullId, isPaintId } from '../domain/ship/appearance';
 import type { GameState, JumpInProgress, View } from './state';
 import { TRACK_IDS, type Career } from '../domain/career/career';
 import type { Contract } from '../domain/trade/contracts';
+import type { Encounter } from '../domain/travel/encounters';
 import { RESOURCE_IDS } from '../domain/economy/resources';
 
 /** Bump when `SavedGame` or anything it holds (e.g. `Ship`) changes shape. */
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 /**
  * A game session as stored between visits: the whole state except the galaxy, which is rebuilt
@@ -34,6 +35,7 @@ export type SavedGame = {
   career: Career;
   contracts: Contract[];
   offers: Record<string, Contract[]>;
+  encounter: Encounter | null;
 };
 
 export function saveGame(state: GameState): SavedGame {
@@ -54,7 +56,8 @@ export function saveGame(state: GameState): SavedGame {
     soldParts: [...state.soldParts],
     career: state.career,
     contracts: state.contracts,
-    offers: state.offers
+    offers: state.offers,
+    encounter: state.encounter
   };
 }
 
@@ -120,6 +123,10 @@ const isContract = (value: unknown): value is Contract =>
 const isContracts = (value: unknown): value is Contract[] =>
   Array.isArray(value) && value.every(isContract);
 
+const ENCOUNTER_KINDS: readonly unknown[] = ['pirates', 'derelict', 'storm', 'beacon'];
+const isEncounter = (value: unknown): value is Encounter | null =>
+  value === null || (isRecord(value) && ENCOUNTER_KINDS.includes(value.kind));
+
 const isJump = (value: unknown): value is JumpInProgress | null =>
   value === null ||
   (isRecord(value) &&
@@ -162,6 +169,7 @@ export function parseSave(text: string | null): SavedGame | null {
     isCareer(value.career) &&
     isContracts(value.contracts) &&
     isRecord(value.offers) &&
-    Object.values(value.offers).every(isContracts);
+    Object.values(value.offers).every(isContracts) &&
+    isEncounter(value.encounter);
   return valid ? (value as SavedGame) : null;
 }

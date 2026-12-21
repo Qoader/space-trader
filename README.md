@@ -36,6 +36,13 @@ number of jumps, for a reward well above its market value. Up to three run at on
 tracks them, the galaxy map marks their destinations and the system view lights up the
 settlements that take the delivery. A contract that runs out of jumps is lost.
 
+Jumps are not always quiet. About a third of arrivals (never the first two) bring an
+encounter: pirates who demand a cut of your cargo's value (pay, or run for a bounty with a
+chance set by your engine and plating), a derelict to salvage free gas from (its reactor may
+blow), an ion storm, or a distress beacon that pays a reward or springs a trap. Hull plating
+softens every hit; a hull that gives out gets you towed to safety for a quarter of your
+credits and all your cargo.
+
 Play it at <https://qoader.github.io/space-trader/>.
 
 ## Development
@@ -130,6 +137,8 @@ played out in the world.
   their rewards, deadlines and delivery).
 - `career/career.ts`: the captain's career: lifetime stats, the three goal tracks and their
   rewards, ranks and their sale bonus. Depends on no other slice: the controller feeds it.
+- `travel/encounters.ts`: what the ship may meet on arrival (pirates, derelicts, storms,
+  beacons), the odds, and how each choice plays out, including the rescue when the hull fails.
 - `travel/navigation.ts`: interstellar jumps (range, and how long a jump
   takes). `travel/flight.ts`: in-system motion: orbiting a planet and flying to another; the
   ship is always doing one or the other. `travel/exploration.ts`: fog of war: which systems the

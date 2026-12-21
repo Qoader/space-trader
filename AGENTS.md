@@ -59,6 +59,10 @@ pnpm test:e2e      # Playwright; also runs in CI
   computed once on docking into `state.offers` (never in the snapshot: `systemsNear` is costly)
   and cleared on arrival. Deadlines count jumps (`state.jumps`), not time. Destinations are
   inhabited systems of a tier the engine reaches, within three jump ranges.
+- Encounters never happen on the first `QUIET_JUMPS` (2) arrivals, so e2e tests that jump once
+  see no encounter dialog. While `state.encounter` is set, docking, flying and jumping are
+  ignored. To see the dialog in a browser, edit the save's `encounter` and stub
+  `Storage.prototype.setItem` before reloading: the page saves on `pagehide` and would overwrite it.
 - Career goals pay credits as they complete (`advanceCareer`), so a sale's credits in unit
   tests may exceed the sale price. A rank raises sale prices (`saleBonus`, passed to
   `marketPrice`/`sell`): seed-1 tests start at rank 0, so prices are unchanged there.

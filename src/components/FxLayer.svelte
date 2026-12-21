@@ -80,7 +80,12 @@
 
   <div class="fx-banners">
     {#each banners as { key, event, delay } (key)}
-      <div class="fx-banner fx-{event.kind}" style:--delay="{delay}ms">
+      <div
+        class="fx-banner fx-{event.kind}"
+        class:tone-good={event.kind === 'notice' && event.tone === 'good'}
+        class:tone-bad={event.kind === 'notice' && event.tone === 'bad'}
+        style:--delay="{delay}ms"
+      >
         {#if event.kind === 'goal'}
           <span class="fx-burst" aria-hidden="true">
             {#each SPARKS as spark, i (i)}
@@ -112,6 +117,15 @@
             <strong>{event.contract.qty} {RESOURCES[event.contract.resource].name}</strong>
           </span>
           <span class="fx-reward">+{fmt(event.contract.reward)} cr</span>
+        {:else if event.kind === 'notice'}
+          <span class="fx-icon" aria-hidden="true">
+            {event.tone === 'good' ? '✔' : event.tone === 'bad' ? '✖' : '•'}
+          </span>
+          <span class="fx-text">
+            <small>{event.title}</small>
+            <strong class="fx-detail">{event.detail}</strong>
+          </span>
+          <span></span>
         {:else if event.kind === 'expired'}
           <span class="fx-icon" aria-hidden="true">⌛</span>
           <span class="fx-text">

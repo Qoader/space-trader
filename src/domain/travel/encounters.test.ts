@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import { createRandom } from '../../core/random';
+import { createShip } from '../ship/ship';
+import { generateGalaxy, startingPlanet } from '../world/galaxy';
+import {
+  encounterOnArrival,
+  plated,
+  QUIET_JUMPS,
+  RESCUE_FEE,
+  resolveEncounter,
+  type Encounter
+} from './encounters';
+
+const { system } = startingPlanet(generateGalaxy(1));
+const random = (seed = 1) => createRandom(seed);
+
+describe('encounters', () => {
+  it('keeps the first jumps quiet, then strikes on about a third of arrivals', () => {
+    const ship = { ...createShip(), cargo: { red1: 5 } };
+    for (let j = 0; j <= QUIET_JUMPS; j++)
+      expect(encounterOnArrival(1, j, ship, system)).toBeNull();
+    let met = 0;
+    for (let j = QUIET_JUMPS + 1; j < QUIET_JUMPS + 401; j++)
+      if (encounterOnArrival(1, j, ship, system)) met++;
+    expect(met / 400).toBeGreaterThan(0.25);
+    expect(met / 400).toBeLessThan(0.45);
+    expect(encounterOnArrival(1, 9, ship, system)).toEqual(encounterOnArrival(1, 9, ship, system));
+  });
+
+  it('never sends pirates after an empty hold', () => {
+    const ship = createShip();
+    for (let j = QUIET_JUMPS + 1; j < 300; j++)
+      expect(encounterOnArrival(1, j, ship, system)?.kind).not.toBe('pirates');
+  });
+
+  it('lets hull plating soften damage', () => {
+    const ship = createShip();
+    expect(plated(ship, 20)).toBe(20);
+    expect(plated({ ...ship, parts: { ...ship.parts, hull: 3 } }, 20)).toBeLessThan(20);
+  });
+
+  it('tows a ship whose hull gives out, for a fee and its cargo', () => {
+    const ship = { ...createShip(), hull: 5, cargo: { red1: 4 }, paid: { red1: 6 } };
+    const storm: Encounter = { kind: 'storm', damage: 20 };
+    const result = resolveEncounter(storm, 'accept', ship, random());
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.rescued).toBe(true);
+    expect(result.ship.cargo).toEqual({});
+    expect(result.ship.credits).toBe(ship.credits - Math.round(ship.credits * RESCUE_FEE));
+    expect(result.ship.hull).toBeGreaterThan(0);
+  });
+
+  it('refuses a pay-off the captain cannot afford, and pays one they can', () => {
+    const pirates: Encounter = { kind: 'pirates', demand: 300, bounty: 100, escape: 0.5 };
+    expect(
+      resolveEncounter(pirates, 'accept', { ...createShip(), credits: 100 }, random()).ok
+    ).toBe(false);
+    const paid = resolveEncounter(pirates, 'accept', createShip(), random());
+    expect(paid.ok && paid.ship.credits).toBe(createShip().credits - 300);
+  });
+
+  it('hauls free salvage aboard, up to the free space, lowering the average paid', () => {
+    const ship = { ...createShip(), cargo: { red1: 18 }, paid: { red1: 8 } };
+    const derelict: Encounter = { kind: 'derelict', resource: 'red1', qty: 10, risk: 0 };
+    const result = resolveEncounter(derelict, 'accept', ship, random());
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.ship.cargo.red1).toBe(20);
+    expect(result.ship.paid.red1).toBeCloseTo(7.2);
+  });
+});

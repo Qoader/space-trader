@@ -35,6 +35,7 @@ export function newGameState(galaxy: Galaxy): GameState {
     career: newCareer(),
     contracts: [],
     offers: {},
+    encounter: null,
     fx: [],
     message: null
   };
@@ -77,6 +78,7 @@ export function restoredState(galaxy: Galaxy, saved: SavedGame): GameState {
     career: saved.career,
     contracts: saved.contracts,
     offers: saved.offers,
+    encounter: saved.encounter,
     fx: [],
     message: null
   };

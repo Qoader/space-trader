@@ -1254,3 +1254,194 @@ small {
 .fx-reward.lost {
   color: var(--bad);
 }
+
+/* Encounters */
+.encounter {
+  width: min(92vw, 24rem);
+  padding: 1.2rem 1.2rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  color: var(--text);
+  text-align: center;
+  background: radial-gradient(120% 80% at 50% 0%, var(--tint), #0b1022 65%);
+  box-shadow: 0 0 40px var(--tint);
+  --tint: #1a2550;
+  --hue: var(--accent);
+}
+.encounter[open] {
+  animation: encounter-in 0.5s var(--ease-spring);
+}
+.encounter::backdrop {
+  background: radial-gradient(circle, #0008, #000c);
+  animation: fade-in 0.3s ease-out;
+}
+.encounter-pirates {
+  --tint: #4a1020;
+  --hue: var(--bad);
+  border-color: var(--bad);
+}
+.encounter-pirates[open],
+.encounter-storm[open] {
+  animation:
+    encounter-in 0.5s var(--ease-spring),
+    shake 0.5s ease-in-out 0.45s;
+}
+.encounter-derelict {
+  --tint: #0f3a3a;
+  --hue: #6ee7e7;
+  border-color: #3aa8a8;
+}
+.encounter-storm {
+  --tint: #2e1850;
+  --hue: var(--frontier);
+  border-color: var(--frontier);
+}
+.encounter-beacon {
+  --tint: #3a2e10;
+  --hue: var(--gold);
+  border-color: #b08a2e;
+}
+.encounter h2 {
+  margin: 0.1rem 0 0.5rem;
+  color: var(--hue);
+  font-size: 1.5rem;
+  letter-spacing: 0.04em;
+}
+.encounter p {
+  margin: 0 0 0.6rem;
+  line-height: 1.4;
+}
+.encounter-kicker {
+  margin: 0 !important;
+  color: var(--muted);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+}
+.encounter-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 5rem;
+  height: 5rem;
+  margin: 0 auto 0.4rem;
+}
+.encounter-icon {
+  color: var(--hue);
+  font-size: 2.6rem;
+  text-shadow: 0 0 18px var(--hue);
+  animation: icon-pop 0.6s var(--ease-spring) 0.1s backwards;
+}
+.encounter-storm .encounter-icon {
+  animation:
+    icon-pop 0.6s var(--ease-spring) 0.1s backwards,
+    flicker 1.3s steps(1) 0.7s infinite;
+}
+.encounter-ring {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--hue);
+  border-radius: 50%;
+  opacity: 0;
+  animation: ring-out 2s ease-out infinite;
+}
+.encounter-ring.delay {
+  animation-delay: 1s;
+}
+.encounter-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+}
+.encounter-actions button {
+  display: grid;
+  min-width: 7rem;
+}
+.encounter-actions small {
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+button.danger {
+  border-color: var(--bad);
+  background: linear-gradient(180deg, #5a1424, #3a0d18);
+  box-shadow: 0 0 12px #ff7a8a44;
+}
+@keyframes encounter-in {
+  from {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+}
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-6px) rotate(-0.5deg);
+  }
+  40%,
+  80% {
+    transform: translateX(6px) rotate(0.5deg);
+  }
+}
+@keyframes ring-out {
+  0% {
+    transform: scale(0.5);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+@keyframes flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  8% {
+    opacity: 0.3;
+  }
+  12% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+  54% {
+    opacity: 1;
+  }
+}
+.fx-banner.fx-notice {
+  border-color: var(--line);
+  background: linear-gradient(100deg, #141c38f2, #0e1428f2);
+}
+.fx-banner.fx-notice.tone-good {
+  border-color: var(--good);
+  background: linear-gradient(100deg, #0f2a1ef2, #0e1428f2);
+}
+.fx-banner.fx-notice.tone-bad {
+  border-color: var(--bad);
+  background: linear-gradient(100deg, #3a0d18f2, #0e1428f2);
+  animation:
+    banner 3.2s var(--ease-out) var(--delay) forwards,
+    shake 0.4s ease-in-out calc(var(--delay) + 0.2s);
+}
+.fx-notice .fx-text small {
+  color: var(--text);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.tone-good .fx-icon,
+.tone-good .fx-text small {
+  color: var(--good);
+}
+.tone-bad .fx-icon,
+.tone-bad .fx-text small {
+  color: var(--bad);
+}
+.fx-detail {
+  font-size: 0.8rem;
+  font-weight: 400;
+  white-space: normal !important;
+}

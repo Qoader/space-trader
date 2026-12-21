@@ -35,6 +35,12 @@ import {
   isExpired,
   MAX_ACTIVE_CONTRACTS
 } from '../domain/trade/contracts';
+import {
+  encounterOnArrival,
+  resolveEncounter,
+  type EncounterChoice
+} from '../domain/travel/encounters';
+import { createRandom, hashSeed } from '../core/random';
 
 /** How many recent events the state keeps for the UI. */
 const FX_KEPT = 12;
@@ -146,6 +152,7 @@ export function createGameController({
     for (const contract of state.contracts.filter((c) => isExpired(c, state.jumps)))
       fx({ kind: 'expired', contract });
     state.contracts = state.contracts.filter((c) => !isExpired(c, state.jumps));
+    state.encounter = encounterOnArrival(seed, state.jumps, state.ship, to);
     const planet = outermostPlanet(to);
     const p = planetPosition(planet, state.time);
     const phase = orbitPhaseAt(Math.atan2(p.y, p.x), state.time);
@@ -156,7 +163,7 @@ export function createGameController({
   }
 
   function flyTo(target: FlightTarget) {
-    if (state.view !== 'system') return;
+    if (state.view !== 'system' || state.encounter) return;
     if (orbitingPlanet(state)?.id === target.planetId) return;
     state.docked = false;
     const pose = { position: state.shipPosition, heading: state.shipHeading };
@@ -200,6 +207,7 @@ export function createGameController({
     flyToPlanet: (planetId: string) => flyTo({ kind: 'planet', planetId }),
 
     dock() {
+      if (state.encounter) return;
       const planet = orbitingPlanet(state);
       const market = planet && marketAt(planet);
       if (!planet || !market) return say('Nobody to dock with here.');
@@ -244,7 +252,7 @@ export function createGameController({
      * still on the galaxy map. Selecting systems and leaving the map wait for the arrival.
      */
     jumpTo(systemId: string) {
-      if (state.jump) return;
+      if (state.jump || state.encounter) return;
       const to = findSystem(galaxy, systemId);
       const result = jump(state.ship, currentSystem(state), to);
       if (!result.ok) return say(result.reason);
@@ -320,6 +328,18 @@ export function createGameController({
       fx({ kind: 'contract', contract, profit });
       progress({ stats: { contracts: 1, profit }, xp: profit + 50 * contract.hops });
       say(`Contract fulfilled: ${contract.reward} cr.`);
+    },
+    /** Answers the encounter met on arrival: accept (pay, salvage, answer) or refuse (run, leave). */
+    resolveEncounter(choice: EncounterChoice) {
+      if (!state.encounter) return;
+      const random = createRandom(hashSeed(seed, 'resolve', state.jumps, choice));
+      const result = resolveEncounter(state.encounter, choice, state.ship, random);
+      if (!result.ok) return say(result.reason);
+      state.ship = result.ship;
+      state.encounter = null;
+      fx({ kind: 'notice', tone: result.tone, title: result.title, detail: result.detail });
+      if (result.xp > 0) progress({ xp: result.xp });
+      say(null);
     },
     dismissMessage: () => say(null)
   };

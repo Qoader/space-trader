@@ -10,6 +10,7 @@ import type { Vec2 } from '../core/vector';
 import type { Career, Goal, Rank } from '../domain/career/career';
 import type { ResourceId } from '../domain/economy/resources';
 import type { Contract } from '../domain/trade/contracts';
+import type { Encounter } from '../domain/travel/encounters';
 
 export type View = 'system' | 'galaxy';
 
@@ -27,6 +28,7 @@ export type FxEvent = { id: number } & (
   | { kind: 'discovery'; systemName: string; xp: number }
   | { kind: 'contract'; contract: Contract; profit: number }
   | { kind: 'expired'; contract: Contract }
+  | { kind: 'notice'; tone: 'good' | 'bad' | 'neutral'; title: string; detail: string }
 );
 
 /** One game session's mutable state, owned by the game controller. */
@@ -59,6 +61,8 @@ export type GameState = {
   contracts: Contract[];
   /** Contracts posted at the current system's settlements, by planet, filled on first docking. */
   offers: Record<string, Contract[]>;
+  /** What the ship met on arrival, awaiting the captain's choice; blocks docking and jumping. */
+  encounter: Encounter | null;
   /** Recent events for the UI to celebrate, oldest first; only the last few are kept. */
   fx: FxEvent[];
   message: string | null;
