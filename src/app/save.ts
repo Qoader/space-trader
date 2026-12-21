@@ -7,10 +7,11 @@ import type { GameState, JumpInProgress, View } from './state';
 import { TRACK_IDS, type Career } from '../domain/career/career';
 import type { Contract } from '../domain/trade/contracts';
 import type { Encounter } from '../domain/travel/encounters';
+import type { Streak } from '../domain/career/streak';
 import { RESOURCE_IDS } from '../domain/economy/resources';
 
 /** Bump when `SavedGame` or anything it holds (e.g. `Ship`) changes shape. */
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 /**
  * A game session as stored between visits: the whole state except the galaxy, which is rebuilt
@@ -33,6 +34,7 @@ export type SavedGame = {
   stocks: SystemStocks;
   soldParts: string[];
   career: Career;
+  streak: Streak;
   contracts: Contract[];
   offers: Record<string, Contract[]>;
   encounter: Encounter | null;
@@ -55,6 +57,7 @@ export function saveGame(state: GameState): SavedGame {
     stocks: state.stocks,
     soldParts: [...state.soldParts],
     career: state.career,
+    streak: state.streak,
     contracts: state.contracts,
     offers: state.offers,
     encounter: state.encounter
@@ -127,6 +130,12 @@ const ENCOUNTER_KINDS: readonly unknown[] = ['pirates', 'derelict', 'storm', 'be
 const isEncounter = (value: unknown): value is Encounter | null =>
   value === null || (isRecord(value) && ENCOUNTER_KINDS.includes(value.kind));
 
+const isStreak = (value: unknown): value is Streak =>
+  isRecord(value) &&
+  isNumber(value.count) &&
+  isNumber(value.heat) &&
+  (value.lastSystemId === null || typeof value.lastSystemId === 'string');
+
 const isJump = (value: unknown): value is JumpInProgress | null =>
   value === null ||
   (isRecord(value) &&
@@ -167,6 +176,7 @@ export function parseSave(text: string | null): SavedGame | null {
     Array.isArray(value.soldParts) &&
     value.soldParts.every((key) => typeof key === 'string') &&
     isCareer(value.career) &&
+    isStreak(value.streak) &&
     isContracts(value.contracts) &&
     isRecord(value.offers) &&
     Object.values(value.offers).every(isContracts) &&

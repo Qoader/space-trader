@@ -43,6 +43,10 @@ blow), an ion storm, or a distress beacon that pays a reward or springs a trap. 
 softens every hit; a hull that gives out gets you towed to safety for a quarter of your
 credits and all your cargo.
 
+A trade streak rewards keeping cargo moving: the first profitable sale or delivery in each
+system adds one to it (+4 % on sales per step, up to +40 %), and it breaks after three jumps
+without one. Rank and streak bonuses apply to imports only, never to the gas a system produces.
+
 Play it at <https://qoader.github.io/space-trader/>.
 
 ## Development
@@ -135,6 +139,7 @@ played out in the world.
 - `trade/market.ts`: the `Market` on a body (a settlement or a refinery), the per-planet
   stocks rebuilt on each arrival, its prices and the quotes it shows. `trade/trading.ts`: buying and selling gas. `trade/contracts.ts`: delivery contracts (which a settlement posts on each visit,
   their rewards, deadlines and delivery).
+- `career/streak.ts`: the trade streak: how sales grow it, arrivals cool it and its bonus.
 - `career/career.ts`: the captain's career: lifetime stats, the three goal tracks and their
   rewards, ranks and their sale bonus. Depends on no other slice: the controller feeds it.
 - `travel/encounters.ts`: what the ship may meet on arrival (pirates, derelicts, storms,

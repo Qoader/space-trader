@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { SystemEconomy } from '../economy/economy';
-import { marketQuotes, restock, type Market } from './market';
-import { RESOURCE_IDS, RESOURCES, TIERS } from '../economy/resources';
+import { producedColour, type SystemEconomy } from '../economy/economy';
+import { marketAt, marketPrice, marketQuotes, restock, type Market } from './market';
+import { GAS_COLOURS, RESOURCE_IDS, RESOURCES, TIERS } from '../economy/resources';
+import { generateGalaxy, startingPlanet } from '../world/galaxy';
 
 const settlement = (techLevel: number, produces = true): Market => ({
   kind: 'settlement',
@@ -69,5 +70,20 @@ describe('market quotes', () => {
       { resource: 'red1', stock: stock.red1, buy: Math.round(7 * 0.8), sell: null },
       { resource: 'red2', stock: stock.red2, buy: 56, sell: null }
     ]);
+  });
+});
+
+describe('sale bonus', () => {
+  it('raises what imports sell for, never the produced colour', () => {
+    const { system, planet } = startingPlanet(generateGalaxy(1));
+    const market = marketAt(planet)!;
+    const produced = producedColour(system.economy);
+    const imported = GAS_COLOURS.find((c) => c !== produced)!;
+    expect(marketPrice(market, system.economy, `${produced}1`, 1).sell).toBe(
+      marketPrice(market, system.economy, `${produced}1`).sell
+    );
+    expect(marketPrice(market, system.economy, `${imported}1`, 1).sell!).toBeGreaterThan(
+      marketPrice(market, system.economy, `${imported}1`).sell!
+    );
   });
 });

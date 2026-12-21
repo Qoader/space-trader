@@ -11,6 +11,7 @@ import type { Career, Goal, Rank } from '../domain/career/career';
 import type { ResourceId } from '../domain/economy/resources';
 import type { Contract } from '../domain/trade/contracts';
 import type { Encounter } from '../domain/travel/encounters';
+import type { Streak } from '../domain/career/streak';
 
 export type View = 'system' | 'galaxy';
 
@@ -28,6 +29,8 @@ export type FxEvent = { id: number } & (
   | { kind: 'discovery'; systemName: string; xp: number }
   | { kind: 'contract'; contract: Contract; profit: number }
   | { kind: 'expired'; contract: Contract }
+  | { kind: 'streak'; count: number; bonus: number }
+  | { kind: 'streak-lost'; count: number }
   | { kind: 'notice'; tone: 'good' | 'bad' | 'neutral'; title: string; detail: string }
 );
 
@@ -57,6 +60,7 @@ export type GameState = {
   /** Shipyard parts bought so far (`partKey`): each was a single unit, so it is never on sale again. */
   soldParts: Set<string>;
   career: Career;
+  streak: Streak;
   /** Delivery contracts under way. */
   contracts: Contract[];
   /** Contracts posted at the current system's settlements, by planet, filled on first docking. */

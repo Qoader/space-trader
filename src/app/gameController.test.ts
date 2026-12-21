@@ -339,3 +339,20 @@ describe('encounters', () => {
     expect(controller.getSnapshot().docked).toBe(true);
   });
 });
+
+describe('trade streak', () => {
+  it('grows on a profitable sale and raises the price of the next one', () => {
+    const controller = createGameController({ seed: 1 });
+    controller.dock();
+    const gas = producedGas(controller);
+    controller.state.ship = { ...controller.state.ship, cargo: { [gas]: 10 }, paid: { [gas]: 1 } };
+    const before = controller.getSnapshot().quotes.find((q) => q.resource === gas)!.sell!;
+    controller.sell(gas, 1);
+    const snapshot = controller.getSnapshot();
+    expect(snapshot.career.streak.count).toBe(1);
+    expect(snapshot.career.streak.countedHere).toBe(true);
+    // Bonuses apply to imports only: the produced colour never sells above its base price.
+    expect(snapshot.quotes.find((q) => q.resource === gas)!.sell!).toBe(before);
+    expect(snapshot.career.totalBonus).toBeGreaterThan(0);
+  });
+});

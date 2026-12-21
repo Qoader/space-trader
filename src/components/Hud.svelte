@@ -57,6 +57,24 @@
 <header class="hud-top">
   <div class="title-row">
     <h1 data-testid="system-name">{snapshot.system.name}</h1>
+    {#if snapshot.career.streak.count > 0}
+      {@const streak = snapshot.career.streak}
+      {#key streak.count}
+        <span
+          class="streak"
+          class:cold={streak.heat <= 1 && !streak.countedHere}
+          title="Trade streak: sales pay +{Math.round(streak.bonus * 100)}%"
+        >
+          <span class="streak-flame" aria-hidden="true">🔥</span>×{streak.count}
+          <span class="streak-bonus">+{Math.round(streak.bonus * 100)}%</span>
+          <span class="streak-heat" aria-label="{streak.heat} jumps before it cools">
+            {#each Array.from({ length: streak.maxHeat }, (_, i) => i) as i (i)}
+              <i class:lit={i < streak.heat}></i>
+            {/each}
+          </span>
+        </span>
+      {/key}
+    {/if}
     <span class="seed">Galaxy <span data-testid="seed">{snapshot.seed}</span></span>
   </div>
   <dl class="gauges">

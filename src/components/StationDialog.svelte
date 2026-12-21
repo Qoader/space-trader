@@ -124,12 +124,25 @@
 
   <p class="wallet">
     Credits <strong data-testid="station-credits">{snapshot.ship.credits}</strong>
-    {#if buysGas && snapshot.career.saleBonus > 0}
-      <span class="bonus-chip" title="Your rank raises what sales pay">
-        ★ {snapshot.career.rank.title} +{Math.round(snapshot.career.saleBonus * 100)}% on sales
+    {#if buysGas && snapshot.career.totalBonus > 0}
+      <span class="bonus-chip" title="Your rank and trade streak raise what sales pay">
+        +{Math.round(snapshot.career.totalBonus * 100)}% on sales
+        {#if snapshot.career.saleBonus > 0}<small>
+            ★{Math.round(snapshot.career.saleBonus * 100)}
+          </small>{/if}
+        {#if snapshot.career.streak.bonus > 0}<small>
+            🔥{Math.round(snapshot.career.streak.bonus * 100)}
+          </small>{/if}
       </span>
     {/if}
   </p>
+  {#if buysGas && !snapshot.career.streak.countedHere}
+    <p class="streak-hint">
+      🔥 {snapshot.career.streak.count > 0
+        ? `Sell at a profit here to grow your streak to ×${snapshot.career.streak.count + 1}`
+        : 'Sell at a profit to start a trade streak'}
+    </p>
+  {/if}
 
   {#if tab === 'market'}
     <div class="quantity" role="group" aria-label="Trade quantity">

@@ -117,6 +117,20 @@
             <strong>{event.contract.qty} {RESOURCES[event.contract.resource].name}</strong>
           </span>
           <span class="fx-reward">+{fmt(event.contract.reward)} cr</span>
+        {:else if event.kind === 'streak'}
+          <span class="fx-icon fx-flame" aria-hidden="true">🔥</span>
+          <span class="fx-text">
+            <small>Trade streak</small>
+            <strong>×{event.count} · sales pay +{Math.round(event.bonus * 100)}%</strong>
+          </span>
+          <span></span>
+        {:else if event.kind === 'streak-lost'}
+          <span class="fx-icon" aria-hidden="true">💨</span>
+          <span class="fx-text">
+            <small>Streak cooled</small>
+            <strong>Your ×{event.count} streak went cold</strong>
+          </span>
+          <span></span>
         {:else if event.kind === 'notice'}
           <span class="fx-icon" aria-hidden="true">
             {event.tone === 'good' ? '✔' : event.tone === 'bad' ? '✖' : '•'}

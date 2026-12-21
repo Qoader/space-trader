@@ -5,6 +5,7 @@ import { marketAt, restockSystem } from '../domain/trade/market';
 import { createShip } from '../domain/ship/ship';
 import type { SavedGame } from './save';
 import { newCareer } from '../domain/career/career';
+import { newStreak } from '../domain/career/streak';
 import type { GameState } from './state';
 
 /**
@@ -33,6 +34,7 @@ export function newGameState(galaxy: Galaxy): GameState {
     stocks: restockSystem(start.system, galaxy.seed, 0),
     soldParts: new Set(),
     career: newCareer(),
+    streak: newStreak(),
     contracts: [],
     offers: {},
     encounter: null,
@@ -76,6 +78,7 @@ export function restoredState(galaxy: Galaxy, saved: SavedGame): GameState {
     stocks: saved.stocks,
     soldParts: new Set(saved.soldParts),
     career: saved.career,
+    streak: saved.streak,
     contracts: saved.contracts,
     offers: saved.offers,
     encounter: saved.encounter,

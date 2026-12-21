@@ -28,6 +28,7 @@ import {
   type CareerProgress
 } from '../domain/career/career';
 import { distance } from '../core/vector';
+import { streakBonus, streakOnArrival, streakOnSale } from '../domain/career/streak';
 import type { FxEvent } from './state';
 import {
   contractsOffered,
@@ -96,7 +97,16 @@ export function createGameController({
     for (const event of result.events) fx(event);
   }
 
-  const bonus = () => saleBonus(rankFor(state.career.xp));
+  /** What sales pay on top of the market price: the rank's bonus plus the streak's. */
+  const bonus = () => saleBonus(rankFor(state.career.xp)) + streakBonus(state.streak);
+
+  /** A profitable sale or delivery: the streak may grow. */
+  function countSale() {
+    const result = streakOnSale(state.streak, state.systemId);
+    state.streak = result.streak;
+    if (result.grew && result.streak.count >= 2)
+      fx({ kind: 'streak', count: result.streak.count, bonus: streakBonus(result.streak) });
+  }
 
   function say(message: string | null) {
     state.message = message;
@@ -149,6 +159,9 @@ export function createGameController({
     state.jumps++;
     state.stocks = restockSystem(to, seed, state.jumps);
     state.offers = {};
+    const cooled = streakOnArrival(state.streak);
+    state.streak = cooled.streak;
+    if (cooled.broke >= 2) fx({ kind: 'streak-lost', count: cooled.broke });
     for (const contract of state.contracts.filter((c) => isExpired(c, state.jumps)))
       fx({ kind: 'expired', contract });
     state.contracts = state.contracts.filter((c) => !isExpired(c, state.jumps));
@@ -276,6 +289,7 @@ export function createGameController({
       state.ship = result.ship;
       const profit = Math.max(0, result.profit);
       fx({ kind: 'sale', resource, qty, profit: result.profit });
+      if (result.profit > 0) countSale();
       progress({ stats: { profit, sales: 1, bestSale: profit }, xp: profit });
       say(`Sold ${qty} ${RESOURCES[resource].name}.`);
     },
@@ -326,6 +340,7 @@ export function createGameController({
       state.contracts = state.contracts.filter((c) => c.id !== id);
       const profit = Math.max(0, Math.round(contract.reward - cost));
       fx({ kind: 'contract', contract, profit });
+      countSale();
       progress({ stats: { contracts: 1, profit }, xp: profit + 50 * contract.hops });
       say(`Contract fulfilled: ${contract.reward} cr.`);
     },

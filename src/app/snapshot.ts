@@ -20,6 +20,7 @@ import {
 } from '../domain/career/career';
 import { cargoOf } from '../domain/ship/ship';
 import { jumpsLeft, type Contract } from '../domain/trade/contracts';
+import { STREAK_HEAT, streakBonus, type Streak } from '../domain/career/streak';
 import {
   currentSystem,
   dockedAt,
@@ -71,8 +72,12 @@ export type GameSnapshot = {
     xp: number;
     /** Progress from this rank to the next, 0 to 1 (1 at the top). */
     rankFraction: number;
-    /** What sales pay on top of the market price, e.g. 0.04. */
+    /** What the rank adds to sale prices, e.g. 0.04. */
     saleBonus: number;
+    /** The trade streak, what it adds to sale prices, and whether this system counted yet. */
+    streak: Streak & { bonus: number; maxHeat: number; countedHere: boolean };
+    /** Rank and streak together: what every sale pays on top of the market price. */
+    totalBonus: number;
     goals: Goal[];
     stats: CareerStats;
   };
@@ -103,6 +108,13 @@ function careerSnapshot(state: GameState): GameSnapshot['career'] {
     xp: career.xp,
     rankFraction: next ? (career.xp - rank.xp) / (next.xp - rank.xp) : 1,
     saleBonus: saleBonus(rank),
+    streak: {
+      ...state.streak,
+      bonus: streakBonus(state.streak),
+      maxHeat: STREAK_HEAT,
+      countedHere: state.streak.lastSystemId === state.systemId
+    },
+    totalBonus: saleBonus(rank) + streakBonus(state.streak),
     goals: TRACK_IDS.map((id) => currentGoal(career, id)),
     stats: career.stats
   };
@@ -143,7 +155,7 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
           system.economy,
           docked.stock,
           state.ship.cargo,
-          career.saleBonus
+          career.totalBonus
         )
       : [],
     services:

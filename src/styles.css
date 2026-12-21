@@ -1445,3 +1445,101 @@ button.danger {
   font-weight: 400;
   white-space: normal !important;
 }
+
+/* Trade streak */
+.streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-right: auto;
+  margin-left: 0.5rem;
+  padding: 0.05rem 0.45rem;
+  border: 1px solid #ff8a3d88;
+  border-radius: 1rem;
+  color: #ffb36b;
+  background: linear-gradient(90deg, #3a1a08cc, #1a0f08cc);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 12px #ff8a3d44;
+  animation: streak-in 0.6s var(--ease-spring);
+}
+.streak-flame {
+  display: inline-block;
+  animation: flame 0.9s ease-in-out infinite alternate;
+}
+.streak-bonus {
+  color: var(--gold);
+  font-weight: 400;
+}
+.streak-heat {
+  display: inline-flex;
+  gap: 2px;
+}
+.streak-heat i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ffffff22;
+}
+.streak-heat i.lit {
+  background: #ff8a3d;
+  box-shadow: 0 0 4px #ff8a3d;
+}
+.streak.cold {
+  border-color: #58c4ff88;
+  color: #9fd8ff;
+  box-shadow: 0 0 12px #58c4ff33;
+  animation:
+    streak-in 0.6s var(--ease-spring),
+    blink 1.4s ease-in-out infinite;
+}
+@keyframes streak-in {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.25);
+  }
+}
+@keyframes flame {
+  from {
+    transform: scale(1) rotate(-6deg);
+  }
+  to {
+    transform: scale(1.15) rotate(6deg) translateY(-1px);
+  }
+}
+.streak-hint {
+  margin: 0 0 0.4rem;
+  color: #ffb36b;
+  font-size: 0.78rem;
+}
+.bonus-chip small {
+  margin-left: 0.25rem;
+  color: var(--text);
+  font-size: 0.65rem;
+}
+.fx-banner.fx-streak {
+  border-color: #ff8a3d;
+  background: linear-gradient(100deg, #3a1a08f2, #0e1428f2);
+  box-shadow:
+    0 6px 30px #000a,
+    0 0 24px #ff8a3d55;
+}
+.fx-streak .fx-text small {
+  color: #ffb36b;
+}
+.fx-flame {
+  animation:
+    icon-pop 0.6s var(--ease-spring) calc(var(--delay) + 0.1s) backwards,
+    flame 0.5s ease-in-out infinite alternate;
+}
+.fx-banner.fx-streak-lost {
+  border-color: #58c4ff;
+  background: linear-gradient(100deg, #0f1e3af2, #0e1428f2);
+}
+.fx-streak-lost .fx-text small {
+  color: #9fd8ff;
+}

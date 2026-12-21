@@ -81,7 +81,9 @@ export function restockSystem(system: StarSystem, galaxySeed: number, visit: num
 
 /**
  * Fixed prices per unit at a market: what it charges and what it pays (null: buys nothing).
- * `saleBonus` (the captain's rank) raises what it pays by that fraction.
+ * `saleBonus` (the captain's rank and streak) raises what it pays for imports by that fraction;
+ * never for the system's produced colour, the only gas sold there, so no bonus can make buying
+ * and selling at the same market pay.
  */
 export function marketPrice(
   market: Market,
@@ -92,7 +94,8 @@ export function marketPrice(
   if (market.kind === 'refinery')
     return { buy: refineryPrice(economy, market.refinery, resource), sell: null };
   const { buy, sell } = priceFor(economy, resource);
-  return { buy, sell: Math.floor(sell * (1 + saleBonus)) };
+  const imported = RESOURCES[resource].colour !== producedColour(economy);
+  return { buy, sell: imported ? Math.floor(sell * (1 + saleBonus)) : sell };
 }
 
 /**
