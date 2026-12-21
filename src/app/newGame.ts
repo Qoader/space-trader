@@ -33,6 +33,8 @@ export function newGameState(galaxy: Galaxy): GameState {
     stocks: restockSystem(start.system, galaxy.seed, 0),
     soldParts: new Set(),
     career: newCareer(),
+    contracts: [],
+    offers: {},
     fx: [],
     message: null
   };
@@ -73,6 +75,8 @@ export function restoredState(galaxy: Galaxy, saved: SavedGame): GameState {
     stocks: saved.stocks,
     soldParts: new Set(saved.soldParts),
     career: saved.career,
+    contracts: saved.contracts,
+    offers: saved.offers,
     fx: [],
     message: null
   };

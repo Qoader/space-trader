@@ -36,7 +36,45 @@ export function drawGalaxyView(
       .stroke({ color: COLORS.selection, width: 1.5, alpha: 0.8 });
     scene.circle(t.x, t.y, 9).stroke({ color: COLORS.selection, width: 2 });
   }
+  drawContractMarkers(scene, state, viewport);
   drawShipMarker(shipLayer, state.ship.look, here);
+}
+
+/**
+ * Each contract's destination: a slowly pulsing gold diamond, with a faint dashed bearing from
+ * the ship's system when it lies off screen or far away.
+ */
+function drawContractMarkers(scene: Graphics, state: GameState, viewport: Viewport) {
+  const here = worldToScreen(viewport, currentSystem(state).position);
+  const pulse = 0.5 + 0.5 * Math.sin(state.time * 4);
+  const seen = new Set<string>();
+  for (const contract of state.contracts) {
+    if (seen.has(contract.toSystemId)) continue;
+    seen.add(contract.toSystemId);
+    const p = worldToScreen(viewport, findSystem(state.galaxy, contract.toSystemId).position);
+    const dx = p.x - here.x;
+    const dy = p.y - here.y;
+    const length = Math.hypot(dx, dy);
+    for (let d = 14; d < length - 14; d += 10) {
+      const t = d / length;
+      scene
+        .moveTo(here.x + dx * t, here.y + dy * t)
+        .lineTo(
+          here.x + dx * Math.min(1, t + 4 / length),
+          here.y + dy * Math.min(1, t + 4 / length)
+        )
+        .stroke({ color: COLORS.contract, width: 1.5, alpha: 0.35 });
+    }
+    const r = 10 + 3 * pulse;
+    scene
+      .poly([p.x, p.y - r, p.x + r, p.y, p.x, p.y + r, p.x - r, p.y])
+      .stroke({ color: COLORS.contract, width: 2, alpha: 0.6 + 0.4 * pulse });
+    scene.circle(p.x, p.y, 16 + 10 * pulse).stroke({
+      color: COLORS.contract,
+      width: 1,
+      alpha: 0.35 * (1 - pulse)
+    });
+  }
 }
 
 /** A world-space rectangle, in light years. */

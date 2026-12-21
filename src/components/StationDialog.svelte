@@ -13,9 +13,14 @@
   } from '../domain/ship/appearance';
   import { cssColor } from '../core/color';
   import ShipPreview from './ShipPreview.svelte';
+  import { MAX_ACTIVE_CONTRACTS } from '../domain/trade/contracts';
 
   let { snapshot, controller }: { snapshot: GameSnapshot; controller: GameController } = $props();
-  let tab = $state<'market' | 'shipyard' | 'appearance'>('market');
+  let tab = $state<'market' | 'contracts' | 'shipyard' | 'appearance'>('market');
+  const deliverable = $derived(snapshot.contracts.filter((c) => c.deliverable));
+  /** Contracts for this system whose gas is not all aboard yet. */
+  const shortHere = $derived(snapshot.contracts.filter((c) => c.here && !c.deliverable));
+  const full = $derived(snapshot.contracts.length >= MAX_ACTIVE_CONTRACTS);
   /** The look being tried on in the Appearance tab; null shows the ship as it is. */
   let draft = $state<ShipLook | null>(null);
   let qty = $state(1);
@@ -75,6 +80,16 @@
     <button role="tab" aria-selected={tab === 'market'} onclick={() => (tab = 'market')}>
       Market
     </button>
+    {#if buysGas}
+      <button role="tab" aria-selected={tab === 'contracts'} onclick={() => (tab = 'contracts')}>
+        Contracts
+        {#if snapshot.offers.length > 0}
+          <span class="tab-badge" aria-label="{snapshot.offers.length} posted">
+            {snapshot.offers.length}
+          </span>
+        {/if}
+      </button>
+    {/if}
     {#if shipyard}
       <button role="tab" aria-selected={tab === 'shipyard'} onclick={() => (tab = 'shipyard')}>
         Shipyard
@@ -84,6 +99,28 @@
       </button>
     {/if}
   </div>
+
+  {#each deliverable as contract (contract.id)}
+    {@const info = RESOURCES[contract.resource]}
+    <div class="deliver-banner">
+      <span class="deliver-icon" aria-hidden="true">▣</span>
+      <span>
+        <small>Contract from {contract.fromName}</small>
+        <strong>{contract.qty} {info.name}</strong>
+      </span>
+      <button class="primary" onclick={() => controller.deliverContract(contract.id)}>
+        Deliver · {contract.reward} cr
+      </button>
+    </div>
+  {/each}
+  {#if buysGas}
+    {#each shortHere as contract (contract.id)}
+      <p class="deliver-short">
+        ▣ {contract.fromName} contract needs {contract.qty}
+        {RESOURCES[contract.resource].name}: you carry {cargoOf(snapshot.ship, contract.resource)}.
+      </p>
+    {/each}
+  {/if}
 
   <p class="wallet">
     Credits <strong data-testid="station-credits">{snapshot.ship.credits}</strong>
@@ -176,6 +213,66 @@
     </table>
     {#if snapshot.quotes.length === 0}
       <p class="market-note">Nothing for sale here.</p>
+    {/if}
+  {:else if tab === 'contracts'}
+    <h3 class="services-heading">Posted here</h3>
+    {#if snapshot.offers.length === 0}
+      <p class="services-empty">No contracts posted. Come back after your next jump.</p>
+    {:else}
+      <ul class="contracts">
+        {#each snapshot.offers as offer (offer.id)}
+          {@const info = RESOURCES[offer.resource]}
+          <li class="contract-card">
+            <div class="contract-main">
+              <span class="gas-dot gas-{info.colour}" aria-hidden="true"></span>
+              <span>
+                <strong>{offer.qty} {info.name}</strong>
+                <small>
+                  to {offer.toName} · {offer.hops}
+                  {offer.hops === 1 ? 'jump' : 'jumps'} away · {offer.jumpsLeft} jumps allowed
+                </small>
+              </span>
+            </div>
+            <button
+              class="contract-accept"
+              disabled={full}
+              aria-label="Accept contract: {offer.qty} {info.name} to {offer.toName}"
+              onclick={() => controller.acceptContract(offer.id)}
+            >
+              <span class="contract-reward">{offer.reward} cr</span>
+              <small>{full ? 'Hold full' : 'Accept'}</small>
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    <h3 class="services-heading">
+      Under way ({snapshot.contracts.length}/{MAX_ACTIVE_CONTRACTS})
+    </h3>
+    {#if snapshot.contracts.length === 0}
+      <p class="services-empty">None yet.</p>
+    {:else}
+      <ul class="contracts">
+        {#each snapshot.contracts as contract (contract.id)}
+          {@const info = RESOURCES[contract.resource]}
+          <li class="contract-card active" class:urgent={contract.jumpsLeft <= 1}>
+            <div class="contract-main">
+              <span class="gas-dot gas-{info.colour}" aria-hidden="true"></span>
+              <span>
+                <strong>{contract.qty} {info.name} → {contract.toName}</strong>
+                <small>
+                  {contract.jumpsLeft}
+                  {contract.jumpsLeft === 1 ? 'jump' : 'jumps'} left · aboard {cargoOf(
+                    snapshot.ship,
+                    contract.resource
+                  )}/{contract.qty}
+                </small>
+              </span>
+            </div>
+            <span class="contract-reward">{contract.reward} cr</span>
+          </li>
+        {/each}
+      </ul>
     {/if}
   {:else if shipyard && tab === 'appearance'}
     <div class="refit">

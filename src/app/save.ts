@@ -5,9 +5,11 @@ import { SLOT_IDS, MAX_GRADE, type Ship } from '../domain/ship/ship';
 import { isHullId, isPaintId } from '../domain/ship/appearance';
 import type { GameState, JumpInProgress, View } from './state';
 import { TRACK_IDS, type Career } from '../domain/career/career';
+import type { Contract } from '../domain/trade/contracts';
+import { RESOURCE_IDS } from '../domain/economy/resources';
 
 /** Bump when `SavedGame` or anything it holds (e.g. `Ship`) changes shape. */
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 /**
  * A game session as stored between visits: the whole state except the galaxy, which is rebuilt
@@ -30,6 +32,8 @@ export type SavedGame = {
   stocks: SystemStocks;
   soldParts: string[];
   career: Career;
+  contracts: Contract[];
+  offers: Record<string, Contract[]>;
 };
 
 export function saveGame(state: GameState): SavedGame {
@@ -48,7 +52,9 @@ export function saveGame(state: GameState): SavedGame {
     jumps: state.jumps,
     stocks: state.stocks,
     soldParts: [...state.soldParts],
-    career: state.career
+    career: state.career,
+    contracts: state.contracts,
+    offers: state.offers
   };
 }
 
@@ -105,6 +111,15 @@ function isCareer(value: unknown): value is Career {
   );
 }
 
+const isContract = (value: unknown): value is Contract =>
+  isRecord(value) &&
+  ['id', 'fromName', 'toSystemId', 'toName'].every((key) => typeof value[key] === 'string') &&
+  (RESOURCE_IDS as readonly unknown[]).includes(value.resource) &&
+  ['qty', 'reward', 'deadline', 'hops'].every((key) => isNumber(value[key]));
+
+const isContracts = (value: unknown): value is Contract[] =>
+  Array.isArray(value) && value.every(isContract);
+
 const isJump = (value: unknown): value is JumpInProgress | null =>
   value === null ||
   (isRecord(value) &&
@@ -144,6 +159,9 @@ export function parseSave(text: string | null): SavedGame | null {
     Object.values(value.stocks).every((s) => isRecord(s) && Object.values(s).every(isNumber)) &&
     Array.isArray(value.soldParts) &&
     value.soldParts.every((key) => typeof key === 'string') &&
-    isCareer(value.career);
+    isCareer(value.career) &&
+    isContracts(value.contracts) &&
+    isRecord(value.offers) &&
+    Object.values(value.offers).every(isContracts);
   return valid ? (value as SavedGame) : null;
 }

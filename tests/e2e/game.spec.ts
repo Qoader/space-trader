@@ -190,3 +190,16 @@ test('double tapping the map resets the zoom without flying the ship', async ({ 
   await page.waitForTimeout(500);
   await expect(page.getByRole('button', { name: /^Dock at/ })).toBeVisible();
 });
+
+test('takes on a delivery contract and tracks it in the HUD', async ({ page }) => {
+  await page.goto(GAME_URL);
+  await page.getByRole('button', { name: /^Dock at/ }).click();
+  const station = page.getByRole('dialog');
+  await station.getByRole('tab', { name: /^Contracts/ }).click();
+  const accept = station.getByRole('button', { name: /^Accept contract/ }).first();
+  await expect(accept).toBeVisible();
+  await accept.click();
+  await expect(station.getByText(/^Under way \(1\/3\)/)).toBeVisible();
+  await station.getByRole('button', { name: 'Undock' }).click();
+  await expect(page.getByRole('list', { name: 'Contracts' }).getByRole('listitem')).toHaveCount(1);
+});

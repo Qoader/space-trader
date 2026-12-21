@@ -278,3 +278,47 @@ describe('career', () => {
     expect(ship.credits).toBeGreaterThan(credits + career.stats.profit);
   });
 });
+
+describe('contracts', () => {
+  it('posts contracts on docking, takes one on, and pays it at a destination settlement', () => {
+    const controller = createGameController({ seed: 1 });
+    controller.dock();
+    const offer = controller.getSnapshot().offers[0]!;
+    controller.acceptContract(offer.id);
+    expect(controller.getSnapshot().contracts.map((c) => c.id)).toEqual([offer.id]);
+    expect(controller.getSnapshot().offers.some((c) => c.id === offer.id)).toBe(false);
+
+    // Put the ship at a settlement of the destination with the gas aboard.
+    const { state } = controller;
+    controller.undock();
+    const to = findSystem(state.galaxy, offer.toSystemId);
+    const settlement = systemBodies(to).find((b) => b.civilization)!;
+    state.systemId = to.id;
+    state.mode = { kind: 'orbiting', planetId: settlement.id, phase: 0 };
+    state.stocks = { [settlement.id]: state.stocks[Object.keys(state.stocks)[0]!]! };
+    state.ship = { ...state.ship, cargo: { [offer.resource]: offer.qty }, paid: {} };
+    controller.dock();
+    expect(controller.getSnapshot().contracts[0]!.deliverable).toBe(true);
+    const credits = state.ship.credits;
+    controller.deliverContract(offer.id);
+    const snapshot = controller.getSnapshot();
+    expect(snapshot.contracts).toHaveLength(0);
+    expect(snapshot.career.stats.contracts).toBe(1);
+    expect(snapshot.ship.credits).toBeGreaterThanOrEqual(credits + offer.reward);
+    expect(snapshot.fx.some((e) => e.kind === 'contract')).toBe(true);
+  });
+
+  it('drops a contract that runs out of jumps', () => {
+    const controller = createGameController({ seed: 1 });
+    controller.dock();
+    const offer = controller.getSnapshot().offers[0]!;
+    controller.acceptContract(offer.id);
+    controller.state.jumps = offer.deadline;
+    controller.showGalaxy();
+    const option = controller.getSnapshot().jumps.find((j) => j.inRange)!;
+    controller.jumpTo(option.system.id);
+    runFor(controller, JUMP_SECONDS + 0.1);
+    expect(controller.getSnapshot().contracts).toHaveLength(0);
+    expect(controller.getSnapshot().fx.some((e) => e.kind === 'expired')).toBe(true);
+  });
+});

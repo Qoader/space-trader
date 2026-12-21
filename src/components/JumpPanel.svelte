@@ -3,6 +3,7 @@
   import type { GameSnapshot } from '../app/snapshot';
   import { STAR_TYPE_INFO } from '../domain/world/stars';
   import type { StarSystem } from '../domain/world/system';
+  import { RESOURCES } from '../domain/economy/resources';
 
   let { snapshot, controller }: { snapshot: GameSnapshot; controller: GameController } = $props();
   const starLabel = (system: StarSystem) =>
@@ -22,6 +23,12 @@
       {target.distance.toFixed(1)} ly{#if snapshot.selectedScanned}
         · {starLabel(target.system)} · {target.system.planets.length} planets{/if}
     </p>
+    {#each snapshot.contracts.filter((c) => c.toSystemId === target.system.id) as contract (contract.id)}
+      <p class="jump-contract">
+        ▣ Deliver {contract.qty}
+        {RESOURCES[contract.resource].name} here · {contract.reward} cr · {contract.jumpsLeft} jumps left
+      </p>
+    {/each}
     <button
       class="primary"
       disabled={!target.inRange}

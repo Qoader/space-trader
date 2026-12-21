@@ -55,6 +55,10 @@ pnpm test:e2e      # Playwright; also runs in CI
 - `FxLayer` is a manual popover so it can draw above the modal station dialog (top layer); it is
   shown again on each event to stay above dialogs opened since. Screenshots on the dev VM take
   hundreds of milliseconds, so a capture "250 ms" after an event may catch a fade already late.
+- Contracts are posted per settlement and visit (`hashSeed(seed, 'contracts', planetId, jumps)`),
+  computed once on docking into `state.offers` (never in the snapshot: `systemsNear` is costly)
+  and cleared on arrival. Deadlines count jumps (`state.jumps`), not time. Destinations are
+  inhabited systems of a tier the engine reaches, within three jump ranges.
 - Career goals pay credits as they complete (`advanceCareer`), so a sale's credits in unit
   tests may exceed the sale price. A rank raises sale prices (`saleBonus`, passed to
   `marketPrice`/`sell`): seed-1 tests start at rank 0, so prices are unchanged there.

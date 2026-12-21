@@ -18,6 +18,8 @@ import {
   type Goal,
   type Rank
 } from '../domain/career/career';
+import { cargoOf } from '../domain/ship/ship';
+import { jumpsLeft, type Contract } from '../domain/trade/contracts';
 import {
   currentSystem,
   dockedAt,
@@ -74,6 +76,16 @@ export type GameSnapshot = {
     goals: Goal[];
     stats: CareerStats;
   };
+  /** Contracts under way, soonest deadline first. */
+  contracts: (Contract & {
+    jumpsLeft: number;
+    /** Whether the ship is in the destination system. */
+    here: boolean;
+    /** Whether it can be handed over now: docked at a settlement there, with the gas aboard. */
+    deliverable: boolean;
+  })[];
+  /** Contracts posted where the ship is docked (settlements only). */
+  offers: (Contract & { jumpsLeft: number })[];
   /** Recent events to celebrate, oldest first. */
   fx: FxEvent[];
   message: string | null;
@@ -146,6 +158,22 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
     selectedScanned: selectedJump !== null && isScanned(state, selectedJump.system),
     jumpingTo: state.jump ? findSystem(state.galaxy, state.jump.toSystemId).name : null,
     career,
+    contracts: [...state.contracts]
+      .sort((a, b) => a.deadline - b.deadline)
+      .map((c) => {
+        const here = c.toSystemId === state.systemId;
+        return {
+          ...c,
+          jumpsLeft: jumpsLeft(c, state.jumps),
+          here,
+          deliverable:
+            here && docked?.market.kind === 'settlement' && cargoOf(state.ship, c.resource) >= c.qty
+        };
+      }),
+    offers: (docked ? (state.offers[docked.planet.id] ?? []) : []).map((c) => ({
+      ...c,
+      jumpsLeft: jumpsLeft(c, state.jumps)
+    })),
     fx: state.fx,
     message: state.message
   };

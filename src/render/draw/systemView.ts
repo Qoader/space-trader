@@ -46,6 +46,27 @@ export function drawSystemView(scene: Graphics, state: GameState, viewport: View
     }
     drawBody(scene, planet, state.time, viewport, 4);
   }
+  if (state.contracts.some((c) => c.toSystemId === system.id)) {
+    drawDeliveryMarkers(scene, state, viewport);
+  }
+}
+
+/** Where a contract here can be handed over: every settlement pulses with a beacon. */
+function drawDeliveryMarkers(scene: Graphics, state: GameState, viewport: Viewport) {
+  const pulse = (state.time * 0.8) % 1;
+  for (const planet of currentSystem(state).planets.flatMap((p) => [p, ...p.moons])) {
+    if (!planet.civilization) continue;
+    const p = worldToScreen(viewport, planetPosition(planet, state.time));
+    const r = Math.max(4, planet.radius * viewport.scale) + 8;
+    scene.circle(p.x, p.y, r + 14 * pulse).stroke({
+      color: COLORS.contract,
+      width: 2,
+      alpha: 0.8 * (1 - pulse)
+    });
+    scene
+      .poly([p.x, p.y - r - 12, p.x + 5, p.y - r - 6, p.x, p.y - r, p.x - 5, p.y - r - 6])
+      .fill({ color: COLORS.contract, alpha: 0.9 });
+  }
 }
 
 /** Seconds for a refinery station to circle its planet or moon once. */

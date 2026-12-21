@@ -31,6 +31,11 @@ moment it is reached and reveal the next. Profit, new systems, parts and goals e
 that climbs twelve ranks; each rank adds 2 % to what every sale pays. Tap the rank to see the
 career.
 
+Settlements post delivery contracts: carry some gas to a settlement in another system within a
+number of jumps, for a reward well above its market value. Up to three run at once; the HUD
+tracks them, the galaxy map marks their destinations and the system view lights up the
+settlements that take the delivery. A contract that runs out of jumps is lost.
+
 Play it at <https://qoader.github.io/space-trader/>.
 
 ## Development
@@ -121,7 +126,8 @@ played out in the world.
     by cell, range tiers; see [the plan](docs/procedural-generation.md)),
     `systemGeneration.ts` (what a system holds), `names.ts`, `starColor.ts`.
 - `trade/market.ts`: the `Market` on a body (a settlement or a refinery), the per-planet
-  stocks rebuilt on each arrival, its prices and the quotes it shows. `trade/trading.ts`: buying and selling gas.
+  stocks rebuilt on each arrival, its prices and the quotes it shows. `trade/trading.ts`: buying and selling gas. `trade/contracts.ts`: delivery contracts (which a settlement posts on each visit,
+  their rewards, deadlines and delivery).
 - `career/career.ts`: the captain's career: lifetime stats, the three goal tracks and their
   rewards, ranks and their sale bonus. Depends on no other slice: the controller feeds it.
 - `travel/navigation.ts`: interstellar jumps (range, and how long a jump

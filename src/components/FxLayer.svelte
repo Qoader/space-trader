@@ -100,6 +100,25 @@
             <strong>{event.systemName}</strong>
           </span>
           <span class="fx-reward xp">+{event.xp} xp</span>
+        {:else if event.kind === 'contract'}
+          <span class="fx-burst" aria-hidden="true">
+            {#each SPARKS as spark, i (i)}
+              <i style:--x="{spark.x}px" style:--y="{spark.y}px" style:--h={spark.hue}></i>
+            {/each}
+          </span>
+          <span class="fx-icon" aria-hidden="true">▣</span>
+          <span class="fx-text">
+            <small>Contract fulfilled</small>
+            <strong>{event.contract.qty} {RESOURCES[event.contract.resource].name}</strong>
+          </span>
+          <span class="fx-reward">+{fmt(event.contract.reward)} cr</span>
+        {:else if event.kind === 'expired'}
+          <span class="fx-icon" aria-hidden="true">⌛</span>
+          <span class="fx-text">
+            <small>Contract expired</small>
+            <strong>{event.contract.toName} never got its gas</strong>
+          </span>
+          <span class="fx-reward lost">−{fmt(event.contract.reward)}</span>
         {/if}
       </div>
     {/each}

@@ -20,5 +20,7 @@ export const COLORS = {
   ship: 0xf2f5ff,
   shipEngine: 0x58c4ff,
   jumpRange: 0x58c4ff,
-  selection: 0xffd166
+  selection: 0xffd166,
+  /** Contract destinations, on the galaxy map and in the system view. */
+  contract: 0xff7ad9
 };

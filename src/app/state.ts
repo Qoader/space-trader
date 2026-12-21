@@ -9,6 +9,7 @@ import type { Civilization } from '../domain/economy/civilizations';
 import type { Vec2 } from '../core/vector';
 import type { Career, Goal, Rank } from '../domain/career/career';
 import type { ResourceId } from '../domain/economy/resources';
+import type { Contract } from '../domain/trade/contracts';
 
 export type View = 'system' | 'galaxy';
 
@@ -24,6 +25,8 @@ export type FxEvent = { id: number } & (
   | { kind: 'goal'; goal: Goal }
   | { kind: 'rank'; rank: Rank; bonus: number }
   | { kind: 'discovery'; systemName: string; xp: number }
+  | { kind: 'contract'; contract: Contract; profit: number }
+  | { kind: 'expired'; contract: Contract }
 );
 
 /** One game session's mutable state, owned by the game controller. */
@@ -52,6 +55,10 @@ export type GameState = {
   /** Shipyard parts bought so far (`partKey`): each was a single unit, so it is never on sale again. */
   soldParts: Set<string>;
   career: Career;
+  /** Delivery contracts under way. */
+  contracts: Contract[];
+  /** Contracts posted at the current system's settlements, by planet, filled on first docking. */
+  offers: Record<string, Contract[]>;
   /** Recent events for the UI to celebrate, oldest first; only the last few are kept. */
   fx: FxEvent[];
   message: string | null;

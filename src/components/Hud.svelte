@@ -3,7 +3,8 @@
   import { cubicOut } from 'svelte/easing';
   import type { GameController } from '../app/gameController';
   import type { GameSnapshot } from '../app/snapshot';
-  import { cargoUsed } from '../domain/economy/resources';
+  import { cargoUsed, RESOURCES } from '../domain/economy/resources';
+  import { cargoOf } from '../domain/ship/ship';
   import CareerPanel from './CareerPanel.svelte';
 
   let {
@@ -97,6 +98,28 @@
       </li>
     {/each}
   </ul>
+  {#if snapshot.contracts.length > 0}
+    <ul class="contract-chips" aria-label="Contracts">
+      {#each snapshot.contracts as contract (contract.id)}
+        {@const info = RESOURCES[contract.resource]}
+        {@const aboard = cargoOf(snapshot.ship, contract.resource) >= contract.qty}
+        <li
+          class="contract-chip"
+          class:here={contract.here}
+          class:urgent={contract.jumpsLeft <= 1}
+          class:ready={aboard}
+        >
+          <span class="gas-dot gas-{info.colour}" aria-hidden="true"></span>
+          <span class="chip-text">
+            {contract.qty}× T{info.tier} → {contract.here ? 'here!' : contract.toName}
+          </span>
+          <span class="chip-left">
+            {contract.jumpsLeft === 0 ? 'last stop' : `${contract.jumpsLeft}j`}
+          </span>
+        </li>
+      {/each}
+    </ul>
+  {/if}
 </header>
 
 {#if snapshot.message && !snapshot.docked}

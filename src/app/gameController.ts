@@ -29,6 +29,12 @@ import {
 } from '../domain/career/career';
 import { distance } from '../core/vector';
 import type { FxEvent } from './state';
+import {
+  contractsOffered,
+  deliver,
+  isExpired,
+  MAX_ACTIVE_CONTRACTS
+} from '../domain/trade/contracts';
 
 /** How many recent events the state keeps for the UI. */
 const FX_KEPT = 12;
@@ -136,6 +142,10 @@ export function createGameController({
     });
     state.jumps++;
     state.stocks = restockSystem(to, seed, state.jumps);
+    state.offers = {};
+    for (const contract of state.contracts.filter((c) => isExpired(c, state.jumps)))
+      fx({ kind: 'expired', contract });
+    state.contracts = state.contracts.filter((c) => !isExpired(c, state.jumps));
     const planet = outermostPlanet(to);
     const p = planetPosition(planet, state.time);
     const phase = orbitPhaseAt(Math.atan2(p.y, p.x), state.time);
@@ -191,8 +201,21 @@ export function createGameController({
 
     dock() {
       const planet = orbitingPlanet(state);
-      if (!planet || !marketAt(planet)) return say('Nobody to dock with here.');
+      const market = planet && marketAt(planet);
+      if (!planet || !market) return say('Nobody to dock with here.');
       state.docked = true;
+      if (market.kind === 'settlement' && !state.offers[planet.id]) {
+        const offers = contractsOffered(
+          galaxy,
+          currentSystem(state),
+          planet.id,
+          planet.name,
+          market.civilization.techLevel,
+          state.ship,
+          state.jumps
+        );
+        state.offers = { ...state.offers, [planet.id]: offers };
+      }
       say(null);
     },
     undock() {
@@ -267,6 +290,36 @@ export function createGameController({
       const { planet, civilization } = dockedCivilization();
       const offered = hullsOffered(galaxy.seed, planet.id);
       applyTrade(refit(state.ship, civilization, offered, look), 'Refit complete.');
+    },
+    /** Takes on a contract posted where the ship is docked. */
+    acceptContract(id: string) {
+      const { planet } = docked();
+      const offer = state.offers[planet.id]?.find((c) => c.id === id);
+      if (!offer) return say('That contract is no longer posted.');
+      if (state.contracts.length >= MAX_ACTIVE_CONTRACTS)
+        return say(`You can run at most ${MAX_ACTIVE_CONTRACTS} contracts at once.`);
+      state.contracts = [...state.contracts, offer];
+      state.offers = {
+        ...state.offers,
+        [planet.id]: state.offers[planet.id]!.filter((c) => c.id !== id)
+      };
+      say(`Contract accepted: deliver to ${offer.toName}.`);
+    },
+    /** Hands over a contract's gas at a settlement of its destination. */
+    deliverContract(id: string) {
+      const { market } = docked();
+      const contract = state.contracts.find((c) => c.id === id);
+      if (!contract) return say('No such contract.');
+      if (market.kind !== 'settlement') return say('Deliveries go to a settlement.');
+      const cost = (state.ship.paid[contract.resource] ?? 0) * contract.qty;
+      const result = deliver(state.ship, contract, state.systemId, state.jumps);
+      if (!result.ok) return say(result.reason);
+      state.ship = result.ship;
+      state.contracts = state.contracts.filter((c) => c.id !== id);
+      const profit = Math.max(0, Math.round(contract.reward - cost));
+      fx({ kind: 'contract', contract, profit });
+      progress({ stats: { contracts: 1, profit }, xp: profit + 50 * contract.hops });
+      say(`Contract fulfilled: ${contract.reward} cr.`);
     },
     dismissMessage: () => say(null)
   };
