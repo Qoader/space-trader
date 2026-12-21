@@ -31,9 +31,10 @@
   }
 
   $effect(() => {
-    const fresh = fx.filter((e) => e.id > seen);
+    // Jumps are heard, not shown.
+    const fresh = fx.filter((e) => e.id > seen && e.kind !== 'jump');
+    seen = Math.max(seen, fx.at(-1)?.id ?? 0);
     if (fresh.length === 0) return;
-    seen = fresh.at(-1)!.id;
     raise();
     untrack(() => {
       let bannerDelay = 0;

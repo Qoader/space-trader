@@ -271,6 +271,7 @@ export function createGameController({
       if (!result.ok) return say(result.reason);
       state.ship = result.ship;
       state.jump = { fromSystemId: state.systemId, toSystemId: to.id, startedAt: state.time };
+      fx({ kind: 'jump' });
       state.docked = false;
       state.selectedSystemId = null;
       say(null);

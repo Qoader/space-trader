@@ -182,7 +182,8 @@ Rendering (`src/render/`):
   instead of being rebuilt each frame.
 - `viewport.ts`: pure world ↔ screen mapping. `palette.ts`: colours.
 
-Platform (`src/platform/`): `urlOptions.ts` reads the `?seed` and `?speed` URL parameters into
+Platform (`src/platform/`): `sound.ts` synthesizes the sound effects with WebAudio (no audio
+files) and remembers muting; `App.svelte` plays them from the snapshot's events. `urlOptions.ts` reads the `?seed` and `?speed` URL parameters into
 controller options. `session.ts` decides which game a page load shows (pinned seed, saved game
 or a new random galaxy), picks random seeds and writes saves to localStorage.
 

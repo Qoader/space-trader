@@ -29,6 +29,7 @@ export type FxEvent = { id: number } & (
   | { kind: 'discovery'; systemName: string; xp: number }
   | { kind: 'contract'; contract: Contract; profit: number }
   | { kind: 'expired'; contract: Contract }
+  | { kind: 'jump' }
   | { kind: 'streak'; count: number; bonus: number }
   | { kind: 'streak-lost'; count: number }
   | { kind: 'notice'; tone: 'good' | 'bad' | 'neutral'; title: string; detail: string }

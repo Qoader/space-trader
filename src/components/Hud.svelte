@@ -10,8 +10,16 @@
   let {
     snapshot,
     controller,
-    onNewGalaxy
-  }: { snapshot: GameSnapshot; controller: GameController; onNewGalaxy: () => void } = $props();
+    onNewGalaxy,
+    muted,
+    onToggleMute
+  }: {
+    snapshot: GameSnapshot;
+    controller: GameController;
+    onNewGalaxy: () => void;
+    muted: boolean;
+    onToggleMute: () => void;
+  } = $props();
 
   const pct = (value: number, max: number) => Math.round((value / max) * 100);
   let careerOpen = $state(false);
@@ -76,6 +84,14 @@
       {/key}
     {/if}
     <span class="seed">Galaxy <span data-testid="seed">{snapshot.seed}</span></span>
+    <button
+      class="mute"
+      aria-label={muted ? 'Unmute sound' : 'Mute sound'}
+      aria-pressed={muted}
+      onclick={onToggleMute}
+    >
+      {muted ? '🔇' : '🔊'}
+    </button>
   </div>
   <dl class="gauges">
     <div class:pulse-up={creditsPulse === 'up'} class:pulse-down={creditsPulse === 'down'}>
