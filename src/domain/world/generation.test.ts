@@ -8,7 +8,7 @@ import { GENERATOR_VERSION, generateGalaxy, systemsNear } from './galaxy';
  * discarded instead of pointing at systems that no longer exist.
  */
 const DIGESTS: Record<number, Record<number, string>> = {
-  7: { 1: '49827a1d64b3e046', 42: '49fbc1ea7ea299a3' }
+  8: { 1: '231a52ba8d6227ef', 42: 'a8b2f767abb13052' }
 };
 
 function digest(seed: number): string {

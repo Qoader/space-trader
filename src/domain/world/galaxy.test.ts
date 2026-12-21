@@ -4,7 +4,7 @@ import { findSystem, generateGalaxy, sectorSystems, startingPlanet, systemsNear 
 import { MAX_TIER, MIN_SYSTEM_SPACING, RANGE_TIERS, SECTOR_SIZE } from './starfield';
 import { planetPosition } from './bodies';
 import { starColorFor } from './starColor';
-import { type StarSystem } from './system';
+import { systemBodies, type StarSystem } from './system';
 import { distance } from '../../core/vector';
 
 const origin = { x: 0, y: 0 };
@@ -90,6 +90,7 @@ describe('generateGalaxy', () => {
     for (let seed = 1; seed <= 50; seed++) {
       const { system, planet } = startingPlanet(generateGalaxy(seed));
       expect(planet.civilization?.hasShipyard).toBe(true);
+      expect(planet.civilization?.produces).toBe(true);
       expect(system.tier).toBe(0);
     }
   });
@@ -203,5 +204,38 @@ describe('planetPosition', () => {
     const loop = planetPosition(planet, planet.orbitPeriod);
     expect(loop.x).toBeCloseTo(start.x);
     expect(loop.y).toBeCloseTo(start.y);
+  });
+
+  it('puts refineries on empty bodies, mostly in systems without civilizations', () => {
+    const systems = systemsNear(generateGalaxy(11), origin, SECTOR_SIZE * 6);
+    const share = (inhabited: boolean) => {
+      const group = systems.filter(
+        (s) => systemBodies(s).some((b) => b.civilization) === inhabited
+      );
+      return group.filter((s) => systemBodies(s).some((b) => b.refinery)).length / group.length;
+    };
+    expect(share(false)).toBeGreaterThan(0.3);
+    expect(share(false)).toBeLessThan(0.5);
+    expect(share(true)).toBeLessThan(0.2);
+
+    let producers = 0;
+    let settlements = 0;
+    for (const system of systems) {
+      const bodies = systemBodies(system);
+      const names = new Set(bodies.map((b) => b.civilization?.name));
+      for (const body of bodies) {
+        if (body.civilization) {
+          settlements++;
+          if (body.civilization.produces) producers++;
+        }
+        if (!body.refinery) continue;
+        expect(body.civilization).toBeNull();
+        // An owned refinery belongs to a civilization of its own system.
+        if (body.refinery.owner) expect(names.has(body.refinery.owner)).toBe(true);
+        else expect(names.size).toBe(1);
+      }
+    }
+    expect(producers / settlements).toBeGreaterThan(0.35);
+    expect(producers / settlements).toBeLessThan(0.65);
   });
 });

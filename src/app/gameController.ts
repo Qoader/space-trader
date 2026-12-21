@@ -9,7 +9,7 @@ import {
 import { findPlanet, outermostPlanet } from '../domain/world/system';
 import { findSystem, generateGalaxy } from '../domain/world/galaxy';
 import { planetPosition } from '../domain/world/bodies';
-import { restockSystem } from '../domain/trade/market';
+import { marketAt, restockSystem } from '../domain/trade/market';
 import { JUMP_SECONDS, jump } from '../domain/travel/navigation';
 import { RESOURCES, type ResourceId } from '../domain/economy/resources';
 import { newGameState, restoredState } from './newGame';
@@ -67,8 +67,15 @@ export function createGameController({
   /** Trading commands are only offered while docked; anything else is a UI bug. */
   function docked() {
     const at = dockedAt(state);
-    if (!at) throw new Error('Not docked at a civilization');
+    if (!at) throw new Error('Not docked');
     return at;
+  }
+
+  /** Shipyard commands are only offered at a settlement's shipyard. */
+  function dockedCivilization() {
+    const { planet, market } = docked();
+    if (market.kind !== 'settlement') throw new Error('Not docked at a civilization');
+    return { planet, civilization: market.civilization };
   }
 
   function applyTrade(result: ShipResult, success: string) {
@@ -142,7 +149,8 @@ export function createGameController({
     flyToPlanet: (planetId: string) => flyTo({ kind: 'planet', planetId }),
 
     dock() {
-      if (!orbitingPlanet(state)?.civilization) return say('Nobody to dock with here.');
+      const planet = orbitingPlanet(state);
+      if (!planet || !marketAt(planet)) return say('Nobody to dock with here.');
       state.docked = true;
       say(null);
     },
@@ -184,24 +192,25 @@ export function createGameController({
     },
 
     buy(resource: ResourceId, qty: number) {
-      const { planet, stock } = docked();
-      const result = buy(state.ship, currentSystem(state).economy, stock, resource, qty);
+      const { planet, market, stock } = docked();
+      const result = buy(state.ship, market, currentSystem(state).economy, stock, resource, qty);
       if (result.ok) state.stocks = { ...state.stocks, [planet.id]: result.stock };
       applyTrade(result, `Bought ${qty} ${RESOURCES[resource].name}.`);
     },
     sell(resource: ResourceId, qty: number) {
-      docked();
+      const { market } = docked();
       applyTrade(
-        sell(state.ship, currentSystem(state).economy, resource, qty),
+        sell(state.ship, market, currentSystem(state).economy, resource, qty),
         `Sold ${qty} ${RESOURCES[resource].name}.`
       );
     },
-    repair: () => applyTrade(repair(state.ship, docked().civilization), 'Hull repaired.'),
+    repair: () =>
+      applyTrade(repair(state.ship, dockedCivilization().civilization), 'Hull repaired.'),
     upgrade: (id: UpgradeId) =>
-      applyTrade(upgrade(state.ship, docked().civilization, id), 'Upgrade installed.'),
+      applyTrade(upgrade(state.ship, dockedCivilization().civilization, id), 'Upgrade installed.'),
     /** Changes the hull shape or paint, for a price, at the shipyard the ship is docked at. */
     refit(look: ShipLook) {
-      const { planet, civilization } = docked();
+      const { planet, civilization } = dockedCivilization();
       const offered = hullsOffered(galaxy.seed, planet.id);
       applyTrade(refit(state.ship, civilization, offered, look), 'Refit complete.');
     },

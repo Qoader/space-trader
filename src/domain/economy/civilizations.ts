@@ -3,6 +3,11 @@ export type Civilization = {
   /** 1 (primitive) to 5 (advanced): the highest gas tier it refines and the ship upgrades it sells. */
   techLevel: number;
   hasShipyard: boolean;
+  /**
+   * Whether it has a refinery: a producer sells its system's produced gas, otherwise the
+   * settlement lives on imports and sells nothing. Every settlement buys every gas.
+   */
+  produces: boolean;
 };
 
 const SYLLABLES = ['ka', 'zor', 'vel', 'thi', 'ran', 'oq', 'lum', 'ex', 'sa', 'nir', 'du', 'mae'];

@@ -14,6 +14,7 @@ export const COLORS = {
   orbit: 0x26304d,
   belt: 0x9c8f80,
   civilization: 0x7cf2b0,
+  refinery: 0xffa94d,
   /** Systems beyond sensor range on the galaxy map. */
   unscanned: 0x8a94a8,
   ship: 0xf2f5ff,

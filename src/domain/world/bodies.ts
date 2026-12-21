@@ -1,4 +1,5 @@
 import type { Civilization } from '../economy/civilizations';
+import type { Refinery } from '../economy/refineries';
 import type { Vec2 } from '../../core/vector';
 
 export const PLANET_KINDS = ['rocky', 'ocean', 'desert', 'ice', 'lava', 'gas'] as const;
@@ -15,8 +16,9 @@ export type Orbit = {
 };
 
 /**
- * A planet, or a moon circling one. Both can be flown to, orbited and docked at; a moon's
- * civilization never has a shipyard, and jumps always arrive at a planet.
+ * A planet, or a moon circling one. Both can be flown to, orbited and docked at when they host a
+ * civilization or a refinery (never both); a moon's civilization never has a shipyard, and jumps
+ * always arrive at a planet.
  */
 export type Planet = Orbit & {
   id: string;
@@ -24,6 +26,7 @@ export type Planet = Orbit & {
   kind: PlanetKind;
   radius: number;
   civilization: Civilization | null;
+  refinery: Refinery | null;
   /** For a moon, the id of its planet; null for a planet. */
   parentId: string | null;
   /** For a moon, a copy of its planet's orbit, which its position composes with. */

@@ -1,6 +1,7 @@
 import type { Random } from '../../core/random';
 import { civilizationName, type Civilization } from '../economy/civilizations';
 import { generateEconomy, producedColour } from '../economy/economy';
+import { createRefinery } from '../economy/refineries';
 import { orbitPeriodAt, ORBIT_GAP, planetExtent, type Planet } from './bodies';
 import { moonName, planetName, starName } from './names';
 import { starColorFor } from './starColor';
@@ -17,6 +18,10 @@ import {
   moonCount,
   pickStarType,
   pickWeighted,
+  PRODUCER_CHANCE,
+  REFINERY_CHANCE,
+  REFINERY_KIND_WEIGHT,
+  SECOND_REFINERY_CHANCE,
   STAR_TYPE_INFO,
   ZONE_CIVILIZATION_CHANCE,
   ZONE_KINDS,
@@ -35,6 +40,40 @@ import type { StarSystem } from './system';
 /** Tech level of a civilization in a sector of range tier `tier`: about one more than the tier. */
 const techLevelFor = (random: Random, tier: number) =>
   Math.min(5, Math.max(1, 1 + tier + random.int(-1, 1)));
+
+/**
+ * Decides which settlements produce gas and places refineries on empty bodies. Its draws come
+ * after every other draw of the system, so it never moves a planet or civilization. The start
+ * planet (the first with a shipyard, `startingPlanet`) always produces: there is gas to buy
+ * from the start.
+ */
+function settleIndustry(random: Random, planets: Planet[], tier: number, start: boolean) {
+  const bodies = planets.flatMap((planet) => [planet, ...planet.moons]);
+  const civilizations = bodies.flatMap((body) => (body.civilization ? [body.civilization] : []));
+  for (const civilization of civilizations) civilization.produces = random.chance(PRODUCER_CHANCE);
+  const startCivilization = start ? planets.find((p) => p.civilization?.hasShipyard) : undefined;
+  if (startCivilization?.civilization) startCivilization.civilization.produces = true;
+
+  const inhabited = civilizations.length > 0;
+  if (!random.chance(inhabited ? REFINERY_CHANCE.inhabited : REFINERY_CHANCE.empty)) return;
+  const count = !inhabited && random.chance(SECOND_REFINERY_CHANCE) ? 2 : 1;
+  for (let i = 0; i < count; i++) {
+    const free = bodies.filter((body) => !body.civilization && !body.refinery);
+    if (free.length === 0) return;
+    const weights = free.map((body) => REFINERY_KIND_WEIGHT[body.kind]);
+    let roll = random.range(
+      0,
+      weights.reduce((sum, w) => sum + w, 0)
+    );
+    const body = free.find((_, k) => (roll -= weights[k]!) < 0) ?? free.at(-1)!;
+    const owner = inhabited ? random.pick(civilizations) : null;
+    body.refinery = createRefinery(
+      random,
+      owner?.name ?? null,
+      owner?.techLevel ?? techLevelFor(random, tier)
+    );
+  }
+}
 
 /** Clear space between the ship's orbits around a planet and around its moons, or two moons. */
 const MOON_CLEARANCE = 4;
@@ -121,7 +160,8 @@ export function generateSystem(
         ? {
             name: civilizationName(random.pick, random.int(2, 3)),
             techLevel: techLevelFor(random, tier),
-            hasShipyard: random.chance(0.6)
+            hasShipyard: random.chance(0.6),
+            produces: false
           }
         : null;
     const planetOrbit = {
@@ -142,9 +182,11 @@ export function generateSystem(
           ? {
               name: civilizationName(random.pick, 2),
               techLevel: techLevelFor(random, tier),
-              hasShipyard: false
+              hasShipyard: false,
+              produces: false
             }
           : null,
+      refinery: null,
       parentId: planetId,
       parentOrbit: planetOrbit,
       moons: []
@@ -156,6 +198,7 @@ export function generateSystem(
       radius,
       ...planetOrbit,
       civilization,
+      refinery: null,
       parentId: null,
       parentOrbit: null,
       moons
@@ -194,9 +237,11 @@ export function generateSystem(
     planet.civilization = {
       name: civilizationName(random.pick, 2),
       techLevel: techLevelFor(random, tier),
-      hasShipyard: requireShipyard || random.chance(0.6)
+      hasShipyard: requireShipyard || random.chance(0.6),
+      produces: false
     };
   }
+  settleIndustry(random, planets, tier, requireShipyard);
   const produced = producedColour(economy);
   return {
     id,

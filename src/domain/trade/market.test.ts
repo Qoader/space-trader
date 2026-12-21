@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import type { Civilization } from '../economy/civilizations';
 import type { SystemEconomy } from '../economy/economy';
-import { marketQuotes, restock } from './market';
-import { TIERS } from '../economy/resources';
+import { marketQuotes, restock, type Market } from './market';
+import { RESOURCE_IDS, RESOURCES, TIERS } from '../economy/resources';
 
-const civ = (techLevel: number): Civilization => ({
-  name: 'Testians',
-  techLevel,
-  hasShipyard: true
+const settlement = (techLevel: number, produces = true): Market => ({
+  kind: 'settlement',
+  civilization: { name: 'Testians', techLevel, hasShipyard: true, produces }
+});
+
+const refinery = (techLevel: number, priceFactor = 0.8): Market => ({
+  kind: 'refinery',
+  refinery: { owner: null, techLevel, priceFactor }
 });
 
 const economy: SystemEconomy = {
@@ -16,39 +19,55 @@ const economy: SystemEconomy = {
 };
 
 describe('market stocks', () => {
-  it('holds every tier up to the tech level, and none of the consumed colour', () => {
-    const stock = restock(civ(3), economy, 7);
-    for (const tier of TIERS) {
-      expect(stock[`red${tier}`] > 0).toBe(tier <= 3);
-      expect(stock[`blue${tier}`]).toBe(0);
+  it('hold the produced colour up to the tech level, and nothing else', () => {
+    for (const market of [settlement(3), refinery(3)]) {
+      const stock = restock(market, economy, 7);
+      for (const tier of TIERS) expect(stock[`red${tier}`] > 0).toBe(tier <= 3);
+      for (const id of RESOURCE_IDS) if (RESOURCES[id].colour !== 'red') expect(stock[id]).toBe(0);
     }
   });
 
-  it('holds more of the produced colour than the neutral one, and more at higher tech', () => {
-    const total = (techLevel: number, colour: 'red' | 'green') => {
+  it('are empty at a settlement that lives on imports', () => {
+    const stock = restock(settlement(5, false), economy, 7);
+    expect(Object.values(stock).every((n) => n === 0)).toBe(true);
+  });
+
+  it('are larger at refineries and at higher tech', () => {
+    const total = (market: Market) => {
       let sum = 0;
-      for (let seed = 0; seed < 200; seed++)
-        sum += restock(civ(techLevel), economy, seed)[`${colour}1`];
+      for (let seed = 0; seed < 200; seed++) sum += restock(market, economy, seed).red1;
       return sum;
     };
-    expect(total(2, 'red')).toBeGreaterThan(total(2, 'green'));
-    expect(total(5, 'red')).toBeGreaterThan(total(1, 'red'));
+    expect(total(refinery(2))).toBeGreaterThan(total(settlement(2)));
+    expect(total(settlement(5))).toBeGreaterThan(total(settlement(1)));
   });
 
-  it('varies with the seed but repeats for the same seed', () => {
-    expect(restock(civ(3), economy, 1)).toEqual(restock(civ(3), economy, 1));
-    expect(restock(civ(3), economy, 1)).not.toEqual(restock(civ(3), economy, 2));
+  it('vary with the seed but repeat for the same seed', () => {
+    expect(restock(settlement(3), economy, 1)).toEqual(restock(settlement(3), economy, 1));
+    expect(restock(settlement(3), economy, 1)).not.toEqual(restock(settlement(3), economy, 2));
   });
+});
 
-  it('quotes gas in stock or in the hold, with no buy price when out of stock', () => {
-    const stock = restock(civ(1), economy, 3);
-    const quotes = marketQuotes(economy, stock, { blue4: 2 });
-    expect(quotes.map((q) => q.resource)).toEqual(['red1', 'green1', 'blue4']);
+describe('market quotes', () => {
+  it('quote gas in stock or in the hold, with no buy price when out of stock', () => {
+    const stock = restock(settlement(1), economy, 3);
+    const quotes = marketQuotes(settlement(1), economy, stock, { blue4: 2 });
+    expect(quotes.map((q) => q.resource)).toEqual(['red1', 'blue4']);
     expect(quotes.find((q) => q.resource === 'blue4')).toEqual({
       resource: 'blue4',
       stock: 0,
       buy: null,
       sell: Math.floor(17 * 1000 * 0.9)
     });
+  });
+
+  it('at a refinery quote only its stock, cheaper and with no sell price', () => {
+    const market = refinery(2, 0.8);
+    const stock = restock(market, economy, 3);
+    const quotes = marketQuotes(market, economy, stock, { blue4: 2 });
+    expect(quotes).toEqual([
+      { resource: 'red1', stock: stock.red1, buy: Math.round(7 * 0.8), sell: null },
+      { resource: 'red2', stock: stock.red2, buy: 56, sell: null }
+    ]);
   });
 });

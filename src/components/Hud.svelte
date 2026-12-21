@@ -42,7 +42,7 @@
 
 <nav class="hud-bottom" aria-label="Ship controls">
   {#if snapshot.view === 'system'}
-    {#if snapshot.orbiting?.civilization && !snapshot.docked}
+    {#if (snapshot.orbiting?.civilization || snapshot.orbiting?.refinery) && !snapshot.docked}
       <button class="primary" onclick={() => controller.dock()}>
         Dock at {snapshot.orbiting.name}
       </button>

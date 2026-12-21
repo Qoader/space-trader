@@ -80,6 +80,12 @@ no longer looks like a grid. As first built (now in `src/domain/world/starfield.
   system of tier ≤ k and none beyond.
 - **Tech.** Civilizations have tech level `1 + tier ± 1`, clamped to 1–5. The start system
   (`s0_0_b0`, in a cluster of at least 15 cells) always has a shipyard.
+- **Industry.** Half the settlements produce (sell their system's gas); the rest only import.
+  Refineries stand on bodies with no civilization (gas giants four times as likely): 40 % of
+  empty systems have one or two independent ones, 10 % of inhabited systems one owned by a
+  local civilization. An independent refinery's tech level is rolled like a civilization's.
+  `settleIndustry` draws last in `generateSystem`, so it never moves anything else
+  (`GENERATOR_VERSION` 8). The start planet always produces.
 - **Lazy and bounded.** `Galaxy` is `{ seed, sectors }`: sectors are built on demand from the
   seed alone (order never matters) and cached, at most 256. Query with `systemsNear` and
   `findSystem`. Planets are generated with their sector; that costs ~60 ms for 81 sectors cold,

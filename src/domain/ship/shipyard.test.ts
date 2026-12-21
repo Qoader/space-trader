@@ -4,7 +4,12 @@ import { createShip, MAX_UPGRADE_LEVEL, shipStats, UPGRADE_IDS } from './ship';
 import { hullsOffered, refit, repair, stationServices, upgrade, upgradeCost } from './shipyard';
 import { DEFAULT_LOOK, HULL_IDS, HULLS, REPAINT_PRICE } from './appearance';
 
-const farmers: Civilization = { name: 'Testians', techLevel: 2, hasShipyard: true };
+const farmers: Civilization = {
+  name: 'Testians',
+  techLevel: 2,
+  hasShipyard: true,
+  produces: true
+};
 
 describe('shipyard', () => {
   it('repairs only what is affordable', () => {

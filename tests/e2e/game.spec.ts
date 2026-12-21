@@ -17,7 +17,7 @@ test('docks, buys and sells goods at the starting civilization', async ({ page }
   const station = page.getByRole('dialog');
   await expect(station).toBeVisible();
 
-  // Trade the best-stocked tier 1 gas: every civilization sells its system's produced colour.
+  // Trade the best-stocked tier 1 gas: the start planet always sells its system's produced colour.
   // Read it from the market rather than hard-coding it, since it changes with generation.
   let colour = '';
   let most = 0;

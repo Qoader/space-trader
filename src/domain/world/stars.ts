@@ -118,6 +118,26 @@ export const ZONE_CIVILIZATION_CHANCE: Record<Zone, number> = {
   cold: 0.05
 };
 
+/** Chance that a settlement has a refinery and sells its system's gas; otherwise it only imports. */
+export const PRODUCER_CHANCE = 0.5;
+
+/**
+ * Chance that a system has refineries: an empty one has one or two independent refineries
+ * (two at `SECOND_REFINERY_CHANCE`); an inhabited one, rarely, one owned by its civilizations.
+ */
+export const REFINERY_CHANCE = { empty: 0.4, inhabited: 0.1 } as const;
+export const SECOND_REFINERY_CHANCE = 0.3;
+
+/** How likely a refinery is to stand on an empty body of each kind, relative to the others. */
+export const REFINERY_KIND_WEIGHT: Record<PlanetKind, number> = {
+  rocky: 1,
+  ocean: 1,
+  desert: 1,
+  ice: 1,
+  lava: 1,
+  gas: 4
+};
+
 /** Picks a key of `weights` with probability proportional to its weight. */
 export function pickWeighted<K extends string>(
   random: Random,

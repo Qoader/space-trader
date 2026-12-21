@@ -45,6 +45,8 @@ export type WorldRect = { x0: number; y0: number; x1: number; y1: number };
 /**
  * Every system inside `rect`, drawn for `viewport`. The galaxy is endless: draw only an area.
  * Systems the sensors have not scanned are dim grey dots: no gas colour, no civilizations.
+ * Scanned systems are ringed if they have civilizations, and marked with a small diamond if they
+ * have a refinery.
  */
 export function drawGalaxySystems(
   g: Graphics,
@@ -67,6 +69,10 @@ export function drawGalaxySystems(
     g.circle(p.x, p.y, 3.5).fill(system.starColor);
     if (systemBodies(system).some((body) => body.civilization))
       g.circle(p.x, p.y, 6).stroke({ color: COLORS.civilization, width: 1, alpha: 0.6 });
+    if (systemBodies(system).some((body) => body.refinery))
+      g.poly([p.x + 7, p.y - 9, p.x + 9.5, p.y - 6.5, p.x + 7, p.y - 4, p.x + 4.5, p.y - 6.5]).fill(
+        COLORS.refinery
+      );
   }
 }
 

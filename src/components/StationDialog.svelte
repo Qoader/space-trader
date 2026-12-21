@@ -23,8 +23,16 @@
   let dialog: HTMLDialogElement;
 
   const planet = $derived(snapshot.orbiting!);
-  const civ = $derived(planet.civilization!);
-  const shipyard = $derived(snapshot.services!.shipyard);
+  const market = $derived(snapshot.market!);
+  /** Who runs the station, and its tech level. */
+  const subtitle = $derived(
+    market.kind === 'settlement'
+      ? `${market.civilization.name} · tech ${market.civilization.techLevel}`
+      : `${market.refinery.owner ? `${market.refinery.owner} refinery` : 'Independent refinery'} · tech ${market.refinery.techLevel}`
+  );
+  /** A refinery only sells. */
+  const buysGas = $derived(market.kind === 'settlement');
+  const shipyard = $derived(snapshot.services?.shipyard ?? null);
   const look = $derived(draft ?? snapshot.ship.look);
   const cost = $derived(refitCost(snapshot.ship.look, look));
   /** The fitted hull and those this shipyard builds. */
@@ -55,7 +63,7 @@
   <header>
     <div>
       <h2 id="station-title">{planet.name}</h2>
-      <p>{civ.name} · tech {civ.techLevel}</p>
+      <p>{subtitle}</p>
     </div>
     <button onclick={() => controller.undock()}>Undock</button>
   </header>
@@ -86,7 +94,14 @@
     </div>
     <table class="market">
       <thead>
-        <tr><th>Good</th><th>Stock</th><th>Buy</th><th>Sell</th><th>Held</th><th></th></tr>
+        <tr>
+          <th>Good</th>
+          <th>Stock</th>
+          <th>Buy</th>
+          {#if buysGas}<th>Sell</th>{/if}
+          <th>Held</th>
+          <th></th>
+        </tr>
       </thead>
       <tbody>
         {#each snapshot.quotes as quote (quote.resource)}
@@ -103,12 +118,14 @@
                 <small>{quote.buy * qty}</small>
               {/if}
             </td>
-            <td>
-              {quote.sell}
-              {#if qty > 1}
-                <small>{quote.sell * qty}</small>
-              {/if}
-            </td>
+            {#if quote.sell !== null}
+              <td>
+                {quote.sell}
+                {#if qty > 1}
+                  <small>{quote.sell * qty}</small>
+                {/if}
+              </td>
+            {/if}
             <td>
               <span data-testid="held-{quote.resource}">{held}</span>
               {#if paid !== undefined}
@@ -125,13 +142,15 @@
               >
                 +
               </button>
-              <button
-                aria-label="Sell {qty} {info.name}"
-                disabled={held < qty}
-                onclick={() => controller.sell(quote.resource, qty)}
-              >
-                −
-              </button>
+              {#if quote.sell !== null}
+                <button
+                  aria-label="Sell {qty} {info.name}"
+                  disabled={held < qty}
+                  onclick={() => controller.sell(quote.resource, qty)}
+                >
+                  −
+                </button>
+              {/if}
             </td>
           </tr>
         {/each}

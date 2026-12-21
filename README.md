@@ -9,10 +9,16 @@ your sensors have scanned around the systems you have visited; upgrade them to s
 Planets and their moons may host civilizations: dock with them to trade gas, and at a
 planet's shipyard repair your hull and upgrade your ship (moon outposts have none). Gas comes in three colours (red, green, blue) and five tiers; each
 tier is worth ten times the one below, and a civilization refines every tier up to its tech level.
+Every settlement buys every gas, but only producers (those with a refinery) sell any: their
+system's produced colour. The others live on imports. Refineries stand on otherwise empty
+planets and moons, mostly in systems with no civilization (independent ones), rarely owned by
+a civilization of their system: they sell the system's produced colour, usually cheaper than
+any settlement, and buy nothing. A small orbiting station marks them.
 Your ship starts able to carry only tier 1: each level of the gas containment upgrade unlocks
 the next tier.
 Each star system produces one colour (cheap), consumes another (dear) and is neutral on the
-third, so buy low in one system and sell high in another. A star's colour shows the gas its
+third, so buy low in one system and sell high in another; a neutral colour sells for its
+middling price but is never on sale there. A star's colour shows the gas its
 system produces. Prices are fixed; markets hold limited
 stock, which restocks once you jump out of the system. Sold gas is consumed.
 
@@ -86,7 +92,8 @@ Domain (`src/domain/`, no Pixi, DOM or session state). Its slices form a chain: 
 played out in the world.
 
 - `economy/resources.ts`: the gases (colour × tier) and the tier price ladder.
-  `economy/civilizations.ts`: civilization data and names. `economy/economy.ts`: each system's
+  `economy/civilizations.ts`: civilization data and names. `economy/refineries.ts`: refineries
+  (owner, tech level, price factor) and their prices. `economy/economy.ts`: each system's
   gas economy (demand and seeded base price per colour, shared by its planets) and the fixed
   prices derived from it.
 - `ship/ship.ts`: ship state, upgrade levels and the stats derived from them.
@@ -103,8 +110,8 @@ played out in the world.
   - Internal to `world/`: `starfield.ts` (where stars are: the continuous starfield grown cell
     by cell, range tiers; see [the plan](docs/procedural-generation.md)),
     `systemGeneration.ts` (what a system holds), `names.ts`, `starColor.ts`.
-- `trade/market.ts`: the per-planet stocks rebuilt on each arrival, and the quotes a market
-  shows. `trade/trading.ts`: buying and selling gas.
+- `trade/market.ts`: the `Market` on a body (a settlement or a refinery), the per-planet
+  stocks rebuilt on each arrival, its prices and the quotes it shows. `trade/trading.ts`: buying and selling gas.
 - `travel/navigation.ts`: interstellar jumps (range, and how long a jump
   takes). `travel/flight.ts`: in-system motion: orbiting a planet and flying to another; the
   ship is always doing one or the other. `travel/exploration.ts`: fog of war: which systems the
@@ -116,7 +123,7 @@ ships and stocks are immutable.
 App (`src/app/`):
 
 - `state.ts`: the shape of one session's mutable state and the queries on it (current system,
-  orbited planet, docked civilization). `newGame.ts`: the state of a new game, or of a stored
+  orbited planet, docked market). `newGame.ts`: the state of a new game, or of a stored
   game checked against its galaxy.
 - `save.ts`: the `SavedGame` stored between visits (the state without its galaxy, which the seed
   rebuilds) and the checks a stored save must pass.

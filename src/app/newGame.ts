@@ -1,7 +1,7 @@
 import { orbitPose } from '../domain/travel/flight';
 import { startingPlanet, findSystem, type Galaxy } from '../domain/world/galaxy';
 import { findPlanet } from '../domain/world/system';
-import { restockSystem } from '../domain/trade/market';
+import { marketAt, restockSystem } from '../domain/trade/market';
 import { createShip } from '../domain/ship/ship';
 import type { SavedGame } from './save';
 import type { GameState } from './state';
@@ -44,7 +44,7 @@ export function restoredState(galaxy: Galaxy, saved: SavedGame): GameState {
   );
   if (saved.jump) findSystem(galaxy, saved.jump.toSystemId);
   for (const id of saved.visited) findSystem(galaxy, id);
-  if (saved.docked && !(planet.civilization && saved.stocks[planet.id])) {
+  if (saved.docked && !(marketAt(planet) && saved.stocks[planet.id])) {
     throw new Error(`Saved game docked at ${planet.id}, which has no market`);
   }
   // A flight's pose comes back on the first tick; until then the ship waits where it set off.

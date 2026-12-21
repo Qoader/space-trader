@@ -1,9 +1,8 @@
-import type { Civilization } from '../domain/economy/civilizations';
 import { findPlanet, type StarSystem } from '../domain/world/system';
 import { findSystem, type Galaxy } from '../domain/world/galaxy';
 import { type Planet } from '../domain/world/bodies';
 import type { ShipMode } from '../domain/travel/flight';
-import type { Stock, SystemStocks } from '../domain/trade/market';
+import { marketAt, type Market, type Stock, type SystemStocks } from '../domain/trade/market';
 import type { Ship } from '../domain/ship/ship';
 import type { Vec2 } from '../core/vector';
 
@@ -44,13 +43,14 @@ export const currentSystem = (state: GameState): StarSystem =>
 export const orbitingPlanet = (state: GameState): Planet | null =>
   state.mode.kind === 'orbiting' ? findPlanet(currentSystem(state), state.mode.planetId) : null;
 
-/** The civilization the ship is docked with, its planet and its market, or null. */
+/** The planet the ship is docked at, its market (settlement or refinery) and stock, or null. */
 export function dockedAt(
   state: GameState
-): { planet: Planet; civilization: Civilization; stock: Stock } | null {
+): { planet: Planet; market: Market; stock: Stock } | null {
   const planet = state.docked ? orbitingPlanet(state) : null;
-  if (!planet?.civilization) return null;
+  const market = planet && marketAt(planet);
+  if (!planet || !market) return null;
   const stock = state.stocks[planet.id];
   if (!stock) throw new Error(`No market stock for ${planet.id}`);
-  return { planet, civilization: planet.civilization, stock };
+  return { planet, market, stock };
 }

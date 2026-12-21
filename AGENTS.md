@@ -94,13 +94,20 @@ pnpm test:e2e      # Playwright; also runs in CI
 - Fog of war: the galaxy map shows details only for systems within sensor range of a visited
   system (`exploration.ts`). Sensor range always exceeds jump range, so the jump list and e2e
   tests that use it only ever see scanned systems.
+- Only producing settlements (`civilization.produces`, about half) and refineries sell gas, and
+  only the system's produced colour; consumer settlements sell nothing, refineries buy nothing.
+  The start planet always produces. Refineries (`planet.refinery`) stand only on bodies with no
+  civilization, so dock and market code goes through `marketAt(planet)`, never
+  `planet.civilization` alone. Unit tests that need a refinery search seeds for one (about 10 %
+  of start systems have one, e.g. seed 29). Producers and refineries are rolled by
+  `settleIndustry`, after every other draw of `generateSystem`, so changing them leaves planets
+  and civilizations in place (but still bump `GENERATOR_VERSION`).
 - Trade goods are gases: `ResourceId` is colour + tier (`red1` … `blue5`), labelled
   "Red gas T1" in the UI, so e2e buttons read e.g. "Buy 1 Blue gas T1". Markets list only gases in
-  stock or in the hold, and each planet stocks only tiers up to its tech level and never the
-  system's consumed colour. The UI does not show a system's demand, so the e2e trading test
+  stock or, at a settlement, in the hold, and each market stocks only tiers up to its tech level. The UI does not show a system's demand, so the e2e trading test
   trades the best-stocked tier 1 gas instead of hard-coding a colour, because every generator
   change moves seed 1's economy.
-  Unit tests can use the produced colour's tier 1, which every civilization in the system sells.
+  Unit tests can use the produced colour's tier 1, which every producer in the system sells.
 - The ship's look (`ship.look`: hull, paint, accent) is cosmetic. Colours sell at every shipyard
   for one flat fee; each shipyard builds two or three hulls, drawn from
   `hashSeed(seed, 'hulls', planetId)` outside generation, so changing that list needs no

@@ -119,12 +119,12 @@ describe('game controller', () => {
 });
 
 describe('moons', () => {
-  /** A seed whose start system has a moon with a civilization, and that moon. */
+  /** A seed whose start system has a moon with a producing civilization, and that moon. */
   const withMoonOutpost = () => {
     for (let seed = 1; ; seed++) {
       const controller = createGameController({ seed, speedMultiplier: 10 });
       const system = findSystem(controller.state.galaxy, controller.state.systemId);
-      const moon = systemBodies(system).find((b) => b.parentId && b.civilization);
+      const moon = systemBodies(system).find((b) => b.parentId && b.civilization?.produces);
       if (moon) return { controller, moon };
     }
   };
@@ -175,5 +175,41 @@ describe('fog of war', () => {
     controller.selectSystem(far!.id);
     expect(controller.getSnapshot().selectedJump?.system.id).toBe(far!.id);
     expect(controller.getSnapshot().selectedScanned).toBe(false);
+  });
+});
+
+describe('refineries', () => {
+  /** A game whose start system has a refinery, and the body it stands on. */
+  const withRefinery = () => {
+    for (let seed = 1; ; seed++) {
+      const controller = createGameController({ seed, speedMultiplier: 10 });
+      const refinery = systemBodies(currentSystem(controller.state)).find((b) => b.refinery);
+      if (refinery) return { controller, body: refinery };
+    }
+  };
+
+  it('can be docked at, sell the produced gas cheaper, and buy nothing', () => {
+    const { controller, body } = withRefinery();
+    const gas = producedGas(controller);
+    controller.dock();
+    const settlementPrice = controller.getSnapshot().quotes.find((q) => q.resource === gas)!.buy!;
+    controller.buy(gas, 1);
+    controller.undock();
+
+    controller.flyToPlanet(body.id);
+    runFor(controller, 5);
+    controller.dock();
+    const snapshot = controller.getSnapshot();
+    expect(snapshot.market?.kind).toBe('refinery');
+    expect(snapshot.services).toBeNull();
+    expect(snapshot.quotes.every((q) => q.resource.startsWith(gas.slice(0, -1)))).toBe(true);
+    const quote = snapshot.quotes.find((q) => q.resource === gas)!;
+    expect(quote.buy).toBeLessThanOrEqual(settlementPrice);
+    expect(quote.sell).toBeNull();
+    controller.sell(gas, 1);
+    expect(controller.getSnapshot().message).toBe('Refineries only sell.');
+    controller.buy(gas, 1);
+    expect(controller.getSnapshot().ship.cargo[gas]).toBe(2);
+    expect(() => controller.repair()).toThrow();
   });
 });

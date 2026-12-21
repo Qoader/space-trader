@@ -1,7 +1,7 @@
 import type { SystemEconomy } from '../domain/economy/economy';
 import type { ShipMode } from '../domain/travel/flight';
 import type { Planet } from '../domain/world/bodies';
-import { marketQuotes, type Quote } from '../domain/trade/market';
+import { marketQuotes, type Market, type Quote } from '../domain/trade/market';
 import { isScanned } from '../domain/travel/exploration';
 import { jumpOption, jumpOptions, type JumpOption } from '../domain/travel/navigation';
 import { hullsOffered, stationServices, type StationServices } from '../domain/ship/shipyard';
@@ -23,16 +23,20 @@ export type GameSnapshot = {
     name: string;
     kind: Planet['kind'];
     civilization: string | null;
+    /** True where a refinery stands. */
+    refinery: boolean;
     /** True for a moon. */
     moon: boolean;
   }[];
   mode: ShipMode;
   orbiting: Planet | null;
   docked: boolean;
+  /** The market the ship is docked at: a settlement or a refinery; null when not docked. */
+  market: Market | null;
   ship: Ship;
   stats: ShipStats;
   quotes: Quote[];
-  /** Repairs, upgrades and refits on offer where the ship is docked; null when not docked. */
+  /** Repairs, upgrades and refits on offer where the ship is docked; null except at a settlement. */
   services: StationServices | null;
   /** Systems within jump range, nearest first (galaxy map only). */
   jumps: JumpOption[];
@@ -63,21 +67,26 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
       name: p.name,
       kind: p.kind,
       civilization: p.civilization?.name ?? null,
+      refinery: p.refinery !== null,
       moon: p.parentId !== null
     })),
     mode: state.mode,
     orbiting: orbitingPlanet(state),
     docked: state.docked,
+    market: docked?.market ?? null,
     ship: state.ship,
     stats: shipStats(state.ship),
-    quotes: docked ? marketQuotes(system.economy, docked.stock, state.ship.cargo) : [],
-    services: docked
-      ? stationServices(
-          state.ship,
-          docked.civilization,
-          hullsOffered(state.galaxy.seed, docked.planet.id)
-        )
-      : null,
+    quotes: docked
+      ? marketQuotes(docked.market, system.economy, docked.stock, state.ship.cargo)
+      : [],
+    services:
+      docked?.market.kind === 'settlement'
+        ? stationServices(
+            state.ship,
+            docked.market.civilization,
+            hullsOffered(state.galaxy.seed, docked.planet.id)
+          )
+        : null,
     jumps,
     selectedJump,
     selectedScanned: selectedJump !== null && isScanned(state, selectedJump.system),

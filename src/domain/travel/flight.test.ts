@@ -24,6 +24,7 @@ const planet: Planet = {
   orbitPeriod: 60,
   orbitPhase: 0,
   civilization: null,
+  refinery: null,
   parentId: null,
   parentOrbit: null,
   moons: []

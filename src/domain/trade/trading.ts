@@ -1,5 +1,5 @@
-import { priceFor, type SystemEconomy } from '../economy/economy';
-import type { Stock } from './market';
+import type { SystemEconomy } from '../economy/economy';
+import { marketPrice, type Market, type Stock } from './market';
 import { RESOURCES, type ResourceId } from '../economy/resources';
 import { fail, type Result } from '../../core/result';
 import { cargoOf, freeCargo, shipStats, type Ship, type ShipResult } from '../ship/ship';
@@ -9,6 +9,7 @@ export type BuyResult = Result<{ ship: Ship; stock: Stock }>;
 
 export function buy(
   ship: Ship,
+  market: Market,
   economy: SystemEconomy,
   stock: Stock,
   resource: ResourceId,
@@ -20,7 +21,7 @@ export function buy(
     return fail(`Carrying tier ${tier} gas needs gas containment level ${tier - 1}.`);
   if (stock[resource] === 0) return fail('Out of stock.');
   if (qty > stock[resource]) return fail(`Only ${stock[resource]} in stock.`);
-  const cost = priceFor(economy, resource).buy * qty;
+  const cost = marketPrice(market, economy, resource).buy * qty;
   if (cost > ship.credits) return fail('Not enough credits.');
   if (qty > freeCargo(ship)) return fail('Not enough cargo space.');
   const held = cargoOf(ship, resource);
@@ -37,14 +38,17 @@ export function buy(
   };
 }
 
-/** Sold gas is consumed: it never returns to the market's stock. */
+/** Sold gas is consumed: it never returns to the market's stock. Refineries buy nothing. */
 export function sell(
   ship: Ship,
+  market: Market,
   economy: SystemEconomy,
   resource: ResourceId,
   qty: number
 ): ShipResult {
   if (!Number.isInteger(qty) || qty <= 0) return fail('Quantity must be a positive whole number.');
+  const price = marketPrice(market, economy, resource).sell;
+  if (price === null) return fail('Refineries only sell.');
   if (qty > cargoOf(ship, resource)) return fail('You do not carry that much.');
   const cargo = { ...ship.cargo, [resource]: cargoOf(ship, resource) - qty };
   const paid = { ...ship.paid };
@@ -54,6 +58,6 @@ export function sell(
   }
   return {
     ok: true,
-    ship: { ...ship, credits: ship.credits + priceFor(economy, resource).sell * qty, cargo, paid }
+    ship: { ...ship, credits: ship.credits + price * qty, cargo, paid }
   };
 }

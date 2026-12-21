@@ -48,7 +48,7 @@
   {#if snapshot.view === 'galaxy'}
     <JumpPanel {snapshot} controller={session.controller} />
   {/if}
-  {#if snapshot.docked && snapshot.orbiting?.civilization}
+  {#if snapshot.docked && snapshot.market}
     <StationDialog {snapshot} controller={session.controller} />
   {/if}
 </main>
