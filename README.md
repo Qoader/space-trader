@@ -50,6 +50,10 @@ without one. Rank and streak bonuses apply to imports only, never to the gas a s
 Every visit scatters salvage caches at some planets and moons (more in empty systems): fly to
 the sparkle to collect credits, free gas or nav data (experience).
 
+Docking at a settlement teaches you its system's prices: the galaxy map then marks the system
+with a chevron in the colour it pays most for, selecting it lists what it pays, and gas in your
+hold shows the best price you know elsewhere.
+
 Play it at <https://qoader.github.io/space-trader/>.
 
 ## Development

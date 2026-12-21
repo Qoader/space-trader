@@ -167,6 +167,7 @@
           {@const held = cargoOf(snapshot.ship, quote.resource)}
           {@const paid = snapshot.ship.paid[quote.resource]}
           {@const uncontained = info.tier > snapshot.stats.maxGasTier}
+          {@const best = snapshot.bestKnown[quote.resource]}
           {@const margin = paid !== undefined && quote.sell !== null ? quote.sell - paid : null}
           <tr
             data-testid="market-{quote.resource}"
@@ -199,6 +200,11 @@
               {#if margin !== null}
                 <small class="margin" title="Profit per unit if sold here">
                   {margin >= 0 ? '+' : '−'}{Math.abs(Math.round(margin))}/u
+                </small>
+              {/if}
+              {#if best && quote.sell !== null && best.sell > quote.sell}
+                <small class="best-known" title="Best price known elsewhere">
+                  {best.sell} @ {best.systemName}
                 </small>
               {/if}
             </td>

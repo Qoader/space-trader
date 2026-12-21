@@ -372,3 +372,30 @@ describe('salvage caches', () => {
     expect(controller.getSnapshot().fx.some((e) => e.kind === 'cache')).toBe(true);
   });
 });
+
+describe('trade intel', () => {
+  it('learns a system’s prices by docking at a settlement there, and recalls them later', () => {
+    const controller = createGameController({ seed: 1 });
+    const home = controller.state.systemId;
+    expect(controller.state.known.has(home)).toBe(false);
+    controller.dock();
+    expect(controller.state.known.has(home)).toBe(true);
+    controller.undock();
+
+    // Away from home, the map recalls what home pays, and gas aboard knows its best price there.
+    const gas = producedGas(controller);
+    controller.showGalaxy();
+    const option = controller.getSnapshot().jumps.find((j) => j.inRange)!;
+    controller.jumpTo(option.system.id);
+    runFor(controller, JUMP_SECONDS + 0.1);
+    controller.selectSystem(home);
+    const prices = controller.getSnapshot().selectedPrices!;
+    expect(prices).toHaveLength(3);
+    expect(prices[0]!.sell).toBeGreaterThanOrEqual(prices[2]!.sell);
+    controller.state.ship = { ...controller.state.ship, cargo: { [gas]: 1 } };
+    controller.selectSystem(null);
+    expect(controller.getSnapshot().bestKnown[gas]?.systemName).toBe(
+      findSystem(controller.state.galaxy, home).name
+    );
+  });
+});

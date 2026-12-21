@@ -235,6 +235,8 @@ export function createGameController({
       const market = planet && marketAt(planet);
       if (!planet || !market) return say('Nobody to dock with here.');
       state.docked = true;
+      if (market.kind === 'settlement' && !state.known.has(state.systemId))
+        state.known = new Set([...state.known, state.systemId]);
       if (market.kind === 'settlement' && !state.offers[planet.id]) {
         const offers = contractsOffered(
           galaxy,

@@ -23,6 +23,19 @@
       {target.distance.toFixed(1)} ly{#if snapshot.selectedScanned}
         · {starLabel(target.system)} · {target.system.planets.length} planets{/if}
     </p>
+    {#if snapshot.selectedPrices}
+      <p class="jump-prices" aria-label="Known prices">
+        Pays
+        {#each snapshot.selectedPrices as price, i (price.colour)}
+          <span class="price-pill" class:top={i === 0}>
+            <span class="gas-dot gas-{price.colour}" aria-hidden="true"></span>{price.sell}
+          </span>
+        {/each}
+        <small>per T1</small>
+      </p>
+    {:else if snapshot.selectedScanned && target.system.planets.some((p) => p.civilization || p.moons.some((m) => m.civilization))}
+      <p class="jump-prices unknown">Inhabited · dock there to learn its prices</p>
+    {/if}
     {#each snapshot.contracts.filter((c) => c.toSystemId === target.system.id) as contract (contract.id)}
       <p class="jump-contract">
         ▣ Deliver {contract.qty}

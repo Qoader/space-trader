@@ -23,6 +23,8 @@ export function createGalaxySystemsLayer() {
   const layer = new Container();
   layer.addChild(graphics);
   let drawn: { viewport: Viewport; rect: WorldRect; fog: string } | null = null;
+  /** What the drawing depends on besides the viewport: the fog and the known prices. */
+  const version = (state: GameState) => `${fogVersion(state)}|${state.known.size}`;
 
   const screenRect = (viewport: Viewport, width: number, height: number, margin: number) => {
     const a = screenToWorld(viewport, { x: -margin, y: -margin });
@@ -40,7 +42,7 @@ export function createGalaxySystemsLayer() {
       const k = drawn ? viewport.scale / drawn.viewport.scale : 1;
       const covered =
         drawn !== null &&
-        drawn.fog === fogVersion(state) &&
+        drawn.fog === version(state) &&
         k <= MAX_RESCALE &&
         k >= 1 / MAX_RESCALE &&
         visible.x0 >= drawn.rect.x0 &&
@@ -49,7 +51,7 @@ export function createGalaxySystemsLayer() {
         visible.y1 <= drawn.rect.y1;
       if (!covered) {
         const rect = screenRect(viewport, width, height, MARGIN_PX);
-        drawn = { viewport, rect, fog: fogVersion(state) };
+        drawn = { viewport, rect, fog: version(state) };
         drawGalaxySystems(graphics, state, viewport, rect);
       }
       // Drawn at screen point s for the drawing's viewport; now at centre + (s − centre₀)·k.

@@ -12,7 +12,7 @@ import type { Cache } from '../domain/travel/caches';
 import { RESOURCE_IDS } from '../domain/economy/resources';
 
 /** Bump when `SavedGame` or anything it holds (e.g. `Ship`) changes shape. */
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 
 /**
  * A game session as stored between visits: the whole state except the galaxy, which is rebuilt
@@ -31,6 +31,7 @@ export type SavedGame = {
   jump: JumpInProgress | null;
   ship: Ship;
   visited: string[];
+  known: string[];
   jumps: number;
   stocks: SystemStocks;
   soldParts: string[];
@@ -55,6 +56,7 @@ export function saveGame(state: GameState): SavedGame {
     jump: state.jump,
     ship: state.ship,
     visited: [...state.visited],
+    known: [...state.known],
     jumps: state.jumps,
     stocks: state.stocks,
     soldParts: [...state.soldParts],
@@ -177,6 +179,8 @@ export function parseSave(text: string | null): SavedGame | null {
     isShip(value.ship) &&
     Array.isArray(value.visited) &&
     value.visited.every((id) => typeof id === 'string') &&
+    Array.isArray(value.known) &&
+    value.known.every((id) => typeof id === 'string') &&
     Number.isInteger(value.jumps) &&
     isRecord(value.stocks) &&
     Object.values(value.stocks).every((s) => isRecord(s) && Object.values(s).every(isNumber)) &&

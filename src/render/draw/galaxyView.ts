@@ -5,7 +5,8 @@ import { systemBodies } from '../../domain/world/system';
 import { shipStats } from '../../domain/ship/ship';
 import { JUMP_CHARGE_SECONDS, JUMP_TRAVEL_SECONDS } from '../../domain/travel/navigation';
 import { currentSystem, type GameState, type JumpInProgress } from '../../app/state';
-import { COLORS } from '../palette';
+import { COLORS, GAS_COLORS } from '../palette';
+import { GAS_COLOURS } from '../../domain/economy/resources';
 import { worldToScreen, type Viewport } from '../viewport';
 import { drawShipJumping, drawShipMarker } from './ship';
 
@@ -84,7 +85,7 @@ export type WorldRect = { x0: number; y0: number; x1: number; y1: number };
  * Every system inside `rect`, drawn for `viewport`. The galaxy is endless: draw only an area.
  * Systems the sensors have not scanned are dim grey dots: no gas colour, no civilizations.
  * Scanned systems are ringed if they have civilizations, and marked with a small diamond if they
- * have a refinery.
+ * have a refinery. Systems whose prices are known carry a chevron in the colour they pay most for.
  */
 export function drawGalaxySystems(
   g: Graphics,
@@ -107,6 +108,14 @@ export function drawGalaxySystems(
     g.circle(p.x, p.y, 3.5).fill(system.starColor);
     if (systemBodies(system).some((body) => body.civilization))
       g.circle(p.x, p.y, 6).stroke({ color: COLORS.civilization, width: 1, alpha: 0.6 });
+    if (state.known.has(system.id)) {
+      // The colour it pays most for: a small upward chevron under the star.
+      const consumed = GAS_COLOURS.find((c) => system.economy.demand[c] === 'consumes');
+      if (consumed)
+        g.poly([p.x - 4, p.y + 12, p.x, p.y + 8, p.x + 4, p.y + 12, p.x, p.y + 10]).fill(
+          GAS_COLORS[consumed]
+        );
+    }
     if (systemBodies(system).some((body) => body.refinery))
       g.poly([p.x + 7, p.y - 9, p.x + 9.5, p.y - 6.5, p.x + 7, p.y - 4, p.x + 4.5, p.y - 6.5]).fill(
         COLORS.refinery

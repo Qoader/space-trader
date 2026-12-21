@@ -21,6 +21,8 @@ import {
 import { cargoOf } from '../domain/ship/ship';
 import { jumpsLeft, type Contract } from '../domain/trade/contracts';
 import { STREAK_HEAT, streakBonus, type Streak } from '../domain/career/streak';
+import { priceFor } from '../domain/economy/economy';
+import { GAS_COLOURS, type GasColour, type ResourceId } from '../domain/economy/resources';
 import {
   currentSystem,
   dockedAt,
@@ -64,6 +66,13 @@ export type GameSnapshot = {
   selectedJump: JumpOption | null;
   /** Whether the sensors have scanned the selected system; if not, the map hides its details. */
   selectedScanned: boolean;
+  /**
+   * What the selected system pays for each colour's tier 1, best first, if its prices are known
+   * (the ship has docked at one of its settlements); null if not.
+   */
+  selectedPrices: { colour: GasColour; sell: number }[] | null;
+  /** For each gas aboard, the best price known in another system, if any. */
+  bestKnown: Partial<Record<ResourceId, { sell: number; systemName: string }>>;
   /** Name of the system a jump under way is heading to. */
   jumpingTo: string | null;
   career: {
@@ -122,6 +131,22 @@ function careerSnapshot(state: GameState): GameSnapshot['career'] {
   };
 }
 
+/** The best price known elsewhere for each gas aboard: where to haul it. */
+function bestKnownPrices(state: GameState): GameSnapshot['bestKnown'] {
+  const best: GameSnapshot['bestKnown'] = {};
+  const held = Object.keys(state.ship.cargo) as ResourceId[];
+  if (held.length === 0) return best;
+  for (const id of state.known) {
+    if (id === state.systemId) continue;
+    const system = findSystem(state.galaxy, id);
+    for (const resource of held) {
+      const { sell } = priceFor(system.economy, resource);
+      if (sell > (best[resource]?.sell ?? 0)) best[resource] = { sell, systemName: system.name };
+    }
+  }
+  return best;
+}
+
 export function buildSnapshot(state: GameState, version: number): GameSnapshot {
   const system = currentSystem(state);
   const career = careerSnapshot(state);
@@ -172,6 +197,14 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
     jumps,
     selectedJump,
     selectedScanned: selectedJump !== null && isScanned(state, selectedJump.system),
+    selectedPrices:
+      selectedJump && state.known.has(selectedJump.system.id)
+        ? GAS_COLOURS.map((colour) => ({
+            colour,
+            sell: priceFor(selectedJump.system.economy, `${colour}1`).sell
+          })).sort((a, b) => b.sell - a.sell)
+        : null,
+    bestKnown: bestKnownPrices(state),
     jumpingTo: state.jump ? findSystem(state.galaxy, state.jump.toSystemId).name : null,
     career,
     contracts: [...state.contracts]

@@ -9,6 +9,9 @@ export const PLANET_COLORS: Record<PlanetKind, number> = {
   gas: 0xc59ad6
 };
 
+/** Each gas colour, as drawn on the map. */
+export const GAS_COLORS = { red: 0xff5a5a, green: 0x5cf08f, blue: 0x5ab0ff } as const;
+
 export const COLORS = {
   space: 0x05070f,
   orbit: 0x26304d,

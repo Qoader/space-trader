@@ -58,6 +58,8 @@ export type GameState = {
   visited: Set<string>;
   /** Jumps made so far; seeds each arrival's restock. */
   jumps: number;
+  /** Systems whose prices the captain knows: those where the ship has docked at a settlement. */
+  known: Set<string>;
   /** Market stocks of the current system. Rebuilt on arrival, so leaving restocks it. */
   stocks: SystemStocks;
   /** Shipyard parts bought so far (`partKey`): each was a single unit, so it is never on sale again. */

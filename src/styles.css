@@ -1582,3 +1582,36 @@ button.danger {
 .fx-cache-icon {
   color: #9ff7ff;
 }
+
+/* Trade intel */
+.jump-prices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+.jump-prices.unknown {
+  font-style: italic;
+}
+.price-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.4rem;
+  border: 1px solid #ffffff22;
+  border-radius: 1rem;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.price-pill .gas-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-right: 0.25rem;
+}
+.price-pill.top {
+  border-color: var(--gold);
+  color: var(--gold);
+  box-shadow: 0 0 8px #ffd36e44;
+}
+.market .best-known {
+  color: #9fd8ff;
+}
