@@ -4,9 +4,10 @@ import type { SystemStocks } from '../domain/trade/market';
 import { SLOT_IDS, MAX_GRADE, type Ship } from '../domain/ship/ship';
 import { isHullId, isPaintId } from '../domain/ship/appearance';
 import type { GameState, JumpInProgress, View } from './state';
+import { TRACK_IDS, type Career } from '../domain/career/career';
 
 /** Bump when `SavedGame` or anything it holds (e.g. `Ship`) changes shape. */
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 /**
  * A game session as stored between visits: the whole state except the galaxy, which is rebuilt
@@ -28,6 +29,7 @@ export type SavedGame = {
   jumps: number;
   stocks: SystemStocks;
   soldParts: string[];
+  career: Career;
 };
 
 export function saveGame(state: GameState): SavedGame {
@@ -45,7 +47,8 @@ export function saveGame(state: GameState): SavedGame {
     visited: [...state.visited],
     jumps: state.jumps,
     stocks: state.stocks,
-    soldParts: [...state.soldParts]
+    soldParts: [...state.soldParts],
+    career: state.career
   };
 }
 
@@ -89,6 +92,19 @@ function isMode(value: unknown): value is ShipMode {
   );
 }
 
+function isCareer(value: unknown): value is Career {
+  if (!isRecord(value) || !isNumber(value.xp)) return false;
+  const { stats, levels } = value;
+  return (
+    isRecord(stats) &&
+    ['profit', 'sales', 'visited', 'farthest', 'parts', 'contracts', 'bestSale'].every((key) =>
+      isNumber(stats[key])
+    ) &&
+    isRecord(levels) &&
+    TRACK_IDS.every((id) => Number.isInteger(levels[id]) && (levels[id] as number) >= 0)
+  );
+}
+
 const isJump = (value: unknown): value is JumpInProgress | null =>
   value === null ||
   (isRecord(value) &&
@@ -127,6 +143,7 @@ export function parseSave(text: string | null): SavedGame | null {
     isRecord(value.stocks) &&
     Object.values(value.stocks).every((s) => isRecord(s) && Object.values(s).every(isNumber)) &&
     Array.isArray(value.soldParts) &&
-    value.soldParts.every((key) => typeof key === 'string');
+    value.soldParts.every((key) => typeof key === 'string') &&
+    isCareer(value.career);
   return valid ? (value as SavedGame) : null;
 }

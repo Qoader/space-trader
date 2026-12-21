@@ -1,7 +1,10 @@
 <script lang="ts">
+  import { Tween } from 'svelte/motion';
+  import { cubicOut } from 'svelte/easing';
   import type { GameController } from '../app/gameController';
   import type { GameSnapshot } from '../app/snapshot';
   import { cargoUsed } from '../domain/economy/resources';
+  import CareerPanel from './CareerPanel.svelte';
 
   let {
     snapshot,
@@ -10,6 +13,32 @@
   }: { snapshot: GameSnapshot; controller: GameController; onNewGalaxy: () => void } = $props();
 
   const pct = (value: number, max: number) => Math.round((value / max) * 100);
+  let careerOpen = $state(false);
+
+  // The shown credits roll toward the real figure; the test id carries the exact value.
+  const shownCredits = new Tween(0, { duration: 650, easing: cubicOut });
+  let creditsPulse = $state<'up' | 'down' | null>(null);
+  let lastCredits: number | null = null;
+  let pulseTimer: ReturnType<typeof setTimeout> | undefined;
+  $effect(() => {
+    const credits = snapshot.ship.credits;
+    if (lastCredits === null) shownCredits.set(credits, { duration: 0 });
+    else if (credits !== lastCredits) {
+      shownCredits.target = credits;
+      creditsPulse = credits > lastCredits ? 'up' : 'down';
+      clearTimeout(pulseTimer);
+      pulseTimer = setTimeout(() => (creditsPulse = null), 700);
+    }
+    lastCredits = credits;
+  });
+
+  const cargo = $derived(cargoUsed(snapshot.ship.cargo));
+  const cargoFull = $derived(cargo >= snapshot.stats.cargoCapacity);
+  const hullPct = $derived(pct(snapshot.ship.hull, snapshot.stats.maxHull));
+  /** The goal nearest completion glows, to pull the eye to it. */
+  const hottest = $derived(
+    snapshot.career.goals.reduce((best, g) => (g.fraction > best.fraction ? g : best))
+  );
 </script>
 
 <header class="hud-top">
@@ -18,32 +47,71 @@
     <span class="seed">Galaxy <span data-testid="seed">{snapshot.seed}</span></span>
   </div>
   <dl class="gauges">
-    <div>
+    <div class:pulse-up={creditsPulse === 'up'} class:pulse-down={creditsPulse === 'down'}>
       <dt>Credits</dt>
-      <dd data-testid="credits">{snapshot.ship.credits}</dd>
+      <dd>
+        <span class="sr-only" data-testid="credits">{snapshot.ship.credits}</span>
+        <span aria-hidden="true">{Math.round(shownCredits.current).toLocaleString('en-US')}</span>
+      </dd>
     </div>
-    <div>
+    <div class:warn={hullPct < 50}>
       <dt>Hull</dt>
-      <dd data-testid="hull">{pct(snapshot.ship.hull, snapshot.stats.maxHull)}%</dd>
+      <dd data-testid="hull">{hullPct}%</dd>
     </div>
-    <div>
+    <div class:full={cargoFull}>
       <dt>Cargo</dt>
-      <dd data-testid="cargo">{cargoUsed(snapshot.ship.cargo)}/{snapshot.stats.cargoCapacity}</dd>
+      <dd data-testid="cargo">{cargo}/{snapshot.stats.cargoCapacity}</dd>
+    </div>
+    <div class="rank-cell">
+      {#key snapshot.career.rank.index}
+        <button
+          class="rank-badge"
+          aria-label="Career: {snapshot.career.rank.title}"
+          onclick={() => (careerOpen = true)}
+        >
+          <span class="label"><span aria-hidden="true">★</span> Rank</span>
+          <span class="value" data-testid="rank">{snapshot.career.rank.title}</span>
+          <span class="rank-bar" aria-hidden="true">
+            <span style:--fill={snapshot.career.rankFraction}></span>
+          </span>
+        </button>
+      {/key}
     </div>
   </dl>
+  <ul class="goals" aria-label="Goals">
+    {#each snapshot.career.goals as goal (goal.track)}
+      <li
+        class="goal goal-{goal.track}"
+        class:hot={goal === hottest && goal.fraction >= 0.5}
+        title="{goal.title} · {goal.reward} cr"
+      >
+        {#key goal.level}
+          <span class="goal-inner">
+            <span class="goal-icon" aria-hidden="true">{goal.icon}</span>
+            <span class="goal-text">{goal.title}</span>
+            <span class="goal-bar" aria-hidden="true">
+              <span style:--fill={goal.fraction}></span>
+            </span>
+          </span>
+        {/key}
+      </li>
+    {/each}
+  </ul>
 </header>
 
 {#if snapshot.message && !snapshot.docked}
-  <div class="toast" role="status">
-    <span>{snapshot.message}</span>
-    <button aria-label="Dismiss message" onclick={() => controller.dismissMessage()}>×</button>
-  </div>
+  {#key snapshot.message}
+    <div class="toast" role="status">
+      <span>{snapshot.message}</span>
+      <button aria-label="Dismiss message" onclick={() => controller.dismissMessage()}>×</button>
+    </div>
+  {/key}
 {/if}
 
 <nav class="hud-bottom" aria-label="Ship controls">
   {#if snapshot.view === 'system'}
     {#if (snapshot.orbiting?.civilization || snapshot.orbiting?.refinery) && !snapshot.docked}
-      <button class="primary" onclick={() => controller.dock()}>
+      <button class="primary dock-button" onclick={() => controller.dock()}>
         Dock at {snapshot.orbiting.name}
       </button>
     {/if}
@@ -54,3 +122,7 @@
     <button onclick={onNewGalaxy} disabled={snapshot.jumpingTo !== null}>New galaxy</button>
   {/if}
 </nav>
+
+{#if careerOpen}
+  <CareerPanel career={snapshot.career} seed={snapshot.seed} onClose={() => (careerOpen = false)} />
+{/if}

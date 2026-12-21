@@ -25,6 +25,12 @@ middling price but is never on sale there. A star's colour shows the gas its
 system produces. Prices are fixed; markets hold limited
 stock, which restocks once you jump out of the system. Sold gas is consumed.
 
+A captain's career runs alongside: three goal tracks (Trade: lifetime profit, Explore: systems
+visited, Frontier: distance from home) each show their next goal in the HUD, pay credits the
+moment it is reached and reveal the next. Profit, new systems, parts and goals earn experience
+that climbs twelve ranks; each rank adds 2 % to what every sale pays. Tap the rank to see the
+career.
+
 Play it at <https://qoader.github.io/space-trader/>.
 
 ## Development
@@ -116,6 +122,8 @@ played out in the world.
     `systemGeneration.ts` (what a system holds), `names.ts`, `starColor.ts`.
 - `trade/market.ts`: the `Market` on a body (a settlement or a refinery), the per-planet
   stocks rebuilt on each arrival, its prices and the quotes it shows. `trade/trading.ts`: buying and selling gas.
+- `career/career.ts`: the captain's career: lifetime stats, the three goal tracks and their
+  rewards, ranks and their sale bonus. Depends on no other slice: the controller feeds it.
 - `travel/navigation.ts`: interstellar jumps (range, and how long a jump
   takes). `travel/flight.ts`: in-system motion: orbiting a planet and flying to another; the
   ship is always doing one or the other. `travel/exploration.ts`: fog of war: which systems the
@@ -160,4 +168,6 @@ or a new random galaxy), picks random seeds and writes saves to localStorage.
 
 UI (`src/components/`): Svelte components render the snapshot and call controller commands.
 `Hud.svelte` (gauges, controls, destinations), `JumpPanel.svelte` (galaxy map targets),
-`StationDialog.svelte` (market and shipyard).
+`StationDialog.svelte` (market and shipyard), `CareerPanel.svelte` (rank, goals, stats),
+`FxLayer.svelte` (celebrations of the controller's `fx` events: profit floats, goal banners,
+rank-ups).

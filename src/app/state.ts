@@ -7,11 +7,24 @@ import type { Ship } from '../domain/ship/ship';
 import { partKey, partsOffered, type PartOffer } from '../domain/ship/shipyard';
 import type { Civilization } from '../domain/economy/civilizations';
 import type { Vec2 } from '../core/vector';
+import type { Career, Goal, Rank } from '../domain/career/career';
+import type { ResourceId } from '../domain/economy/resources';
 
 export type View = 'system' | 'galaxy';
 
 /** A jump under way: the ship charges, then crosses the galaxy map, then arrives. */
 export type JumpInProgress = { fromSystemId: string; toSystemId: string; startedAt: number };
+
+/**
+ * Something the UI celebrates once: a sale's profit, a goal reached, a rank gained. Not saved;
+ * ids only grow, so the UI plays each event it has not seen yet.
+ */
+export type FxEvent = { id: number } & (
+  | { kind: 'sale'; resource: ResourceId; qty: number; profit: number }
+  | { kind: 'goal'; goal: Goal }
+  | { kind: 'rank'; rank: Rank; bonus: number }
+  | { kind: 'discovery'; systemName: string; xp: number }
+);
 
 /** One game session's mutable state, owned by the game controller. */
 export type GameState = {
@@ -38,6 +51,9 @@ export type GameState = {
   stocks: SystemStocks;
   /** Shipyard parts bought so far (`partKey`): each was a single unit, so it is never on sale again. */
   soldParts: Set<string>;
+  career: Career;
+  /** Recent events for the UI to celebrate, oldest first; only the last few are kept. */
+  fx: FxEvent[];
   message: string | null;
 };
 

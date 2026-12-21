@@ -5,6 +5,7 @@
   import Hud from './components/Hud.svelte';
   import StationDialog from './components/StationDialog.svelte';
   import JumpPanel from './components/JumpPanel.svelte';
+  import FxLayer from './components/FxLayer.svelte';
 
   const store = browserStore();
   const search = window.location.search;
@@ -51,4 +52,7 @@
   {#if snapshot.docked && snapshot.market}
     <StationDialog {snapshot} controller={session.controller} />
   {/if}
+  {#key session}
+    <FxLayer fx={snapshot.fx} />
+  {/key}
 </main>

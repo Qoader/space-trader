@@ -1,0 +1,106 @@
+<script lang="ts">
+  import type { GameSnapshot } from '../app/snapshot';
+  import { RANKS, SALE_BONUS_PER_RANK } from '../domain/career/career';
+
+  let {
+    career,
+    seed,
+    onClose
+  }: { career: GameSnapshot['career']; seed: number; onClose: () => void } = $props();
+  let dialog: HTMLDialogElement;
+
+  $effect(() => {
+    if (!dialog.open) dialog.showModal();
+  });
+
+  const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
+  const STATS = $derived([
+    ['Lifetime profit', `${fmt(career.stats.profit)} cr`],
+    ['Best single sale', `${fmt(career.stats.bestSale)} cr`],
+    ['Sales', fmt(career.stats.sales)],
+    ['Systems visited', fmt(career.stats.visited)],
+    ['Farthest from home', `${fmt(career.stats.farthest)} ly`],
+    ['Parts fitted', fmt(career.stats.parts)],
+    ['Contracts', fmt(career.stats.contracts)]
+  ]);
+</script>
+
+<dialog
+  bind:this={dialog}
+  class="career"
+  aria-labelledby="career-title"
+  oncancel={(e) => {
+    e.preventDefault();
+    onClose();
+  }}
+  onclick={(e) => e.target === dialog && onClose()}
+>
+  <header>
+    <div>
+      <p class="career-kicker">Captain's career · galaxy {seed}</p>
+      <h2 id="career-title">
+        <span class="career-star" aria-hidden="true">★</span>{career.rank.title}
+      </h2>
+    </div>
+    <button onclick={onClose}>Close</button>
+  </header>
+
+  <div class="career-rank">
+    <div class="rank-track" aria-hidden="true">
+      <span style:--fill={career.rankFraction}></span>
+    </div>
+    <p>
+      {#if career.next}
+        {fmt(career.xp)} / {fmt(career.next.xp)} xp to <strong>{career.next.title}</strong>
+      {:else}
+        Top rank reached: {fmt(career.xp)} xp
+      {/if}
+    </p>
+    <p class="perk">
+      Sales pay <strong>+{Math.round(career.saleBonus * 100)}%</strong>
+      {#if career.next}· next rank +{Math.round(
+          (career.saleBonus + SALE_BONUS_PER_RANK) * 100
+        )}%{/if}
+    </p>
+  </div>
+
+  <h3>Goals</h3>
+  <ul class="career-goals">
+    {#each career.goals as goal (goal.track)}
+      <li class="goal-{goal.track}">
+        <span class="goal-icon" aria-hidden="true">{goal.icon}</span>
+        <div>
+          <strong>{goal.title}</strong>
+          <div class="goal-bar"><span style:--fill={goal.fraction}></span></div>
+          <small>
+            {fmt(goal.progress)} / {fmt(goal.target)}
+            {goal.unit} · reward {fmt(goal.reward)} cr · goal {goal.level + 1}
+          </small>
+        </div>
+      </li>
+    {/each}
+  </ul>
+
+  <h3>Ranks</h3>
+  <ol class="rank-ladder">
+    {#each RANKS as rank (rank.index)}
+      <li
+        class:done={rank.index < career.rank.index}
+        class:current={rank.index === career.rank.index}
+      >
+        <span>{rank.title}</span>
+        <small>{fmt(rank.xp)} xp · +{Math.round(rank.index * SALE_BONUS_PER_RANK * 100)}%</small>
+      </li>
+    {/each}
+  </ol>
+
+  <h3>Log</h3>
+  <dl class="career-stats">
+    {#each STATS as [label, value] (label)}
+      <div>
+        <dt>{label}</dt>
+        <dd>{value}</dd>
+      </div>
+    {/each}
+  </dl>
+</dialog>

@@ -9,10 +9,21 @@ import { shipStats, type Ship, type ShipStats } from '../domain/ship/ship';
 import { findSystem } from '../domain/world/galaxy';
 import { systemBodies } from '../domain/world/system';
 import {
+  currentGoal,
+  nextRank,
+  rankFor,
+  saleBonus,
+  TRACK_IDS,
+  type CareerStats,
+  type Goal,
+  type Rank
+} from '../domain/career/career';
+import {
   currentSystem,
   dockedAt,
   orbitingPlanet,
   partsForSale,
+  type FxEvent,
   type GameState,
   type View
 } from './state';
@@ -52,11 +63,40 @@ export type GameSnapshot = {
   selectedScanned: boolean;
   /** Name of the system a jump under way is heading to. */
   jumpingTo: string | null;
+  career: {
+    rank: Rank;
+    next: Rank | null;
+    xp: number;
+    /** Progress from this rank to the next, 0 to 1 (1 at the top). */
+    rankFraction: number;
+    /** What sales pay on top of the market price, e.g. 0.04. */
+    saleBonus: number;
+    goals: Goal[];
+    stats: CareerStats;
+  };
+  /** Recent events to celebrate, oldest first. */
+  fx: FxEvent[];
   message: string | null;
 };
 
+function careerSnapshot(state: GameState): GameSnapshot['career'] {
+  const { career } = state;
+  const rank = rankFor(career.xp);
+  const next = nextRank(rank);
+  return {
+    rank,
+    next,
+    xp: career.xp,
+    rankFraction: next ? (career.xp - rank.xp) / (next.xp - rank.xp) : 1,
+    saleBonus: saleBonus(rank),
+    goals: TRACK_IDS.map((id) => currentGoal(career, id)),
+    stats: career.stats
+  };
+}
+
 export function buildSnapshot(state: GameState, version: number): GameSnapshot {
   const system = currentSystem(state);
+  const career = careerSnapshot(state);
   const docked = dockedAt(state);
   const jumps = state.view === 'galaxy' ? jumpOptions(state.ship, state.galaxy, system) : [];
   // The map may select any system it shows, in range or not, scanned or not.
@@ -84,7 +124,13 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
     ship: state.ship,
     stats: shipStats(state.ship),
     quotes: docked
-      ? marketQuotes(docked.market, system.economy, docked.stock, state.ship.cargo)
+      ? marketQuotes(
+          docked.market,
+          system.economy,
+          docked.stock,
+          state.ship.cargo,
+          career.saleBonus
+        )
       : [],
     services:
       docked?.market.kind === 'settlement'
@@ -99,6 +145,8 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
     selectedJump,
     selectedScanned: selectedJump !== null && isScanned(state, selectedJump.system),
     jumpingTo: state.jump ? findSystem(state.galaxy, state.jump.toSystemId).name : null,
+    career,
+    fx: state.fx,
     message: state.message
   };
 }

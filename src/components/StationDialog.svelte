@@ -87,6 +87,11 @@
 
   <p class="wallet">
     Credits <strong data-testid="station-credits">{snapshot.ship.credits}</strong>
+    {#if buysGas && snapshot.career.saleBonus > 0}
+      <span class="bonus-chip" title="Your rank raises what sales pay">
+        ★ {snapshot.career.rank.title} +{Math.round(snapshot.career.saleBonus * 100)}% on sales
+      </span>
+    {/if}
   </p>
 
   {#if tab === 'market'}
@@ -112,8 +117,13 @@
           {@const held = cargoOf(snapshot.ship, quote.resource)}
           {@const paid = snapshot.ship.paid[quote.resource]}
           {@const uncontained = info.tier > snapshot.stats.maxGasTier}
-          <tr data-testid="market-{quote.resource}">
-            <td>{info.icon} {info.name}</td>
+          {@const margin = paid !== undefined && quote.sell !== null ? quote.sell - paid : null}
+          <tr
+            data-testid="market-{quote.resource}"
+            class:profitable={margin !== null && margin > 0}
+            class:losing={margin !== null && margin < 0}
+          >
+            <td><span class="gas-dot gas-{info.colour}" aria-hidden="true"></span>{info.name}</td>
             <td data-testid="stock-{quote.resource}">{quote.stock}</td>
             <td>
               {quote.buy ?? '—'}
@@ -134,6 +144,11 @@
               {#if paid !== undefined}
                 <small data-testid="paid-{quote.resource}" title="Average price paid">
                   @{Math.round(paid)}
+                </small>
+              {/if}
+              {#if margin !== null}
+                <small class="margin" title="Profit per unit if sold here">
+                  {margin >= 0 ? '+' : '−'}{Math.abs(Math.round(margin))}/u
                 </small>
               {/if}
             </td>

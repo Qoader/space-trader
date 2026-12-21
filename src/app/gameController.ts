@@ -20,6 +20,21 @@ import type { ShipLook } from '../domain/ship/appearance';
 import { buildSnapshot, type GameSnapshot } from './snapshot';
 import { currentSystem, dockedAt, orbitingPlanet, partsForSale } from './state';
 import { buy, sell } from '../domain/trade/trading';
+import {
+  advanceCareer,
+  NEW_SYSTEM_XP,
+  rankFor,
+  saleBonus,
+  type CareerProgress
+} from '../domain/career/career';
+import { distance } from '../core/vector';
+import type { FxEvent } from './state';
+
+/** How many recent events the state keeps for the UI. */
+const FX_KEPT = 12;
+
+/** Events are spread over the union, so `Omit` must be too. */
+type FxPayload = FxEvent extends infer E ? (E extends FxEvent ? Omit<E, 'id'> : never) : never;
 
 export type GameControllerOptions = {
   /** Galaxy of a new game. Ignored when `saved` is given. */
@@ -53,6 +68,23 @@ export function createGameController({
     snapshot = buildSnapshot(state, version);
     for (const listener of listeners) listener(snapshot);
   }
+
+  let fxId = 0;
+  /** Queues an event for the UI to celebrate; the next publish carries it. */
+  function fx(event: FxPayload) {
+    state.fx = [...state.fx, { ...event, id: ++fxId } as FxEvent].slice(-FX_KEPT);
+  }
+
+  /** Moves the career on: goals reached pay their credits at once, and are celebrated. */
+  function progress(change: CareerProgress) {
+    const result = advanceCareer(state.career, change);
+    state.career = result.career;
+    if (result.credits > 0)
+      state.ship = { ...state.ship, credits: state.ship.credits + result.credits };
+    for (const event of result.events) fx(event);
+  }
+
+  const bonus = () => saleBonus(rankFor(state.career.xp));
 
   function say(message: string | null) {
     state.message = message;
@@ -92,7 +124,16 @@ export function createGameController({
     const to = findSystem(galaxy, systemId);
     state.jump = null;
     state.systemId = to.id;
+    const discovered = !state.visited.has(to.id);
     state.visited.add(to.id);
+    if (discovered) fx({ kind: 'discovery', systemName: to.name, xp: NEW_SYSTEM_XP });
+    progress({
+      stats: {
+        visited: discovered ? 1 : 0,
+        farthest: Math.round(distance(to.position, { x: 0, y: 0 }))
+      },
+      xp: discovered ? NEW_SYSTEM_XP : 0
+    });
     state.jumps++;
     state.stocks = restockSystem(to, seed, state.jumps);
     const planet = outermostPlanet(to);
@@ -199,10 +240,13 @@ export function createGameController({
     },
     sell(resource: ResourceId, qty: number) {
       const { market } = docked();
-      applyTrade(
-        sell(state.ship, market, currentSystem(state).economy, resource, qty),
-        `Sold ${qty} ${RESOURCES[resource].name}.`
-      );
+      const result = sell(state.ship, market, currentSystem(state).economy, resource, qty, bonus());
+      if (!result.ok) return say(result.reason);
+      state.ship = result.ship;
+      const profit = Math.max(0, result.profit);
+      fx({ kind: 'sale', resource, qty, profit: result.profit });
+      progress({ stats: { profit, sales: 1, bestSale: profit }, xp: profit });
+      say(`Sold ${qty} ${RESOURCES[resource].name}.`);
     },
     repair: () =>
       applyTrade(repair(state.ship, dockedCivilization().civilization), 'Hull repaired.'),
@@ -212,8 +256,11 @@ export function createGameController({
       const offer = partsForSale(state, planet.id, civilization).find((o) => o.slot === slot);
       if (!offer) return say(`No ${SLOTS[slot].name.toLowerCase()} part for sale here.`);
       const result = buyPart(state.ship, civilization, offer);
-      if (result.ok) state.soldParts = new Set([...state.soldParts, partKey(planet.id, slot)]);
-      applyTrade(result, `${offer.name} fitted.`);
+      if (!result.ok) return say(result.reason);
+      state.soldParts = new Set([...state.soldParts, partKey(planet.id, slot)]);
+      state.ship = result.ship;
+      progress({ stats: { parts: 1 }, xp: Math.round(offer.price / 4) });
+      say(`${offer.name} fitted.`);
     },
     /** Changes the hull shape or paint, for a price, at the shipyard the ship is docked at. */
     refit(look: ShipLook) {

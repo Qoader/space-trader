@@ -79,15 +79,20 @@ export function restockSystem(system: StarSystem, galaxySeed: number, visit: num
   return stocks;
 }
 
-/** Fixed prices per unit at a market: what it charges and what it pays (null: buys nothing). */
+/**
+ * Fixed prices per unit at a market: what it charges and what it pays (null: buys nothing).
+ * `saleBonus` (the captain's rank) raises what it pays by that fraction.
+ */
 export function marketPrice(
   market: Market,
   economy: SystemEconomy,
-  resource: ResourceId
+  resource: ResourceId,
+  saleBonus = 0
 ): { buy: number; sell: number | null } {
   if (market.kind === 'refinery')
     return { buy: refineryPrice(economy, market.refinery, resource), sell: null };
-  return priceFor(economy, resource);
+  const { buy, sell } = priceFor(economy, resource);
+  return { buy, sell: Math.floor(sell * (1 + saleBonus)) };
 }
 
 /**
@@ -98,12 +103,13 @@ export function marketQuotes(
   market: Market,
   economy: SystemEconomy,
   stock: Stock,
-  held: Partial<Record<ResourceId, number>> = {}
+  held: Partial<Record<ResourceId, number>> = {},
+  saleBonus = 0
 ): Quote[] {
   const buysHeld = market.kind === 'settlement';
   return RESOURCE_IDS.filter((id) => stock[id] > 0 || (buysHeld && (held[id] ?? 0) > 0)).map(
     (resource) => {
-      const { buy, sell } = marketPrice(market, economy, resource);
+      const { buy, sell } = marketPrice(market, economy, resource, saleBonus);
       return { resource, stock: stock[resource], buy: stock[resource] > 0 ? buy : null, sell };
     }
   );

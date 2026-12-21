@@ -2,7 +2,7 @@ import type { SystemEconomy } from '../economy/economy';
 import { marketPrice, type Market, type Stock } from './market';
 import { RESOURCES, type ResourceId } from '../economy/resources';
 import { fail, type Result } from '../../core/result';
-import { cargoOf, freeCargo, shipStats, type Ship, type ShipResult } from '../ship/ship';
+import { cargoOf, freeCargo, shipStats, type Ship } from '../ship/ship';
 
 /** Buying also drains the planet's stock. Ships and stocks are never mutated. */
 export type BuyResult = Result<{ ship: Ship; stock: Stock }>;
@@ -38,16 +38,21 @@ export function buy(
   };
 }
 
-/** Sold gas is consumed: it never returns to the market's stock. Refineries buy nothing. */
+/**
+ * Sold gas is consumed: it never returns to the market's stock. Refineries buy nothing.
+ * `saleBonus` raises the price paid (see `marketPrice`). `profit` is what the sale paid above
+ * what the gas cost.
+ */
 export function sell(
   ship: Ship,
   market: Market,
   economy: SystemEconomy,
   resource: ResourceId,
-  qty: number
-): ShipResult {
+  qty: number,
+  saleBonus = 0
+): Result<{ ship: Ship; profit: number }> {
   if (!Number.isInteger(qty) || qty <= 0) return fail('Quantity must be a positive whole number.');
-  const price = marketPrice(market, economy, resource).sell;
+  const price = marketPrice(market, economy, resource, saleBonus).sell;
   if (price === null) return fail('Refineries only sell.');
   if (qty > cargoOf(ship, resource)) return fail('You do not carry that much.');
   const cargo = { ...ship.cargo, [resource]: cargoOf(ship, resource) - qty };
@@ -56,8 +61,10 @@ export function sell(
     delete cargo[resource];
     delete paid[resource];
   }
+  const profit = Math.round((price - (ship.paid[resource] ?? price)) * qty);
   return {
     ok: true,
-    ship: { ...ship, credits: ship.credits + price * qty, cargo, paid }
+    ship: { ...ship, credits: ship.credits + price * qty, cargo, paid },
+    profit
   };
 }

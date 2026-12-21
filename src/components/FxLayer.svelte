@@ -1,0 +1,118 @@
+<script lang="ts">
+  import { untrack } from 'svelte';
+  import type { FxEvent } from '../app/state';
+  import { RESOURCES } from '../domain/economy/resources';
+
+  /**
+   * Celebrates the events the controller queues: a floating profit figure for a sale, a banner
+   * with a burst of sparks for a goal, a full-screen flourish for a rank. Purely decorative.
+   */
+  let { fx }: { fx: FxEvent[] } = $props();
+
+  type Shown = { key: number; event: FxEvent; delay: number };
+  let floats = $state<Shown[]>([]);
+  let banners = $state<Shown[]>([]);
+  let rankUp = $state<Extract<FxEvent, { kind: 'rank' }> | null>(null);
+  // Events already in the state when the page loads were celebrated before.
+  let seen = untrack(() => fx.at(-1)?.id ?? 0);
+  let rankTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const later = (ms: number, fn: () => void) => setTimeout(fn, ms);
+  let layer: HTMLDivElement;
+
+  /**
+   * The layer is a popover so it can sit in the top layer, above the modal station dialog;
+   * showing it again lifts it above anything opened since.
+   */
+  function raise() {
+    if (!layer?.showPopover) return;
+    if (layer.matches(':popover-open')) layer.hidePopover();
+    layer.showPopover();
+  }
+
+  $effect(() => {
+    const fresh = fx.filter((e) => e.id > seen);
+    if (fresh.length === 0) return;
+    seen = fresh.at(-1)!.id;
+    raise();
+    untrack(() => {
+      let bannerDelay = 0;
+      for (const event of fresh) {
+        if (event.kind === 'sale') {
+          floats = [...floats, { key: event.id, event, delay: 0 }];
+          later(1800, () => (floats = floats.filter((f) => f.key !== event.id)));
+        } else if (event.kind === 'rank') {
+          const show = event;
+          later(bannerDelay, () => {
+            rankUp = show;
+            clearTimeout(rankTimer);
+            rankTimer = later(2600, () => (rankUp = null));
+          });
+          bannerDelay += 600;
+        } else {
+          const delay = bannerDelay;
+          banners = [...banners, { key: event.id, event, delay }];
+          bannerDelay += 450;
+          later(delay + 3200, () => (banners = banners.filter((b) => b.key !== event.id)));
+        }
+      }
+    });
+  });
+
+  const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
+  /** Directions of the sparks a goal banner throws out. */
+  const SPARKS = Array.from({ length: 14 }, (_, i) => {
+    const angle = (i / 14) * Math.PI * 2;
+    const dist = 60 + (i % 3) * 22;
+    return { x: Math.cos(angle) * dist, y: Math.sin(angle) * dist * 0.6, hue: (i * 47) % 360 };
+  });
+</script>
+
+<div class="fx-layer" popover="manual" aria-live="polite" bind:this={layer}>
+  {#each floats as { key, event } (key)}
+    {#if event.kind === 'sale'}
+      <div class="fx-float" class:loss={event.profit < 0}>
+        {event.profit >= 0 ? '+' : '−'}{fmt(Math.abs(event.profit))} cr
+        <small>{event.qty}× {RESOURCES[event.resource].name}</small>
+      </div>
+    {/if}
+  {/each}
+
+  <div class="fx-banners">
+    {#each banners as { key, event, delay } (key)}
+      <div class="fx-banner fx-{event.kind}" style:--delay="{delay}ms">
+        {#if event.kind === 'goal'}
+          <span class="fx-burst" aria-hidden="true">
+            {#each SPARKS as spark, i (i)}
+              <i style:--x="{spark.x}px" style:--y="{spark.y}px" style:--h={spark.hue}></i>
+            {/each}
+          </span>
+          <span class="fx-icon goal-{event.goal.track}" aria-hidden="true">{event.goal.icon}</span>
+          <span class="fx-text">
+            <small>Goal complete</small>
+            <strong>{event.goal.title}</strong>
+          </span>
+          <span class="fx-reward">+{fmt(event.goal.reward)} cr</span>
+        {:else if event.kind === 'discovery'}
+          <span class="fx-icon" aria-hidden="true">✧</span>
+          <span class="fx-text">
+            <small>New system charted</small>
+            <strong>{event.systemName}</strong>
+          </span>
+          <span class="fx-reward xp">+{event.xp} xp</span>
+        {/if}
+      </div>
+    {/each}
+  </div>
+
+  {#if rankUp}
+    {#key rankUp.id}
+      <div class="fx-rank">
+        <div class="fx-rank-rays" aria-hidden="true"></div>
+        <small>Promoted</small>
+        <strong>★ {rankUp.rank.title} ★</strong>
+        <span>Sales now pay +{Math.round(rankUp.bonus * 100)}%</span>
+      </div>
+    {/key}
+  {/if}
+</div>

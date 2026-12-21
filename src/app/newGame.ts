@@ -4,6 +4,7 @@ import { findPlanet } from '../domain/world/system';
 import { marketAt, restockSystem } from '../domain/trade/market';
 import { createShip } from '../domain/ship/ship';
 import type { SavedGame } from './save';
+import { newCareer } from '../domain/career/career';
 import type { GameState } from './state';
 
 /**
@@ -31,6 +32,8 @@ export function newGameState(galaxy: Galaxy): GameState {
     jumps: 0,
     stocks: restockSystem(start.system, galaxy.seed, 0),
     soldParts: new Set(),
+    career: newCareer(),
+    fx: [],
     message: null
   };
 }
@@ -69,6 +72,8 @@ export function restoredState(galaxy: Galaxy, saved: SavedGame): GameState {
     jumps: saved.jumps,
     stocks: saved.stocks,
     soldParts: new Set(saved.soldParts),
+    career: saved.career,
+    fx: [],
     message: null
   };
 }

@@ -48,6 +48,17 @@ pnpm test:e2e      # Playwright; also runs in CI
 
 ## Gameplay rules that surprise tests
 
+- The HUD credits figure rolls toward its value (a tween): e2e tests read the exact figure from
+  the visually hidden `data-testid="credits"`, never from the rolling text.
+- The controller queues one-off UI events in `state.fx` (sale, goal, rank, discovery); the
+  snapshot carries them and `FxLayer` plays those with an id it has not seen. They are not saved.
+- `FxLayer` is a manual popover so it can draw above the modal station dialog (top layer); it is
+  shown again on each event to stay above dialogs opened since. Screenshots on the dev VM take
+  hundreds of milliseconds, so a capture "250 ms" after an event may catch a fade already late.
+- Career goals pay credits as they complete (`advanceCareer`), so a sale's credits in unit
+  tests may exceed the sale price. A rank raises sale prices (`saleBonus`, passed to
+  `marketPrice`/`sell`): seed-1 tests start at rank 0, so prices are unchanged there.
+
 - The player starts **orbiting** a planet whose civilization has a shipyard (`startingPlanet`),
   so "Dock" is available immediately.
 - The ship is always orbiting a planet or flying to one (`ShipMode` has no idle state, flights

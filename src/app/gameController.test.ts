@@ -245,3 +245,36 @@ describe('refineries', () => {
     expect(() => controller.repair()).toThrow();
   });
 });
+
+describe('career', () => {
+  it('counts a new system, charts it and pays its experience', () => {
+    const controller = createGameController({ seed: 1 });
+    controller.showGalaxy();
+    const option = controller.getSnapshot().jumps.find((j) => j.inRange)!;
+    controller.jumpTo(option.system.id);
+    runFor(controller, JUMP_SECONDS + 0.1);
+    const { career, fx } = controller.getSnapshot();
+    expect(career.stats.visited).toBe(2);
+    expect(career.stats.farthest).toBeGreaterThan(0);
+    expect(career.xp).toBeGreaterThan(0);
+    expect(fx.at(-1)).toMatchObject({ kind: 'discovery', systemName: option.system.name });
+  });
+
+  it('turns a sale’s profit into career progress, completing the first trade goal', () => {
+    const controller = createGameController({ seed: 1 });
+    controller.dock();
+    const gas = producedGas(controller);
+    // Gas bought cheaply elsewhere: sold here it pays well above its cost.
+    controller.state.ship = { ...controller.state.ship, cargo: { [gas]: 60 }, paid: { [gas]: 1 } };
+    const credits = controller.state.ship.credits;
+    controller.sell(gas, 60);
+    const { career, fx, ship } = controller.getSnapshot();
+    expect(career.stats.profit).toBeGreaterThanOrEqual(150);
+    expect(career.stats.sales).toBe(1);
+    expect(career.goals.find((g) => g.track === 'trade')!.level).toBeGreaterThan(0);
+    expect(fx.some((e) => e.kind === 'sale' && e.profit > 0)).toBe(true);
+    expect(fx.some((e) => e.kind === 'goal')).toBe(true);
+    // The goal's reward is paid on top of the sale.
+    expect(ship.credits).toBeGreaterThan(credits + career.stats.profit);
+  });
+});
