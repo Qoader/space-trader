@@ -118,6 +118,31 @@
             <strong>{event.contract.qty} {RESOURCES[event.contract.resource].name}</strong>
           </span>
           <span class="fx-reward">+{fmt(event.contract.reward)} cr</span>
+        {:else if event.kind === 'cache'}
+          <span class="fx-icon fx-cache-icon" aria-hidden="true">✧</span>
+          <span class="fx-text">
+            <small>Salvage cache</small>
+            <strong>
+              {#if event.cache.kind === 'credits'}
+                {fmt(event.got)} cr in a drifting pod
+              {:else if event.cache.kind === 'gas'}
+                {event.got > 0
+                  ? `${event.got} ${RESOURCES[event.cache.resource].name} hauled aboard`
+                  : 'Gas canisters, but no room aboard'}
+              {:else}
+                Old nav data recovered
+              {/if}
+            </strong>
+          </span>
+          <span class="fx-reward" class:xp={event.cache.kind === 'data'}>
+            {event.cache.kind === 'credits'
+              ? `+${fmt(event.got)} cr`
+              : event.cache.kind === 'data'
+                ? `+${event.got} xp`
+                : event.got > 0
+                  ? `+${event.got}`
+                  : ''}
+          </span>
         {:else if event.kind === 'streak'}
           <span class="fx-icon fx-flame" aria-hidden="true">🔥</span>
           <span class="fx-text">

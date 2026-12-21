@@ -47,6 +47,9 @@ A trade streak rewards keeping cargo moving: the first profitable sale or delive
 system adds one to it (+4 % on sales per step, up to +40 %), and it breaks after three jumps
 without one. Rank and streak bonuses apply to imports only, never to the gas a system produces.
 
+Every visit scatters salvage caches at some planets and moons (more in empty systems): fly to
+the sparkle to collect credits, free gas or nav data (experience).
+
 Play it at <https://qoader.github.io/space-trader/>.
 
 ## Development
@@ -142,6 +145,7 @@ played out in the world.
 - `career/streak.ts`: the trade streak: how sales grow it, arrivals cool it and its bonus.
 - `career/career.ts`: the captain's career: lifetime stats, the three goal tracks and their
   rewards, ranks and their sale bonus. Depends on no other slice: the controller feeds it.
+- `travel/caches.ts`: salvage caches: where they lie on each visit and what collecting one gives.
 - `travel/encounters.ts`: what the ship may meet on arrival (pirates, derelicts, storms,
   beacons), the odds, and how each choice plays out, including the rescue when the hull fails.
 - `travel/navigation.ts`: interstellar jumps (range, and how long a jump

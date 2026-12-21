@@ -91,6 +91,8 @@ export type GameSnapshot = {
   })[];
   /** Contracts posted where the ship is docked (settlements only). */
   offers: (Contract & { jumpsLeft: number })[];
+  /** Salvage caches left in this system. */
+  caches: GameState['caches'];
   /** The encounter awaiting a choice, if any. */
   encounter: GameState['encounter'];
   /** Recent events to celebrate, oldest first. */
@@ -188,6 +190,7 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
       ...c,
       jumpsLeft: jumpsLeft(c, state.jumps)
     })),
+    caches: state.caches,
     encounter: state.encounter,
     fx: state.fx,
     message: state.message

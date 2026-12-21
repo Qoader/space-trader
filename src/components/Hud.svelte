@@ -144,6 +144,15 @@
       </li>
     {/each}
   </ul>
+  {#if snapshot.caches.length > 0 && snapshot.view === 'system'}
+    {#key snapshot.caches.length}
+      <p class="cache-chip">
+        <span aria-hidden="true">✧</span>
+        {snapshot.caches.length} salvage {snapshot.caches.length === 1 ? 'cache' : 'caches'} here: fly
+        to the sparkle
+      </p>
+    {/key}
+  {/if}
   {#if snapshot.contracts.length > 0}
     <ul class="contract-chips" aria-label="Contracts">
       {#each snapshot.contracts as contract (contract.id)}

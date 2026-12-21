@@ -12,6 +12,7 @@ import type { ResourceId } from '../domain/economy/resources';
 import type { Contract } from '../domain/trade/contracts';
 import type { Encounter } from '../domain/travel/encounters';
 import type { Streak } from '../domain/career/streak';
+import type { Cache } from '../domain/travel/caches';
 
 export type View = 'system' | 'galaxy';
 
@@ -30,6 +31,7 @@ export type FxEvent = { id: number } & (
   | { kind: 'contract'; contract: Contract; profit: number }
   | { kind: 'expired'; contract: Contract }
   | { kind: 'jump' }
+  | { kind: 'cache'; cache: Cache; got: number }
   | { kind: 'streak'; count: number; bonus: number }
   | { kind: 'streak-lost'; count: number }
   | { kind: 'notice'; tone: 'good' | 'bad' | 'neutral'; title: string; detail: string }
@@ -66,6 +68,8 @@ export type GameState = {
   contracts: Contract[];
   /** Contracts posted at the current system's settlements, by planet, filled on first docking. */
   offers: Record<string, Contract[]>;
+  /** Salvage caches left in the current system; flying to one's body collects it. */
+  caches: Cache[];
   /** What the ship met on arrival, awaiting the captain's choice; blocks docking and jumping. */
   encounter: Encounter | null;
   /** Recent events for the UI to celebrate, oldest first; only the last few are kept. */

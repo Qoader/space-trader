@@ -8,10 +8,11 @@ import { TRACK_IDS, type Career } from '../domain/career/career';
 import type { Contract } from '../domain/trade/contracts';
 import type { Encounter } from '../domain/travel/encounters';
 import type { Streak } from '../domain/career/streak';
+import type { Cache } from '../domain/travel/caches';
 import { RESOURCE_IDS } from '../domain/economy/resources';
 
 /** Bump when `SavedGame` or anything it holds (e.g. `Ship`) changes shape. */
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 /**
  * A game session as stored between visits: the whole state except the galaxy, which is rebuilt
@@ -38,6 +39,7 @@ export type SavedGame = {
   contracts: Contract[];
   offers: Record<string, Contract[]>;
   encounter: Encounter | null;
+  caches: Cache[];
 };
 
 export function saveGame(state: GameState): SavedGame {
@@ -60,7 +62,8 @@ export function saveGame(state: GameState): SavedGame {
     streak: state.streak,
     contracts: state.contracts,
     offers: state.offers,
-    encounter: state.encounter
+    encounter: state.encounter,
+    caches: state.caches
   };
 }
 
@@ -136,6 +139,10 @@ const isStreak = (value: unknown): value is Streak =>
   isNumber(value.heat) &&
   (value.lastSystemId === null || typeof value.lastSystemId === 'string');
 
+const CACHE_KINDS: readonly unknown[] = ['credits', 'gas', 'data'];
+const isCache = (value: unknown): value is Cache =>
+  isRecord(value) && typeof value.planetId === 'string' && CACHE_KINDS.includes(value.kind);
+
 const isJump = (value: unknown): value is JumpInProgress | null =>
   value === null ||
   (isRecord(value) &&
@@ -180,6 +187,8 @@ export function parseSave(text: string | null): SavedGame | null {
     isContracts(value.contracts) &&
     isRecord(value.offers) &&
     Object.values(value.offers).every(isContracts) &&
-    isEncounter(value.encounter);
+    isEncounter(value.encounter) &&
+    Array.isArray(value.caches) &&
+    value.caches.every(isCache);
   return valid ? (value as SavedGame) : null;
 }

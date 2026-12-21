@@ -42,6 +42,7 @@ import {
   type EncounterChoice
 } from '../domain/travel/encounters';
 import { createRandom, hashSeed } from '../core/random';
+import { cachesFor, collectCache } from '../domain/travel/caches';
 
 /** How many recent events the state keeps for the UI. */
 const FX_KEPT = 12;
@@ -166,6 +167,7 @@ export function createGameController({
       fx({ kind: 'expired', contract });
     state.contracts = state.contracts.filter((c) => !isExpired(c, state.jumps));
     state.encounter = encounterOnArrival(seed, state.jumps, state.ship, to);
+    state.caches = cachesFor(seed, to, state.jumps, state.ship);
     const planet = outermostPlanet(to);
     const p = planetPosition(planet, state.time);
     const phase = orbitPhaseAt(Math.atan2(p.y, p.x), state.time);
@@ -213,6 +215,14 @@ export function createGameController({
       if (!flight.arrived) return;
       const { planetId } = mode.target;
       state.mode = { kind: 'orbiting', planetId, phase: orbitPhaseAt(mode.approach, state.time) };
+      const cache = state.caches.find((c) => c.planetId === planetId);
+      if (cache) {
+        state.caches = state.caches.filter((c) => c !== cache);
+        const collected = collectCache(state.ship, cache);
+        state.ship = collected.ship;
+        fx({ kind: 'cache', cache, got: collected.got });
+        progress({ xp: collected.xp });
+      }
       say(`Orbiting ${findPlanet(system, planetId).name}.`);
     },
 

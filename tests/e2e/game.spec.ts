@@ -89,7 +89,8 @@ test('repaints the ship and changes its hull at the shipyard', async ({ page }) 
 /** Taps the point the canvas exposes as `data-target`: a planet, or a system in jump range. */
 async function tapTarget(page: Page) {
   const canvas = page.getByTestId('game-canvas');
-  await expect(canvas).not.toHaveAttribute('data-target', '');
+  // Absent until the renderer has drawn a frame, empty while there is nothing to tap.
+  await expect(canvas).toHaveAttribute('data-target', /^[\d.]+,[\d.]+$/);
   const [x, y] = (await canvas.getAttribute('data-target'))!.split(',').map(Number);
   await canvas.click({ position: { x: x!, y: y! } });
 }

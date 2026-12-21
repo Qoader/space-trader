@@ -16,7 +16,8 @@ export type SoundName =
   | 'cooled'
   | 'jump'
   | 'dock'
-  | 'alarm';
+  | 'alarm'
+  | 'cache';
 
 export type Sound = {
   play: (name: SoundName, intensity?: number) => void;
@@ -160,6 +161,11 @@ export function createSound(store: Pick<Storage, 'getItem' | 'setItem'> | null):
     dock: (a) => {
       tone(a, 220, 0, 0.12, { type: 'square', volume: 0.1, slideTo: 110 });
       noise(a, 0.08, 0.15, { from: 800, to: 300, volume: 0.15 });
+    },
+    cache: (a) => {
+      [0, 5, 9, 12, 17].forEach((s, i) =>
+        tone(a, note(24 + s), i * 0.045, 0.25, { type: 'sine', volume: 0.16 })
+      );
     },
     alarm: (a) => {
       for (let i = 0; i < 3; i++) {

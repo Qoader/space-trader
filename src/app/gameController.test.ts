@@ -356,3 +356,19 @@ describe('trade streak', () => {
     expect(snapshot.career.totalBonus).toBeGreaterThan(0);
   });
 });
+
+describe('salvage caches', () => {
+  it('collects a cache by flying to its body', () => {
+    const controller = createGameController({ seed: 1, speedMultiplier: 10 });
+    const { state } = controller;
+    const here = state.mode.kind === 'orbiting' ? state.mode.planetId : '';
+    const target = systemBodies(currentSystem(state)).find((b) => b.id !== here)!;
+    state.caches = [{ planetId: target.id, kind: 'credits', amount: 70 }];
+    const credits = state.ship.credits;
+    controller.flyToPlanet(target.id);
+    runFor(controller, 20);
+    expect(state.caches).toHaveLength(0);
+    expect(state.ship.credits).toBe(credits + 70);
+    expect(controller.getSnapshot().fx.some((e) => e.kind === 'cache')).toBe(true);
+  });
+});

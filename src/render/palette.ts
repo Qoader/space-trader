@@ -22,5 +22,7 @@ export const COLORS = {
   jumpRange: 0x58c4ff,
   selection: 0xffd166,
   /** Contract destinations, on the galaxy map and in the system view. */
-  contract: 0xff7ad9
+  contract: 0xff7ad9,
+  /** Salvage caches in the system view. */
+  cache: 0x9ff7ff
 };

@@ -118,6 +118,7 @@ small {
   pointer-events: auto;
 }
 .title-row .seed {
+  margin-left: auto;
   color: var(--muted);
   font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
@@ -1551,4 +1552,33 @@ button.danger {
 }
 .fx-streak-lost .fx-text small {
   color: #9fd8ff;
+}
+
+/* Salvage caches */
+.cache-chip {
+  display: inline-flex;
+  gap: 0.3rem;
+  margin: 0.3rem 0 0;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid #9ff7ff66;
+  border-radius: 1rem;
+  color: #c8fbff;
+  background: #0a2a30cc;
+  font-size: 0.68rem;
+  animation: goal-in 0.45s var(--ease-spring);
+}
+.cache-chip span {
+  animation: spin-star 3s linear infinite;
+  display: inline-block;
+}
+.fx-banner.fx-cache {
+  border-color: #9ff7ff;
+  background: linear-gradient(100deg, #0a2a30f2, #0e1428f2);
+  box-shadow:
+    0 6px 30px #000a,
+    0 0 24px #9ff7ff44;
+}
+.fx-cache .fx-text small,
+.fx-cache-icon {
+  color: #9ff7ff;
 }

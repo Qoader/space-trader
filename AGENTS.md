@@ -63,6 +63,9 @@ pnpm test:e2e      # Playwright; also runs in CI
   see no encounter dialog. While `state.encounter` is set, docking, flying and jumping are
   ignored. To see the dialog in a browser, edit the save's `encounter` and stub
   `Storage.prototype.setItem` before reloading: the page saves on `pagehide` and would overwrite it.
+- Salvage caches (`state.caches`) are rolled per system and visit, never at the arrival body (nor
+  at the start planet of a new game), and collected when a flight arrives at their body. A unit
+  or e2e test that flies somewhere may therefore gain credits, gas or experience on the way.
 - Career goals pay credits as they complete (`advanceCareer`), so a sale's credits in unit
   tests may exceed the sale price. A rank raises sale prices (`saleBonus`, passed to
   `marketPrice`/`sell`): seed-1 tests start at rank 0, so prices are unchanged there.

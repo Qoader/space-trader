@@ -46,9 +46,47 @@ export function drawSystemView(scene: Graphics, state: GameState, viewport: View
     }
     drawBody(scene, planet, state.time, viewport, 4);
   }
+  for (const cache of state.caches) drawCache(scene, state, cache.planetId, viewport);
   if (state.contracts.some((c) => c.toSystemId === system.id)) {
     drawDeliveryMarkers(scene, state, viewport);
   }
+}
+
+/** A salvage cache: a twinkling four-pointed glint circling just off its body. */
+function drawCache(scene: Graphics, state: GameState, planetId: string, viewport: Viewport) {
+  const body = currentSystem(state)
+    .planets.flatMap((p) => [p, ...p.moons])
+    .find((p) => p.id === planetId);
+  if (!body) return;
+  const p = worldToScreen(viewport, planetPosition(body, state.time));
+  const r = Math.max(4, body.radius * viewport.scale);
+  const angle = state.time * 1.3 + body.orbitPhase;
+  const x = p.x + Math.cos(angle) * (r + 12);
+  const y = p.y + Math.sin(angle) * (r + 12);
+  const twinkle = 0.6 + 0.4 * Math.sin(state.time * 7 + body.orbitPhase * 3);
+  const long = 7 * twinkle + 3;
+  const short = 2;
+  scene
+    .poly([
+      x,
+      y - long,
+      x + short,
+      y - short,
+      x + long,
+      y,
+      x + short,
+      y + short,
+      x,
+      y + long,
+      x - short,
+      y + short,
+      x - long,
+      y,
+      x - short,
+      y - short
+    ])
+    .fill({ color: COLORS.cache, alpha: 0.95 });
+  scene.circle(x, y, 9 + 4 * twinkle).fill({ color: COLORS.cache, alpha: 0.12 });
 }
 
 /** Where a contract here can be handed over: every settlement pulses with a beacon. */
