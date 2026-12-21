@@ -35,6 +35,6 @@ export function jumpOptions(ship: Ship, galaxy: Galaxy, from: StarSystem): JumpO
 export function jump(ship: Ship, from: StarSystem, to: StarSystem): ShipResult {
   if (from.id === to.id) return fail('Already in this system.');
   const option = jumpOption(ship, from, to);
-  if (!option.inRange) return fail('Out of jump range. Upgrade your engine.');
+  if (!option.inRange) return fail('Out of jump range.');
   return { ok: true, ship };
 }

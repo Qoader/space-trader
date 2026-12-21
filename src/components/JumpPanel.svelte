@@ -7,22 +7,20 @@
   let { snapshot, controller }: { snapshot: GameSnapshot; controller: GameController } = $props();
   const starLabel = (system: StarSystem) =>
     `${STAR_TYPE_INFO[system.starType].name}${system.companion ? ' pair' : ''}`;
-  const reachable = $derived(snapshot.jumps.filter((j) => j.inRange));
 </script>
 
-<section class="sheet jump-panel" aria-label="Jump targets">
-  {#if snapshot.jumpingTo}
+{#if snapshot.jumpingTo}
+  <section class="sheet jump-panel" aria-label="Jump">
     <h2>Jumping to {snapshot.jumpingTo}…</h2>
-    <p>Charging the drive.</p>
-  {:else if snapshot.selectedJump}
-    {@const target = snapshot.selectedJump}
-    {@const name = snapshot.selectedScanned ? target.system.name : 'Unknown system'}
+  </section>
+{:else if snapshot.selectedJump}
+  {@const target = snapshot.selectedJump}
+  {@const name = snapshot.selectedScanned ? target.system.name : 'Unknown system'}
+  <section class="sheet jump-panel" aria-label="Jump">
     <h2>{name}</h2>
     <p>
-      {target.distance.toFixed(1)} ly ·
-      {snapshot.selectedScanned
-        ? `${starLabel(target.system)} · ${target.system.planets.length} planets`
-        : 'beyond sensor range'}
+      {target.distance.toFixed(1)} ly{#if snapshot.selectedScanned}
+        · {starLabel(target.system)} · {target.system.planets.length} planets{/if}
     </p>
     <button
       class="primary"
@@ -33,19 +31,5 @@
         {name}{/if}
     </button>
     <button onclick={() => controller.selectSystem(null)}>Cancel</button>
-  {:else}
-    <h2>Systems in range</h2>
-    <ul>
-      {#each reachable as option (option.system.id)}
-        <li>
-          <button onclick={() => controller.selectSystem(option.system.id)}>
-            <span>{option.system.name}</span>
-            <small>{option.distance.toFixed(1)} ly</small>
-          </button>
-        </li>
-      {:else}
-        <li>No system within jump range.</li>
-      {/each}
-    </ul>
-  {/if}
-</section>
+  </section>
+{/if}

@@ -94,7 +94,7 @@ describe('game controller', () => {
     runFor(controller, JUMP_SECONDS / 2 + 0.1);
     const snapshot = controller.getSnapshot();
     expect(snapshot.jumpingTo).toBeNull();
-    expect(snapshot.message).toBe(`Arrived in ${option.system.name}.`);
+    expect(snapshot.message).toBeNull();
     expect(snapshot.view).toBe('galaxy');
     expect(snapshot.system.id).toBe(option.system.id);
     expect(findSystem(controller.state.galaxy, snapshot.system.id).name).toBe(snapshot.system.name);

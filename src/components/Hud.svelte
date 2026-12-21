@@ -8,7 +8,6 @@
     controller,
     onNewGalaxy
   }: { snapshot: GameSnapshot; controller: GameController; onNewGalaxy: () => void } = $props();
-  let destinationsOpen = $state(false);
 
   const pct = (value: number, max: number) => Math.round((value / max) * 100);
 </script>
@@ -48,10 +47,6 @@
         Dock at {snapshot.orbiting.name}
       </button>
     {/if}
-    <button onclick={() => (destinationsOpen = !destinationsOpen)} aria-expanded={destinationsOpen}>
-      Destinations
-    </button>
-    <button onclick={() => controller.showGalaxy()}>Galaxy map</button>
   {:else}
     <button onclick={() => controller.showSystem()} disabled={snapshot.jumpingTo !== null}>
       Back to system
@@ -59,26 +54,3 @@
     <button onclick={onNewGalaxy} disabled={snapshot.jumpingTo !== null}>New galaxy</button>
   {/if}
 </nav>
-
-{#if destinationsOpen && snapshot.view === 'system'}
-  <ul class="sheet" aria-label="Destinations">
-    {#each snapshot.planets as planet (planet.id)}
-      <li>
-        <button
-          onclick={() => {
-            controller.flyToPlanet(planet.id);
-            destinationsOpen = false;
-          }}
-          disabled={snapshot.mode.kind === 'orbiting' && snapshot.mode.planetId === planet.id}
-        >
-          <span>{planet.name}</span>
-          <small>
-            {planet.kind}{planet.moon ? ' moon' : ''}{planet.civilization
-              ? ` · ${planet.civilization}`
-              : ''}
-          </small>
-        </button>
-      </li>
-    {/each}
-  </ul>
-{/if}

@@ -36,7 +36,13 @@ test('"New galaxy" starts over in another galaxy, after confirmation', async ({ 
   await page.getByRole('dialog').getByRole('tab', { name: 'Shipyard' }).click();
   await page.getByRole('button', { name: /^Upgrade Cargo bay/ }).click();
   await page.getByRole('button', { name: 'Undock' }).click();
-  await page.getByRole('button', { name: 'Galaxy map' }).click();
+  const canvas = page.getByTestId('game-canvas');
+  const box = (await canvas.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(async () => {
+    await page.mouse.wheel(0, 200);
+    await expect(page.getByRole('button', { name: 'New galaxy' })).toBeVisible({ timeout: 300 });
+  }).toPass();
 
   page.once('dialog', (dialog) => dialog.dismiss());
   await page.getByRole('button', { name: 'New galaxy' }).click();

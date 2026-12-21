@@ -3,19 +3,14 @@
 export const HULL_IDS = ['dart', 'wedge', 'hauler', 'saucer', 'twin'] as const;
 export type HullId = (typeof HULL_IDS)[number];
 
-export type HullInfo = { id: HullId; name: string; description: string; price: number };
+export type HullInfo = { id: HullId; name: string; price: number };
 
 export const HULLS: Record<HullId, HullInfo> = {
-  dart: { id: 'dart', name: 'Dart', description: 'Swept wings, single drive', price: 300 },
-  wedge: { id: 'wedge', name: 'Wedge', description: 'Broad delta, twin drives', price: 600 },
-  hauler: {
-    id: 'hauler',
-    name: 'Hauler',
-    description: 'Boxy freighter with side pods',
-    price: 800
-  },
-  saucer: { id: 'saucer', name: 'Saucer', description: 'Ringed disc', price: 1200 },
-  twin: { id: 'twin', name: 'Twin', description: 'Two hulls joined by a bridge', price: 1500 }
+  dart: { id: 'dart', name: 'Dart', price: 300 },
+  wedge: { id: 'wedge', name: 'Wedge', price: 600 },
+  hauler: { id: 'hauler', name: 'Hauler', price: 800 },
+  saucer: { id: 'saucer', name: 'Saucer', price: 1200 },
+  twin: { id: 'twin', name: 'Twin', price: 1500 }
 };
 
 export const PAINT_IDS = [

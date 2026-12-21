@@ -75,7 +75,10 @@ pnpm test:e2e      # Playwright; also runs in CI
   switch back for 400 ms, so e2e tests retry the wheel with `toPass()`.
 - A single canvas tap acts after 250 ms (`DOUBLE_TAP_MS`), because a second tap close by makes
   it a double tap, which resets the camera instead. The canvas exposes the current zoom as
-  `data-zoom` (`"1.00"` = whole view) for e2e tests.
+  `data-zoom` (`"1.00"` = whole view) for e2e tests, and `data-target` (`"x,y"`, canvas pixels) for something to tap: the nearest
+  system in jump range on the galaxy map, or a planet the ship does not orbit. The HUD has no
+  planet or system lists and no "Galaxy map" button: tests tap `data-target` and zoom out with
+  the wheel.
 - A jump is not instant: `jumpTo` returns at once, but the ship arrives
   `JUMP_SECONDS` of game time later (unit tests `tick` past it). The galaxy map stays open
   throughout and after arrival; selecting systems, "Back to system" and zoom are ignored
@@ -94,8 +97,9 @@ pnpm test:e2e      # Playwright; also runs in CI
 - Trade goods are gases: `ResourceId` is colour + tier (`red1` … `blue5`), labelled
   "Red gas T1" in the UI, so e2e buttons read e.g. "Buy 1 Blue gas T1". Markets list only gases in
   stock or in the hold, and each planet stocks only tiers up to its tech level and never the
-  system's consumed colour. The e2e trading test reads the produced colour from the market's demand labels (`demand-red` …)
-  instead of hard-coding it, because every generator change moves seed 1's economy.
+  system's consumed colour. The UI does not show a system's demand, so the e2e trading test
+  trades the best-stocked tier 1 gas instead of hard-coding a colour, because every generator
+  change moves seed 1's economy.
   Unit tests can use the produced colour's tier 1, which every civilization in the system sells.
 - The ship's look (`ship.look`: hull, paint, accent) is cosmetic. Colours sell at every shipyard
   for one flat fee; each shipyard builds two or three hulls, drawn from

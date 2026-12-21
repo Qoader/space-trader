@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 // Fixed seed for a deterministic galaxy; fast flight keeps in-system journeys short.
 const GAME_URL = './?seed=1&speed=20';
@@ -17,13 +17,16 @@ test('docks, buys and sells goods at the starting civilization', async ({ page }
   const station = page.getByRole('dialog');
   await expect(station).toBeVisible();
 
-  // Trade the gas the system produces: every civilization there sells its tier 1. Read it from
-  // the market rather than hard-coding it, since it changes whenever generation does.
+  // Trade the best-stocked tier 1 gas: every civilization sells its system's produced colour.
+  // Read it from the market rather than hard-coding it, since it changes with generation.
   let colour = '';
+  let most = 0;
   for (const c of ['red', 'green', 'blue']) {
-    if ((await station.getByTestId(`demand-${c}`).textContent())?.includes('produces')) colour = c;
+    const cell = station.getByTestId(`stock-${c}1`);
+    const stock = (await cell.count()) ? Number(await cell.textContent()) : 0;
+    if (stock > most) [colour, most] = [c, stock];
   }
-  expect(colour).not.toBe('');
+  expect(most).toBeGreaterThanOrEqual(7);
   const gas = `${colour[0]!.toUpperCase()}${colour.slice(1)} gas T1`;
   const id = `${colour}1`;
 
@@ -80,29 +83,46 @@ test('repaints the ship and changes its hull at the shipyard', async ({ page }) 
   await expect(hull).toHaveAttribute('aria-pressed', 'true');
 });
 
+/** Taps the point the canvas exposes as `data-target`: a planet, or a system in jump range. */
+async function tapTarget(page: Page) {
+  const canvas = page.getByTestId('game-canvas');
+  await expect(canvas).not.toHaveAttribute('data-target', '');
+  const [x, y] = (await canvas.getAttribute('data-target'))!.split(',').map(Number);
+  await canvas.click({ position: { x: x!, y: y! } });
+}
+
+/** Zooms out of the system view until the galaxy map opens. */
+async function openGalaxyMap(page: Page) {
+  const canvas = page.getByTestId('game-canvas');
+  await expect(canvas).toBeVisible();
+  const box = (await canvas.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(async () => {
+    await page.mouse.wheel(0, 200);
+    await expect(page.getByRole('button', { name: 'Back to system' })).toBeVisible({
+      timeout: 300
+    });
+  }).toPass();
+}
+
 test('flies to another planet in the system', async ({ page }) => {
   await page.goto(GAME_URL);
-  await page.getByRole('button', { name: 'Destinations' }).click();
-  const target = page.getByRole('list', { name: 'Destinations' }).getByRole('button', {
-    disabled: false
-  });
-  const name = (await target.first().locator('span').textContent())!;
-  await target.first().click();
-  await expect(page.getByRole('status')).toContainText(`Orbiting ${name}.`);
+  await tapTarget(page);
+  await expect(page.getByRole('status')).toContainText('Orbiting ');
 });
 
 test('jumps to another star system from the galaxy map', async ({ page }) => {
   await page.goto(GAME_URL);
   const startSystem = await page.getByTestId('system-name').textContent();
-  await page.getByRole('button', { name: 'Galaxy map' }).click();
-  const targets = page.getByRole('region', { name: 'Jump targets' });
-  await targets.getByRole('listitem').getByRole('button').first().click();
-  await targets.getByRole('button', { name: /^Jump to/ }).click();
+  await openGalaxyMap(page);
+  await tapTarget(page);
+  const jump = page.getByRole('region', { name: 'Jump' });
+  await jump.getByRole('button', { name: /^Jump to/ }).click();
   await expect(page.getByTestId('system-name')).not.toHaveText(startSystem!);
-  await expect(page.getByRole('status')).toContainText('Arrived in');
-  // The galaxy map stays open after the jump, now offering jumps from the new system.
-  await expect(targets).toBeVisible();
-  await expect(targets.getByRole('heading')).toHaveText('Systems in range');
+  // No message on arrival, and the galaxy map stays open.
+  await expect(page.getByRole('status')).toHaveCount(0);
+  await expect(jump).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Back to system' })).toBeEnabled();
 });
 
 test('tapping empty space leaves the ship in orbit', async ({ page }) => {
@@ -123,16 +143,16 @@ test('zooming out opens the galaxy map and zooming in returns to the system', as
   await expect(canvas).toBeVisible();
   const box = (await canvas.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  const targets = page.getByRole('region', { name: 'Jump targets' });
+  const back = page.getByRole('button', { name: 'Back to system' });
 
   await expect(async () => {
     await page.mouse.wheel(0, 200);
-    await expect(targets).toBeVisible({ timeout: 300 });
+    await expect(back).toBeVisible({ timeout: 300 });
   }).toPass();
 
   await expect(async () => {
     await page.mouse.wheel(0, -200);
-    await expect(targets).toBeHidden({ timeout: 300 });
+    await expect(back).toBeHidden({ timeout: 300 });
   }).toPass();
   await expect(page.getByRole('button', { name: /^Dock at/ })).toBeVisible();
 });

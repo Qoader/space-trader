@@ -6,7 +6,7 @@ export const UPGRADE_IDS = ['engine', 'hull', 'cargo', 'containment', 'sensors']
 export type UpgradeId = (typeof UPGRADE_IDS)[number];
 export const MAX_UPGRADE_LEVEL = 4;
 
-export type UpgradeInfo = { id: UpgradeId; name: string; describe: (level: number) => string };
+export type UpgradeInfo = { id: UpgradeId; name: string };
 
 export type Ship = {
   credits: number;
@@ -54,27 +54,11 @@ export function shipStats(ship: Ship): ShipStats {
 }
 
 export const UPGRADES: Record<UpgradeId, UpgradeInfo> = {
-  engine: {
-    id: 'engine',
-    name: 'Engine',
-    describe: (l) => `Jump range +8 ly per level (level ${l})`
-  },
-  hull: {
-    id: 'hull',
-    name: 'Hull plating',
-    describe: (l) => `Max hull +50 per level (level ${l})`
-  },
-  cargo: { id: 'cargo', name: 'Cargo bay', describe: (l) => `+15 cargo per level (level ${l})` },
-  containment: {
-    id: 'containment',
-    name: 'Gas containment',
-    describe: (l) => `Carries gas up to tier ${l + 1} (level ${l})`
-  },
-  sensors: {
-    id: 'sensors',
-    name: 'Sensors',
-    describe: (l) => `Maps ${sensorRangeAt(l)} ly around visited systems (level ${l})`
-  }
+  engine: { id: 'engine', name: 'Engine' },
+  hull: { id: 'hull', name: 'Hull plating' },
+  cargo: { id: 'cargo', name: 'Cargo bay' },
+  containment: { id: 'containment', name: 'Gas containment' },
+  sensors: { id: 'sensors', name: 'Sensors' }
 };
 
 export function createShip(): Ship {

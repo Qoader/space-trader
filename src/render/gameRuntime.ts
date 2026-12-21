@@ -1,5 +1,6 @@
 import { Application, Container, Graphics } from 'pixi.js';
 import { systemOuterRadius } from '../domain/world/system';
+import { planetPosition } from '../domain/world/bodies';
 import type { GameController } from '../app/gameController';
 import { currentSystem } from '../app/state';
 import { createCameraRig } from './cameraRig';
@@ -11,7 +12,7 @@ import { drawSystemView } from './draw/systemView';
 import { attachGestures, createGestureRecognizer } from './gestures';
 import { planetAt, systemAt } from './hitTest';
 import { COLORS } from './palette';
-import { screenToWorld } from './viewport';
+import { screenToWorld, worldToScreen, type Viewport } from './viewport';
 
 export type GameRuntime = { destroy: () => void };
 
@@ -110,6 +111,8 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
     // Exposed for e2e tests, which cannot see inside the canvas.
     const zoom = rig.zoomOf(state.view).toFixed(2);
     if (app.canvas.dataset.zoom !== zoom) app.canvas.dataset.zoom = zoom;
+    const target = tapTarget(viewport);
+    if (app.canvas.dataset.target !== target) app.canvas.dataset.target = target;
     if (state.view === 'galaxy') {
       systems.show(state, viewport, app.screen.width, app.screen.height);
       drawGalaxyView(scene, shipLayer, state, viewport);
@@ -118,6 +121,31 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
       drawSystemView(scene, state, viewport);
       drawShip(shipLayer, state, viewport);
     }
+  };
+
+  /**
+   * Exposed for e2e tests: the screen point ("x,y") of something worth tapping, or "" if none.
+   * On the galaxy map, the nearest system in jump range; in a system, the outermost planet the
+   * ship does not orbit (outer planets move slowest).
+   */
+  const tapTarget = (viewport: Viewport): string => {
+    let world;
+    if (state.view === 'galaxy') {
+      if (state.jump) return '';
+      world = controller
+        .getSnapshot()
+        .jumps.filter((j) => j.inRange)
+        .sort((a, b) => a.distance - b.distance)[0]?.system.position;
+    } else {
+      const orbited = state.mode.kind === 'orbiting' ? state.mode.planetId : null;
+      const planet = currentSystem(state)
+        .planets.filter((p) => p.id !== orbited)
+        .at(-1);
+      world = planet && planetPosition(planet, state.time);
+    }
+    if (!world) return '';
+    const at = worldToScreen(viewport, world);
+    return `${Math.round(at.x)},${Math.round(at.y)}`;
   };
 
   const onResize = () =>

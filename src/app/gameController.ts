@@ -94,7 +94,7 @@ export function createGameController({
     state.mode = { kind: 'orbiting', planetId: planet.id, phase };
     setPose(orbitPose(planet, state.time, phase));
     state.docked = false;
-    say(`Arrived in ${to.name}.`);
+    say(null);
   }
 
   function flyTo(target: FlightTarget) {

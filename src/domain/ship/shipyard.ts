@@ -6,7 +6,6 @@ import {
   HULLS,
   isHullId,
   isPaintId,
-  REPAINT_PRICE,
   refitCost,
   type HullId,
   type ShipLook
@@ -121,10 +120,9 @@ export type StationServices = {
   shipyard: {
     repairCost: number;
     /** Every upgrade with its current level; `cost` is null once maxed. */
-    upgrades: { id: UpgradeId; name: string; description: string; cost: number | null }[];
+    upgrades: { id: UpgradeId; name: string; level: number; cost: number | null }[];
     /** Hull shapes built here, with their prices. */
-    hulls: { id: HullId; name: string; description: string; price: number }[];
-    repaintPrice: number;
+    hulls: { id: HullId; name: string; price: number }[];
   } | null;
 };
 
@@ -140,11 +138,10 @@ export function stationServices(
           upgrades: UPGRADE_IDS.map((id) => ({
             id,
             name: UPGRADES[id].name,
-            description: UPGRADES[id].describe(ship.upgrades[id]),
+            level: ship.upgrades[id],
             cost: upgradeCost(ship, id)
           })),
-          hulls: hulls.map((id) => ({ ...HULLS[id] })),
-          repaintPrice: REPAINT_PRICE
+          hulls: hulls.map((id) => ({ ...HULLS[id] }))
         }
       : null
   };
