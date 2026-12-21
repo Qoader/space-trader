@@ -88,11 +88,20 @@ export const MOON_KINDS: Record<Zone, Partial<Record<PlanetKind, number>>> = {
   cold: { ice: 3, rocky: 1 }
 };
 
-/** Chance that a moon in each zone hosts a civilization: an outpost with a market only. */
+/**
+ * Chance that a system is inhabited at all. Most of space is empty: an uninhabited system has
+ * no civilization, while an inhabited one has at least one.
+ */
+export const INHABITED_SYSTEM_CHANCE = 0.25;
+
+/**
+ * Chance that a moon in each zone of an inhabited system hosts a civilization: an outpost with
+ * a market only.
+ */
 export const MOON_CIVILIZATION_CHANCE: Record<Zone, number> = {
-  hot: 0.08,
-  temperate: 0.35,
-  cold: 0.08
+  hot: 0.03,
+  temperate: 0.15,
+  cold: 0.03
 };
 
 /** How many moons a planet of each kind may have: [min, max], or a chance of one. */
@@ -102,11 +111,11 @@ export function moonCount(random: Random, kind: PlanetKind): number {
   return random.chance(0.3) ? 1 : 0;
 }
 
-/** Chance that a planet in each zone hosts a civilization. */
+/** Chance that a planet in each zone of an inhabited system hosts a civilization. */
 export const ZONE_CIVILIZATION_CHANCE: Record<Zone, number> = {
-  hot: 0.12,
-  temperate: 0.6,
-  cold: 0.12
+  hot: 0.05,
+  temperate: 0.35,
+  cold: 0.05
 };
 
 /** Picks a key of `weights` with probability proportional to its weight. */

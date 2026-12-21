@@ -10,6 +10,7 @@ import {
   BINARY_CHANCE,
   BINARY_CLEARANCE,
   binaryReach,
+  INHABITED_SYSTEM_CHANCE,
   MAX_BELTS,
   MOON_CIVILIZATION_CHANCE,
   MOON_KINDS,
@@ -87,6 +88,8 @@ export function generateSystem(
     };
   }
   const reach = companion ? binaryReach(starRadius, companion) : starRadius;
+  // The start system is always inhabited: it needs a shipyard.
+  const inhabited = random.chance(INHABITED_SYSTEM_CHANCE) || requireShipyard;
 
   const planets: Planet[] = [];
   const planetCount = random.int(...info.planets);
@@ -113,13 +116,14 @@ export function generateSystem(
     const zone = zoneAt(starType, orbit);
     const planetId = `${id}-p${i}`;
     const planetLabel = planetName(name, i);
-    const civilization: Civilization | null = random.chance(ZONE_CIVILIZATION_CHANCE[zone])
-      ? {
-          name: civilizationName(random.pick, random.int(2, 3)),
-          techLevel: techLevelFor(random, tier),
-          hasShipyard: random.chance(0.6)
-        }
-      : null;
+    const civilization: Civilization | null =
+      inhabited && random.chance(ZONE_CIVILIZATION_CHANCE[zone])
+        ? {
+            name: civilizationName(random.pick, random.int(2, 3)),
+            techLevel: techLevelFor(random, tier),
+            hasShipyard: random.chance(0.6)
+          }
+        : null;
     const planetOrbit = {
       orbitRadius: orbit,
       orbitPeriod: orbitPeriodAt(orbit),
@@ -133,13 +137,14 @@ export function generateSystem(
       orbitRadius: moon.orbitRadius,
       orbitPeriod: random.range(8, 15) * (m + 1),
       orbitPhase: random.range(0, Math.PI * 2),
-      civilization: random.chance(MOON_CIVILIZATION_CHANCE[zone])
-        ? {
-            name: civilizationName(random.pick, 2),
-            techLevel: techLevelFor(random, tier),
-            hasShipyard: false
-          }
-        : null,
+      civilization:
+        inhabited && random.chance(MOON_CIVILIZATION_CHANCE[zone])
+          ? {
+              name: civilizationName(random.pick, 2),
+              techLevel: techLevelFor(random, tier),
+              hasShipyard: false
+            }
+          : null,
       parentId: planetId,
       parentOrbit: planetOrbit,
       moons: []
@@ -180,12 +185,16 @@ export function generateSystem(
 
   const tint = random.next();
   const economy = generateEconomy(random);
-  if (requireShipyard && !planets.some((p) => p.civilization?.hasShipyard)) {
+  // An inhabited system has at least one civilization, and the start system a shipyard.
+  const missing = requireShipyard
+    ? !planets.some((p) => p.civilization?.hasShipyard)
+    : inhabited && !planets.some((p) => p.civilization || p.moons.some((m) => m.civilization));
+  if (missing) {
     const planet = random.pick(planets);
     planet.civilization = {
       name: civilizationName(random.pick, 2),
       techLevel: techLevelFor(random, tier),
-      hasShipyard: true
+      hasShipyard: requireShipyard || random.chance(0.6)
     };
   }
   const produced = producedColour(economy);

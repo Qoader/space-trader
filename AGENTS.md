@@ -56,6 +56,10 @@ pnpm test:e2e      # Playwright; also runs in CI
 - "Planet" in code means a planet or a moon. `system.planets` holds planets only (jumps arrive
   at the last one); iterate `systemBodies(system)` for everything the ship can orbit or dock at,
   and space planets with `planetExtent`, which includes their moons.
+- Most systems are empty: only `INHABITED_SYSTEM_CHANCE` (25 %) of them roll civilizations, and
+  an inhabited one always gets at least one; the start system is always inhabited. About one
+  system in six has no inhabited neighbour within tier 0's range, so tests that need a market
+  next door should search for one rather than assume it.
 - A system may have two stars (`system.companion`): draw and reason about stars through
   `starsAt`, not `(0, 0)`. Belts (`system.belts`) are scenery, separate from `system.planets`.
 - Planets move. A canvas tap lands on whatever planet is there at that moment; a tap on empty
