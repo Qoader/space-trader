@@ -14,11 +14,11 @@ import { JUMP_SECONDS, jump } from '../domain/travel/navigation';
 import { RESOURCES, type ResourceId } from '../domain/economy/resources';
 import { newGameState, restoredState } from './newGame';
 import { saveGame, type SavedGame } from './save';
-import type { ShipResult, UpgradeId } from '../domain/ship/ship';
-import { hullsOffered, refit, repair, upgrade } from '../domain/ship/shipyard';
+import { SLOTS, type ShipResult, type SlotId } from '../domain/ship/ship';
+import { buyPart, hullsOffered, partKey, refit, repair } from '../domain/ship/shipyard';
 import type { ShipLook } from '../domain/ship/appearance';
 import { buildSnapshot, type GameSnapshot } from './snapshot';
-import { currentSystem, dockedAt, orbitingPlanet } from './state';
+import { currentSystem, dockedAt, orbitingPlanet, partsForSale } from './state';
 import { buy, sell } from '../domain/trade/trading';
 
 export type GameControllerOptions = {
@@ -206,8 +206,15 @@ export function createGameController({
     },
     repair: () =>
       applyTrade(repair(state.ship, dockedCivilization().civilization), 'Hull repaired.'),
-    upgrade: (id: UpgradeId) =>
-      applyTrade(upgrade(state.ship, dockedCivilization().civilization, id), 'Upgrade installed.'),
+    /** Buys the part this shipyard sells for `slot` and fits it; the old part is scrapped. */
+    buyPart(slot: SlotId) {
+      const { planet, civilization } = dockedCivilization();
+      const offer = partsForSale(state, planet.id, civilization).find((o) => o.slot === slot);
+      if (!offer) return say(`No ${SLOTS[slot].name.toLowerCase()} part for sale here.`);
+      const result = buyPart(state.ship, civilization, offer);
+      if (result.ok) state.soldParts = new Set([...state.soldParts, partKey(planet.id, slot)]);
+      applyTrade(result, `${offer.name} fitted.`);
+    },
     /** Changes the hull shape or paint, for a price, at the shipyard the ship is docked at. */
     refit(look: ShipLook) {
       const { planet, civilization } = dockedCivilization();

@@ -1,12 +1,12 @@
 import { GENERATOR_VERSION } from '../domain/world/galaxy';
 import type { ShipMode } from '../domain/travel/flight';
 import type { SystemStocks } from '../domain/trade/market';
-import { UPGRADE_IDS, type Ship } from '../domain/ship/ship';
+import { SLOT_IDS, MAX_GRADE, type Ship } from '../domain/ship/ship';
 import { isHullId, isPaintId } from '../domain/ship/appearance';
 import type { GameState, JumpInProgress, View } from './state';
 
 /** Bump when `SavedGame` or anything it holds (e.g. `Ship`) changes shape. */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 /**
  * A game session as stored between visits: the whole state except the galaxy, which is rebuilt
@@ -27,6 +27,7 @@ export type SavedGame = {
   visited: string[];
   jumps: number;
   stocks: SystemStocks;
+  soldParts: string[];
 };
 
 export function saveGame(state: GameState): SavedGame {
@@ -43,7 +44,8 @@ export function saveGame(state: GameState): SavedGame {
     ship: state.ship,
     visited: [...state.visited],
     jumps: state.jumps,
-    stocks: state.stocks
+    stocks: state.stocks,
+    soldParts: [...state.soldParts]
   };
 }
 
@@ -52,17 +54,20 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
 
+const isGrade = (value: unknown): value is number =>
+  Number.isInteger(value) && (value as number) >= 0 && (value as number) <= MAX_GRADE;
+
 function isShip(value: unknown): value is Ship {
   if (!isRecord(value)) return false;
-  const { credits, hull, cargo, paid, upgrades, look } = value;
+  const { credits, hull, cargo, paid, parts, look } = value;
   return (
     isNumber(credits) &&
     isNumber(hull) &&
     isRecord(cargo) &&
     Object.values(cargo).every(isNumber) &&
     isRecord(paid) &&
-    isRecord(upgrades) &&
-    UPGRADE_IDS.every((id) => isNumber(upgrades[id])) &&
+    isRecord(parts) &&
+    SLOT_IDS.every((id) => isGrade(parts[id])) &&
     isRecord(look) &&
     isHullId(look.hull) &&
     isPaintId(look.paint) &&
@@ -120,6 +125,8 @@ export function parseSave(text: string | null): SavedGame | null {
     value.visited.every((id) => typeof id === 'string') &&
     Number.isInteger(value.jumps) &&
     isRecord(value.stocks) &&
-    Object.values(value.stocks).every((s) => isRecord(s) && Object.values(s).every(isNumber));
+    Object.values(value.stocks).every((s) => isRecord(s) && Object.values(s).every(isNumber)) &&
+    Array.isArray(value.soldParts) &&
+    value.soldParts.every((key) => typeof key === 'string');
   return valid ? (value as SavedGame) : null;
 }

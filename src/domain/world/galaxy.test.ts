@@ -125,7 +125,7 @@ describe('generateGalaxy', () => {
         expect(civilization.techLevel).toBeLessThanOrEqual(Math.min(5, system.tier + 2));
       }
     }
-    expect(new Set(systems.map((s) => s.tier))).toEqual(new Set([0, 1, 2, 3, 4]));
+    expect(new Set(systems.map((s) => s.tier))).toEqual(new Set([0, 1, 2, 3, 4, 5]));
   });
 });
 

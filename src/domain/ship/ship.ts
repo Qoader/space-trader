@@ -2,11 +2,13 @@ import { cargoUsed, type Cargo, type ResourceId } from '../economy/resources';
 import type { Result } from '../../core/result';
 import { DEFAULT_LOOK, type ShipLook } from './appearance';
 
-export const UPGRADE_IDS = ['engine', 'hull', 'cargo', 'containment', 'sensors'] as const;
-export type UpgradeId = (typeof UPGRADE_IDS)[number];
-export const MAX_UPGRADE_LEVEL = 4;
+/** The ship's systems: each holds one part, bought at a shipyard. */
+export const SLOT_IDS = ['engine', 'hull', 'cargo', 'containment', 'sensors'] as const;
+export type SlotId = (typeof SLOT_IDS)[number];
+/** Parts come in grades 1 to `MAX_GRADE`, one per shipyard tech level; 0 is the stock part. */
+export const MAX_GRADE = 5;
 
-export type UpgradeInfo = { id: UpgradeId; name: string };
+export type SlotInfo = { id: SlotId; name: string };
 
 export type Ship = {
   credits: number;
@@ -14,7 +16,8 @@ export type Ship = {
   cargo: Cargo;
   /** Average price paid per unit of each resource held. */
   paid: Partial<Record<ResourceId, number>>;
-  upgrades: Record<UpgradeId, number>;
+  /** Grade of the part fitted in each slot: 0 for the stock part a new ship carries. */
+  parts: Record<SlotId, number>;
   /** Hull shape and paint: cosmetic, changed at a shipyard. */
   look: ShipLook;
 };
@@ -27,33 +30,33 @@ export type ShipStats = {
   cargoCapacity: number;
   /** Maximum interstellar jump, in light years. */
   jumpRange: number;
-  /** Highest gas tier the ship can carry: each containment level adds one. */
+  /** Highest gas tier the ship can carry: a grade-N containment part carries tier N. */
   maxGasTier: number;
   /** Light years around each visited system in which the galaxy map shows systems. */
   sensorRange: number;
 };
 
 /**
- * Sensor range, in light years, of sensors at `level`: always beyond the jump range of an engine
- * at the same level, so every system in jump range of a visited system is scanned.
+ * Sensor range, in light years, of sensors of `grade`: always beyond the jump range of an engine
+ * of the same grade, so every system in jump range of a visited system is scanned.
  */
-export const sensorRangeAt = (level: number): number => 25 + level * 10;
+export const sensorRangeAt = (grade: number): number => 25 + grade * 10;
 
-/** Jump range, in light years, of an engine at `level`. The galaxy's range tiers follow it. */
-export const jumpRangeAt = (level: number): number => 22 + level * 8;
+/** Jump range, in light years, of an engine of `grade`. The galaxy's range tiers follow it. */
+export const jumpRangeAt = (grade: number): number => 22 + grade * 8;
 
 export function shipStats(ship: Ship): ShipStats {
-  const { engine, hull, cargo, containment, sensors } = ship.upgrades;
+  const { engine, hull, cargo, containment, sensors } = ship.parts;
   return {
     maxHull: 100 + hull * 50,
     cargoCapacity: 20 + cargo * 15,
     jumpRange: jumpRangeAt(engine),
-    maxGasTier: 1 + containment,
+    maxGasTier: Math.max(1, containment),
     sensorRange: sensorRangeAt(sensors)
   };
 }
 
-export const UPGRADES: Record<UpgradeId, UpgradeInfo> = {
+export const SLOTS: Record<SlotId, SlotInfo> = {
   engine: { id: 'engine', name: 'Engine' },
   hull: { id: 'hull', name: 'Hull plating' },
   cargo: { id: 'cargo', name: 'Cargo bay' },
@@ -67,7 +70,7 @@ export function createShip(): Ship {
     hull: 0,
     cargo: {},
     paid: {},
-    upgrades: { engine: 0, hull: 0, cargo: 0, containment: 0, sensors: 0 },
+    parts: { engine: 0, hull: 0, cargo: 0, containment: 0, sensors: 0 },
     look: DEFAULT_LOOK
   };
   return { ...ship, hull: shipStats(ship).maxHull };

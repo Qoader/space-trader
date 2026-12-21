@@ -5,17 +5,20 @@ Mobile-first 2D space trading game built with Svelte, PixiJS, Vite and TypeScrip
 Fly your ship between the planets of a star system, then jump between star systems on the
 endless galaxy map: clusters of stars joined by lanes, whose gaps need a longer jump range the
 further you go from the start, where civilizations are more advanced. The map shows only what
-your sensors have scanned around the systems you have visited; upgrade them to see further.
+your sensors have scanned around the systems you have visited; fit better ones to see further.
 Planets and their moons may host civilizations: dock with them to trade gas, and at a
-planet's shipyard repair your hull and upgrade your ship (moon outposts have none). Gas comes in three colours (red, green, blue) and five tiers; each
+planet's shipyard repair your hull and buy parts for your ship (moon outposts have none).
+Ships have five slots (engine, hull plating, cargo bay, gas containment, sensors), each holding
+one part of grade 0 (stock) to 5. A shipyard sells up to two parts, for different slots, all of
+the grade matching its tech level, at its own prices; each is a single unit that never comes
+back once bought. A part is fitted only if it beats the one in its slot, which is scrapped. Gas comes in three colours (red, green, blue) and five tiers; each
 tier is worth ten times the one below, and a civilization refines every tier up to its tech level.
 Every settlement buys every gas, but only producers (those with a refinery) sell any: their
 system's produced colour. The others live on imports. Refineries stand on otherwise empty
 planets and moons, mostly in systems with no civilization (independent ones), rarely owned by
 a civilization of their system: they sell the system's produced colour, usually cheaper than
 any settlement, and buy nothing. A small orbiting station marks them.
-Your ship starts able to carry only tier 1: each level of the gas containment upgrade unlocks
-the next tier.
+Your ship starts able to carry only tier 1: a grade-N gas containment part carries tiers up to N.
 Each star system produces one colour (cheap), consumes another (dear) and is neutral on the
 third, so buy low in one system and sell high in another; a neutral colour sells for its
 middling price but is never on sale there. A star's colour shows the gas its
@@ -96,10 +99,11 @@ played out in the world.
   (owner, tech level, price factor) and their prices. `economy/economy.ts`: each system's
   gas economy (demand and seeded base price per colour, shared by its planets) and the fixed
   prices derived from it.
-- `ship/ship.ts`: ship state, upgrade levels and the stats derived from them.
+- `ship/ship.ts`: ship state, the grade of the part in each slot and the stats derived from them.
+  `ship/parts.ts`: part names (one per slot and grade) and base prices.
   `ship/appearance.ts`: the ship's cosmetic look (hull shape, paint and accent swatches) and
-  what changing it costs. `ship/shipyard.ts`: repairs, upgrades, refits (which hulls
-  each shipyard builds), their prices and what a station offers.
+  what changing it costs. `ship/shipyard.ts`: repairs, parts (which each shipyard
+  sells), refits (which hulls each shipyard builds), their prices and what a station offers.
 - `world/galaxy.ts`: the endless galaxy, its sector cache and queries (`systemsNear`,
   `findSystem`, start position). `GENERATOR_VERSION` names what a seed builds;
   `generation.test.ts` records it.

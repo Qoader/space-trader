@@ -32,9 +32,14 @@ describe('saved games', () => {
       parseSave(JSON.stringify({ ...saved, generatorVersion: GENERATOR_VERSION + 1 }))
     ).toBeNull();
     expect(parseSave(JSON.stringify({ ...saved, seed: 0 }))).toBeNull();
-    const upgrades: Partial<typeof saved.ship.upgrades> = { ...saved.ship.upgrades };
-    delete upgrades.engine;
-    expect(parseSave(JSON.stringify({ ...saved, ship: { ...saved.ship, upgrades } }))).toBeNull();
+    const parts: Partial<typeof saved.ship.parts> = { ...saved.ship.parts };
+    delete parts.engine;
+    expect(parseSave(JSON.stringify({ ...saved, ship: { ...saved.ship, parts } }))).toBeNull();
+    const overGraded = { ...saved.ship.parts, engine: 6 };
+    expect(
+      parseSave(JSON.stringify({ ...saved, ship: { ...saved.ship, parts: overGraded } }))
+    ).toBeNull();
+    expect(parseSave(JSON.stringify({ ...saved, soldParts: [3] }))).toBeNull();
     const look = { ...saved.ship.look, hull: 'brick' };
     expect(parseSave(JSON.stringify({ ...saved, ship: { ...saved.ship, look } }))).toBeNull();
     expect(parseSave(JSON.stringify({ ...saved, mode: { kind: 'idle' } }))).toBeNull();
@@ -76,6 +81,17 @@ describe('restoring a saved game', () => {
     const quote = restored.getSnapshot().quotes.find((q) => q.resource === resource)!;
     expect(restored.getSnapshot().docked).toBe(true);
     expect(quote.stock).toBe(stock - 1);
+  });
+
+  it('remembers which shipyard parts were sold, so they never return', () => {
+    const controller = createGameController({ seed: 1 });
+    controller.dock();
+    const offer = controller.getSnapshot().services!.shipyard!.parts[0]!;
+    controller.buyPart(offer.slot);
+    const restored = createGameController({ saved: roundTrip(controller)! });
+    const parts = restored.getSnapshot().services!.shipyard!.parts;
+    expect(parts.some((p) => p.slot === offer.slot)).toBe(false);
+    expect(restored.getSnapshot().ship.parts[offer.slot]).toBe(offer.grade);
   });
 
   it('finishes a jump that was under way, on the galaxy map', () => {

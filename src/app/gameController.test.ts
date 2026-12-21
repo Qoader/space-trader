@@ -118,6 +118,38 @@ describe('game controller', () => {
   });
 });
 
+describe('shipyard parts', () => {
+  it('sells each part once: it is fitted, paid for, and gone from the shipyard for good', () => {
+    const controller = createGameController({ seed: 1 });
+    controller.dock();
+    const before = controller.getSnapshot();
+    const offers = before.services!.shipyard!.parts;
+    expect(offers.length).toBeGreaterThan(0);
+    const offer = offers[0]!;
+    controller.buyPart(offer.slot);
+    const after = controller.getSnapshot();
+    expect(after.message).toBe(`${offer.name} fitted.`);
+    expect(after.ship.parts[offer.slot]).toBe(offer.grade);
+    expect(after.ship.credits).toBe(before.ship.credits - offer.price);
+    expect(after.services!.shipyard!.parts).toEqual(offers.slice(1));
+
+    controller.buyPart(offer.slot);
+    expect(controller.getSnapshot().ship.credits).toBe(after.ship.credits);
+
+    // Leaving the system and coming back does not restock it.
+    const home = controller.state.systemId;
+    controller.showGalaxy();
+    const option = controller.getSnapshot().jumps.find((j) => j.inRange)!;
+    controller.jumpTo(option.system.id);
+    runFor(controller, JUMP_SECONDS + 0.1);
+    controller.showGalaxy();
+    controller.jumpTo(home);
+    runFor(controller, JUMP_SECONDS + 0.1);
+    expect(controller.state.systemId).toBe(home);
+    expect(controller.state.soldParts.size).toBe(1);
+  });
+});
+
 describe('moons', () => {
   /** A seed whose start system has a moon with a producing civilization, and that moon. */
   const withMoonOutpost = () => {

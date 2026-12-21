@@ -4,6 +4,8 @@ import { type Planet } from '../domain/world/bodies';
 import type { ShipMode } from '../domain/travel/flight';
 import { marketAt, type Market, type Stock, type SystemStocks } from '../domain/trade/market';
 import type { Ship } from '../domain/ship/ship';
+import { partKey, partsOffered, type PartOffer } from '../domain/ship/shipyard';
+import type { Civilization } from '../domain/economy/civilizations';
 import type { Vec2 } from '../core/vector';
 
 export type View = 'system' | 'galaxy';
@@ -34,6 +36,8 @@ export type GameState = {
   jumps: number;
   /** Market stocks of the current system. Rebuilt on arrival, so leaving restocks it. */
   stocks: SystemStocks;
+  /** Shipyard parts bought so far (`partKey`): each was a single unit, so it is never on sale again. */
+  soldParts: Set<string>;
   message: string | null;
 };
 
@@ -54,3 +58,11 @@ export function dockedAt(
   if (!stock) throw new Error(`No market stock for ${planet.id}`);
   return { planet, market, stock };
 }
+
+/** The parts the shipyard on `planetId` still sells: those it was generated with, less any bought. */
+export const partsForSale = (state: GameState, planetId: string, civ: Civilization): PartOffer[] =>
+  civ.hasShipyard
+    ? partsOffered(state.galaxy.seed, planetId, civ.techLevel).filter(
+        (offer) => !state.soldParts.has(partKey(planetId, offer.slot))
+      )
+    : [];

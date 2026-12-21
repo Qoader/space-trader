@@ -2,7 +2,7 @@ import { remember } from '../../core/cache';
 import { cloudNoise, valueNoise } from '../../core/noise';
 import { createRandom, hashSeed } from '../../core/random';
 import { distance, type Vec2 } from '../../core/vector';
-import { jumpRangeAt, MAX_UPGRADE_LEVEL } from '../ship/ship';
+import { jumpRangeAt, MAX_GRADE } from '../ship/ship';
 
 /**
  * Where the stars are: a continuous starfield grown cell by cell from the start (see
@@ -12,11 +12,10 @@ import { jumpRangeAt, MAX_UPGRADE_LEVEL } from '../ship/ship';
 
 /**
  * Jump range needed to cross into each range tier: tier 0 surrounds the start and needs a new
- * ship's range, tier `t` needs engine level `t`.
+ * ship's range, tier `t` needs an engine of grade `t`.
  */
-export const RANGE_TIERS: readonly number[] = Array.from(
-  { length: MAX_UPGRADE_LEVEL + 1 },
-  (_, l) => jumpRangeAt(l)
+export const RANGE_TIERS: readonly number[] = Array.from({ length: MAX_GRADE + 1 }, (_, l) =>
+  jumpRangeAt(l)
 );
 export const MAX_TIER = RANGE_TIERS.length - 1;
 /**

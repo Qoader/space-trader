@@ -89,8 +89,18 @@ pnpm test:e2e      # Playwright; also runs in CI
   them with `toMatchObject`, not `toEqual`.
 - There is no fuel and jumps do not wear the hull: jumps are limited only by range. The hull
   stat (and repairs) stay for later use.
-- Shipyard upgrades need tech level ≥ next upgrade level. There are five (`UPGRADE_IDS`); adding
-  one changes `Ship`, so bump `SAVE_VERSION`.
+- Shipyards sell parts, not upgrades. A ship has five slots (`SLOT_IDS`), each holding one part
+  of grade 0 (stock) to `MAX_GRADE` (5); `ship.parts` stores the grades. A shipyard sells 0–2
+  parts for different slots, all of its tech level's grade, from
+  `hashSeed(seed, 'parts', planetId)` (outside generation, like hulls). Each is a single unit:
+  bought ones are kept in `state.soldParts` (`partKey`) and the save, and never come back. A part
+  no better than the fitted one is refused. Grade-1 containment is never sold (the stock tank
+  already carries tier 1). Seed 1's start yard sells a Cargo rack and an Ion drive; about a third
+  of shipyards sell nothing, so e2e tests on a random seed must not rely on buying a part.
+  Adding a slot changes `Ship`, so bump `SAVE_VERSION`.
+- `RANGE_TIERS` has one tier per engine grade (`MAX_GRADE + 1`): changing `MAX_GRADE` changes the
+  galaxy far out, so bump `GENERATOR_VERSION`, even though the digests of seeds 1 and 42 do not
+  reach tier 5 and stay the same.
 - Fog of war: the galaxy map shows details only for systems within sensor range of a visited
   system (`exploration.ts`). Sensor range always exceeds jump range, so the jump list and e2e
   tests that use it only ever see scanned systems.
@@ -113,7 +123,7 @@ pnpm test:e2e      # Playwright; also runs in CI
   `hashSeed(seed, 'hulls', planetId)` outside generation, so changing that list needs no
   `GENERATOR_VERSION` bump. E2E tests find buttons as "Hull paint Crimson", "Wedge hull",
   "Apply refit (150 cr)". New hull art goes in `render/draw/shipShapes.ts` (nose along +x).
-- Each tier costs 10× the one below, and buying tier N needs gas containment level N − 1
+- Each tier costs 10× the one below, and buying tier N (above 1) needs a grade-N containment part
   (`shipStats(ship).maxGasTier`); a new ship carries only tier 1.
 - Stocks live only for the current system (`state.stocks`) and are rebuilt on each jump. Prices
   never move; selling never adds stock.

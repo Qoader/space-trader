@@ -22,7 +22,7 @@ const refinery: Market = {
 /** A ship that may carry every tier. */
 const containedShip = () => {
   const ship = createShip();
-  return { ...ship, upgrades: { ...ship.upgrades, containment: 4 } };
+  return { ...ship, parts: { ...ship.parts, containment: 5 } };
 };
 
 const fullStock = (amount: number): Stock =>
@@ -48,9 +48,9 @@ describe('buy and sell', () => {
     const ship = createShip();
     expect(buy(ship, settlement, economy, fullStock(100), 'red2', 1)).toEqual({
       ok: false,
-      reason: 'Carrying tier 2 gas needs gas containment level 1.'
+      reason: 'Carrying tier 2 gas needs grade 2 gas containment.'
     });
-    const once = { ...ship, upgrades: { ...ship.upgrades, containment: 1 } };
+    const once = { ...ship, parts: { ...ship.parts, containment: 2 } };
     expect(buy(once, settlement, economy, fullStock(100), 'red2', 1).ok).toBe(true);
     expect(buy(once, settlement, economy, fullStock(100), 'red3', 1).ok).toBe(false);
   });

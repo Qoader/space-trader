@@ -112,7 +112,7 @@ Some modules are private to their folder: `world/starfield.ts`, `world/systemGen
   controller moved to `app/gameController.test.ts`.
 - `app/newGame.ts` builds new and restored session state. The controller only runs commands
   and the tick.
-- `ship/shipyard.ts` builds `StationServices` (repair cost, upgrade offers, hulls). The
+- `ship/shipyard.ts` builds `StationServices` (repair cost, fitted parts, parts for sale, hulls). The
   snapshot carries them, and `StationDialog.svelte` only renders them.
 - `flight.ts` no longer re-exports `ORBIT_GAP` (owned by `world/bodies.ts`). `session.ts` and
   `urlOptions.ts` moved to `platform/`.

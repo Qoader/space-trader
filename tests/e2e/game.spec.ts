@@ -47,10 +47,13 @@ test('docks, buys and sells goods at the starting civilization', async ({ page }
   await station.getByRole('button', { name: `Sell 5 ${gas}` }).click();
   await expect(station.getByTestId(`held-${id}`)).toHaveText('1');
 
+  // Seed 1's start shipyard sells a Cargo rack and an Ion drive, one of each.
   await station.getByRole('tab', { name: 'Shipyard' }).click();
-  await station.getByRole('button', { name: /^Upgrade Cargo bay/ }).click();
+  await station.getByRole('button', { name: /^Buy Cargo rack/ }).click();
   await expect(page.getByTestId('cargo')).toHaveText('1/35');
-  await expect(station.getByRole('button', { name: /^Upgrade Sensors/ })).toBeVisible();
+  await expect(station.getByTestId('fitted-cargo')).toContainText('Cargo rack');
+  await expect(station.getByRole('button', { name: /^Buy Cargo rack/ })).toHaveCount(0);
+  await expect(station.getByRole('button', { name: /^Buy Ion drive/ })).toBeVisible();
 
   await station.getByRole('button', { name: 'Undock' }).click();
   await expect(station).toBeHidden();

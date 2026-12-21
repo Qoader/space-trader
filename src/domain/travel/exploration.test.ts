@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isScanned, scannedNear, fogVersion, type Survey } from './exploration';
 import { generateGalaxy, startingPlanet, systemsNear } from '../world/galaxy';
-import { createShip, sensorRangeAt, jumpRangeAt, MAX_UPGRADE_LEVEL, shipStats } from '../ship/ship';
+import { createShip, sensorRangeAt, jumpRangeAt, MAX_GRADE, shipStats } from '../ship/ship';
 import { distance } from '../../core/vector';
 
 /** A new game's survey: a new ship that has only been to the start system. */
@@ -24,9 +24,9 @@ describe('fog of war', () => {
     expect(scanned.size).toBe(systemsNear(survey.galaxy, here.position, range).length);
   });
 
-  it('always reaches beyond the jump range, level for level', () => {
-    for (let level = 0; level <= MAX_UPGRADE_LEVEL; level++) {
-      expect(sensorRangeAt(level)).toBeGreaterThan(jumpRangeAt(level));
+  it('always reaches beyond the jump range, grade for grade', () => {
+    for (let grade = 0; grade <= MAX_GRADE; grade++) {
+      expect(sensorRangeAt(grade)).toBeGreaterThan(jumpRangeAt(grade));
     }
   });
 
@@ -39,7 +39,7 @@ describe('fog of war', () => {
     const before = fogVersion(survey);
     const upgraded = {
       ...survey,
-      ship: { ...survey.ship, upgrades: { ...survey.ship.upgrades, sensors: 2 } }
+      ship: { ...survey.ship, parts: { ...survey.ship.parts, sensors: 2 } }
     };
     expect(isScanned(upgraded, far)).toBe(true);
     expect(fogVersion(upgraded)).not.toBe(before);

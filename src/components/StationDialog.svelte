@@ -33,6 +33,9 @@
   /** A refinery only sells. */
   const buysGas = $derived(market.kind === 'settlement');
   const shipyard = $derived(snapshot.services?.shipyard ?? null);
+  const fittedBySlot = $derived(
+    Object.fromEntries((shipyard?.fitted ?? []).map((part) => [part.slot, part]))
+  );
   const look = $derived(draft ?? snapshot.ship.look);
   const cost = $derived(refitCost(snapshot.ship.look, look));
   /** The fitted hull and those this shipyard builds. */
@@ -216,15 +219,37 @@
         <span>Repair hull ({shipyard.repairCost} cr)</span>
         <button onclick={() => controller.repair()}>Repair</button>
       </li>
-      {#each shipyard.upgrades as offer (offer.id)}
-        <li>
+    </ul>
+    <h3 class="services-heading">Parts for sale</h3>
+    {#if shipyard.parts.length === 0}
+      <p class="services-empty">No parts for sale.</p>
+    {:else}
+      <ul class="services">
+        {#each shipyard.parts as offer (offer.slot)}
+          <li>
+            <span>
+              {offer.name}
+              <small>
+                {fittedBySlot[offer.slot]?.slotName} · grade {offer.grade}{offer.improves
+                  ? ''
+                  : ' · fitted part is as good'}
+              </small>
+            </span>
+            <button disabled={!offer.improves} onclick={() => controller.buyPart(offer.slot)}>
+              Buy {offer.name} ({offer.price} cr)
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    <h3 class="services-heading">Fitted</h3>
+    <ul class="services" data-testid="fitted-parts">
+      {#each shipyard.fitted as part (part.slot)}
+        <li data-testid="fitted-{part.slot}">
           <span>
-            {offer.name}
-            <small>Level {offer.level}</small>
+            {part.name}
+            <small>{part.slotName} · grade {part.grade}</small>
           </span>
-          <button disabled={offer.cost === null} onclick={() => controller.upgrade(offer.id)}>
-            {offer.cost === null ? 'Max' : `Upgrade ${offer.name} (${offer.cost} cr)`}
-          </button>
         </li>
       {/each}
     </ul>

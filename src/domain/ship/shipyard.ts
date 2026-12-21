@@ -10,26 +10,62 @@ import {
   type HullId,
   type ShipLook
 } from './appearance';
-import {
-  MAX_UPGRADE_LEVEL,
-  shipStats,
-  UPGRADE_IDS,
-  UPGRADES,
-  type Ship,
-  type ShipResult,
-  type UpgradeId
-} from './ship';
+import { shipStats, SLOT_IDS, SLOTS, type Ship, type ShipResult, type SlotId } from './ship';
+import { basePartPrice, isUsefulPart, partName } from './parts';
 
 export const REPAIR_PRICE_PER_POINT = 4;
 
-/** Cost of the next level of an upgrade, or null when maxed. */
-export function upgradeCost(ship: Ship, id: UpgradeId): number | null {
-  const level = ship.upgrades[id];
-  return level >= MAX_UPGRADE_LEVEL ? null : 400 * Math.pow(2, level);
+/** A part a shipyard sells: a single unit, gone once bought. */
+export type PartOffer = { slot: SlotId; grade: number; name: string; price: number };
+
+/** A shipyard's own price factor, applied to every part it sells. */
+const PART_PRICE_FACTOR = [0.8, 1.25] as const;
+const MAX_PARTS_OFFERED = 2;
+
+/**
+ * The parts a shipyard sells: up to two, for different slots, all of the grade matching its tech
+ * level. Fixed for the station by the galaxy's seed and the id of the planet it orbits; a part
+ * once bought is gone for good (the session remembers which, see `partKey`).
+ */
+export function partsOffered(seed: number, stationId: string, techLevel: number): PartOffer[] {
+  const random = createRandom(hashSeed(seed, 'parts', stationId));
+  const factor = random.range(...PART_PRICE_FACTOR);
+  const pool = SLOT_IDS.filter((slot) => isUsefulPart(slot, techLevel));
+  const picked: SlotId[] = [];
+  for (let n = Math.min(random.int(0, MAX_PARTS_OFFERED), pool.length); n > 0; n--)
+    picked.push(...pool.splice(random.int(0, pool.length - 1), 1));
+  return SLOT_IDS.filter((slot) => picked.includes(slot)).map((slot) => ({
+    slot,
+    grade: techLevel,
+    name: partName(slot, techLevel),
+    price: Math.round((basePartPrice(techLevel) * factor) / 10) * 10
+  }));
 }
 
-/** The shipyard tech level needed to buy the next level of an upgrade. */
-export const upgradeTechRequired = (ship: Ship, id: UpgradeId): number => ship.upgrades[id] + 1;
+/** Names one shipyard's offer, to remember that it has been sold. */
+export const partKey = (stationId: string, slot: SlotId): string => `${stationId}:${slot}`;
+
+/** Fits a part bought at this shipyard in place of the one in its slot, which is scrapped. */
+export function buyPart(ship: Ship, civ: Civilization, offer: PartOffer): ShipResult {
+  if (!civ.hasShipyard) return fail('No shipyard here.');
+  const fitted = ship.parts[offer.slot];
+  if (offer.grade <= fitted)
+    return fail(`Your ${partName(offer.slot, fitted)} is already as good.`);
+  if (offer.price > ship.credits) return fail('Not enough credits.');
+  const before = shipStats(ship);
+  const parts = { ...ship.parts, [offer.slot]: offer.grade };
+  const after = shipStats({ ...ship, parts });
+  return {
+    ok: true,
+    ship: {
+      ...ship,
+      credits: ship.credits - offer.price,
+      parts,
+      // Better plating adds its extra strength to the hull as it stands.
+      hull: ship.hull + after.maxHull - before.maxHull
+    }
+  };
+}
 
 const missingHull = (ship: Ship): number => Math.ceil(shipStats(ship).maxHull - ship.hull);
 
@@ -52,23 +88,6 @@ export function repair(ship: Ship, civ: Civilization): ShipResult {
       ...ship,
       hull: Math.min(shipStats(ship).maxHull, ship.hull + points),
       credits: ship.credits - points * REPAIR_PRICE_PER_POINT
-    }
-  };
-}
-
-export function upgrade(ship: Ship, civ: Civilization, id: UpgradeId): ShipResult {
-  if (!civ.hasShipyard) return fail('No shipyard here.');
-  const cost = upgradeCost(ship, id);
-  if (cost === null) return fail('Already at maximum level.');
-  if (civ.techLevel < upgradeTechRequired(ship, id))
-    return fail(`Requires a tech level ${upgradeTechRequired(ship, id)} shipyard.`);
-  if (cost > ship.credits) return fail('Not enough credits.');
-  return {
-    ok: true,
-    ship: {
-      ...ship,
-      credits: ship.credits - cost,
-      upgrades: { ...ship.upgrades, [id]: ship.upgrades[id] + 1 }
     }
   };
 }
@@ -114,13 +133,15 @@ export function refit(
   };
 }
 
-/** What a civilization's station offers the ship: repairs, upgrades and refits at a shipyard. */
+/** What a civilization's station offers the ship: repairs, parts and refits at a shipyard. */
 export type StationServices = {
   /** Null where there is no shipyard. */
   shipyard: {
     repairCost: number;
-    /** Every upgrade with its current level; `cost` is null once maxed. */
-    upgrades: { id: UpgradeId; name: string; level: number; cost: number | null }[];
+    /** The part fitted in each slot. */
+    fitted: { slot: SlotId; slotName: string; grade: number; name: string }[];
+    /** Parts still for sale here; `improves` is false where the fitted part is as good. */
+    parts: (PartOffer & { improves: boolean })[];
     /** Hull shapes built here, with their prices. */
     hulls: { id: HullId; name: string; price: number }[];
   } | null;
@@ -129,17 +150,22 @@ export type StationServices = {
 export function stationServices(
   ship: Ship,
   civ: Civilization,
-  hulls: readonly HullId[] = []
+  hulls: readonly HullId[] = [],
+  parts: readonly PartOffer[] = []
 ): StationServices {
   return {
     shipyard: civ.hasShipyard
       ? {
           repairCost: repairCost(ship),
-          upgrades: UPGRADE_IDS.map((id) => ({
-            id,
-            name: UPGRADES[id].name,
-            level: ship.upgrades[id],
-            cost: upgradeCost(ship, id)
+          fitted: SLOT_IDS.map((slot) => ({
+            slot,
+            slotName: SLOTS[slot].name,
+            grade: ship.parts[slot],
+            name: partName(slot, ship.parts[slot])
+          })),
+          parts: parts.map((offer) => ({
+            ...offer,
+            improves: offer.grade > ship.parts[offer.slot]
           })),
           hulls: hulls.map((id) => ({ ...HULLS[id] }))
         }

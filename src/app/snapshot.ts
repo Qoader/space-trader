@@ -8,7 +8,14 @@ import { hullsOffered, stationServices, type StationServices } from '../domain/s
 import { shipStats, type Ship, type ShipStats } from '../domain/ship/ship';
 import { findSystem } from '../domain/world/galaxy';
 import { systemBodies } from '../domain/world/system';
-import { currentSystem, dockedAt, orbitingPlanet, type GameState, type View } from './state';
+import {
+  currentSystem,
+  dockedAt,
+  orbitingPlanet,
+  partsForSale,
+  type GameState,
+  type View
+} from './state';
 
 /** What Svelte renders. Rebuilt only when something discrete changes, never per frame. */
 export type GameSnapshot = {
@@ -36,7 +43,7 @@ export type GameSnapshot = {
   ship: Ship;
   stats: ShipStats;
   quotes: Quote[];
-  /** Repairs, upgrades and refits on offer where the ship is docked; null except at a settlement. */
+  /** Repairs, parts and refits on offer where the ship is docked; null except at a settlement. */
   services: StationServices | null;
   /** Systems within jump range, nearest first (galaxy map only). */
   jumps: JumpOption[];
@@ -84,7 +91,8 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
         ? stationServices(
             state.ship,
             docked.market.civilization,
-            hullsOffered(state.galaxy.seed, docked.planet.id)
+            hullsOffered(state.galaxy.seed, docked.planet.id),
+            partsForSale(state, docked.planet.id, docked.market.civilization)
           )
         : null,
     jumps,

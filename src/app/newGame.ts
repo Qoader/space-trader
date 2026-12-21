@@ -30,6 +30,7 @@ export function newGameState(galaxy: Galaxy): GameState {
     visited: new Set([start.system.id]),
     jumps: 0,
     stocks: restockSystem(start.system, galaxy.seed, 0),
+    soldParts: new Set(),
     message: null
   };
 }
@@ -67,6 +68,7 @@ export function restoredState(galaxy: Galaxy, saved: SavedGame): GameState {
     visited: new Set([...saved.visited, system.id]),
     jumps: saved.jumps,
     stocks: saved.stocks,
+    soldParts: new Set(saved.soldParts),
     message: null
   };
 }

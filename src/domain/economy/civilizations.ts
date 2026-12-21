@@ -1,6 +1,6 @@
 export type Civilization = {
   name: string;
-  /** 1 (primitive) to 5 (advanced): the highest gas tier it refines and the ship upgrades it sells. */
+  /** 1 (primitive) to 5 (advanced): the highest gas tier it refines and the grade of the ship parts its shipyard sells. */
   techLevel: number;
   hasShipyard: boolean;
   /**
