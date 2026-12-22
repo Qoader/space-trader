@@ -15,6 +15,7 @@ import type { Streak } from '../domain/career/streak';
 import type { Cache } from '../domain/travel/caches';
 import type { Boom } from '../domain/trade/booms';
 import type { Holding } from '../domain/economy/investments';
+import type { Anomaly } from '../domain/travel/anomalies';
 
 export type View = 'system' | 'galaxy';
 
@@ -33,6 +34,7 @@ export type FxEvent = { id: number } & (
   | { kind: 'contract'; contract: Contract; profit: number }
   | { kind: 'expired'; contract: Contract }
   | { kind: 'jump' }
+  | { kind: 'anomaly'; anomaly: Anomaly; systemName: string }
   | { kind: 'dividend'; amount: number }
   | { kind: 'stake'; holding: Holding }
   | { kind: 'boom'; boom: Boom }

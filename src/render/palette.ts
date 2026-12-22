@@ -27,5 +27,7 @@ export const COLORS = {
   /** Contract destinations, on the galaxy map and in the system view. */
   contract: 0xff7ad9,
   /** Salvage caches in the system view. */
-  cache: 0x9ff7ff
+  cache: 0x9ff7ff,
+  /** Sensor echoes of anomalies on the galaxy map. */
+  anomaly: 0xc99bff
 };

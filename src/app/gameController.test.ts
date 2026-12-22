@@ -1,3 +1,4 @@
+import { anomalyAt } from '../domain/travel/anomalies';
 import { describe, expect, it } from 'vitest';
 import { createGameController } from './gameController';
 import { findSystem, systemsNear } from '../domain/world/galaxy';
@@ -453,5 +454,28 @@ describe('investments', () => {
     runFor(controller, JUMP_SECONDS + 0.1);
     expect(controller.state.ship.credits).toBeGreaterThanOrEqual(before + stake.next);
     expect(controller.getSnapshot().fx.some((e) => e.kind === 'dividend')).toBe(true);
+  });
+});
+
+describe('anomalies', () => {
+  it('claims an anomaly on the first visit to its system', () => {
+    // Search seeds for a start whose neighbourhood in range holds an anomaly.
+    for (let seed = 1; seed < 40; seed++) {
+      const controller = createGameController({ seed });
+      controller.showGalaxy();
+      const target = controller
+        .getSnapshot()
+        .jumps.find((j) => j.inRange && anomalyAt(seed, j.system));
+      if (!target) continue;
+      const anomaly = anomalyAt(seed, target.system)!;
+      const before = controller.state.ship.credits;
+      controller.jumpTo(target.system.id);
+      runFor(controller, JUMP_SECONDS + 0.1);
+      expect(controller.state.ship.credits).toBeGreaterThanOrEqual(before + anomaly.credits);
+      expect(controller.state.career.stats.anomalies).toBe(1);
+      expect(controller.getSnapshot().fx.some((e) => e.kind === 'anomaly')).toBe(true);
+      return;
+    }
+    throw new Error('no anomaly in range of any start');
   });
 });

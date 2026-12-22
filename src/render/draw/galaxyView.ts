@@ -7,6 +7,7 @@ import { JUMP_CHARGE_SECONDS, JUMP_TRAVEL_SECONDS } from '../../domain/travel/na
 import { currentSystem, type GameState, type JumpInProgress } from '../../app/state';
 import { COLORS, GAS_COLORS } from '../palette';
 import { GAS_COLOURS } from '../../domain/economy/resources';
+import { anomalyAt } from '../../domain/travel/anomalies';
 import { worldToScreen, type Viewport } from '../viewport';
 import type { Vec2 } from '../../core/vector';
 import { drawShipJumping, drawShipMarker } from './ship';
@@ -201,6 +202,30 @@ export function drawGalaxySystems(
     g.circle(p.x, p.y, 3.5).fill(system.starColor);
     if (systemBodies(system).some((body) => body.civilization))
       g.circle(p.x, p.y, 6).stroke({ color: COLORS.civilization, width: 1, alpha: 0.6 });
+    if (!state.visited.has(system.id) && anomalyAt(state.galaxy.seed, system)) {
+      // A sensor echo: a violet four-point glint beside the star, unclaimed until visited.
+      const x = p.x - 8;
+      const y = p.y - 8;
+      g.poly([
+        x,
+        y - 5,
+        x + 1.3,
+        y - 1.3,
+        x + 5,
+        y,
+        x + 1.3,
+        y + 1.3,
+        x,
+        y + 5,
+        x - 1.3,
+        y + 1.3,
+        x - 5,
+        y,
+        x - 1.3,
+        y - 1.3
+      ]).fill(COLORS.anomaly);
+      g.circle(x, y, 7).fill({ color: COLORS.anomaly, alpha: 0.15 });
+    }
     if (state.known.has(system.id)) {
       // The colour it pays most for: a small upward chevron under the star.
       const consumed = GAS_COLOURS.find((c) => system.economy.demand[c] === 'consumes');

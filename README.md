@@ -67,6 +67,10 @@ Producing settlements sell stakes in their refinery, in five levels: each pays a
 every jump you make, wherever you are (shown as +N/j under your credits). Richer refineries
 cost more and pay more; a stake pays for itself in about 20–35 jumps.
 
+About one system in ten holds an anomaly (a relic, a pulsar survey, a lost archive, battle
+wreckage): sensors mark it on the map with a violet glint, and the first visit claims it for
+credits and experience, richer in outer tiers.
+
 Play it at <https://qoader.github.io/space-trader/>.
 
 ## Development

@@ -2,6 +2,7 @@
   import { untrack } from 'svelte';
   import type { FxEvent } from '../app/state';
   import { RESOURCES } from '../domain/economy/resources';
+  import { ANOMALY_INFO } from '../domain/travel/anomalies';
 
   /**
    * Celebrates the events the controller queues: a floating profit figure for a sale, a banner
@@ -123,6 +124,20 @@
             <strong>{event.contract.qty} {RESOURCES[event.contract.resource].name}</strong>
           </span>
           <span class="fx-reward">+{fmt(event.contract.reward)} cr</span>
+        {:else if event.kind === 'anomaly'}
+          {@const info = ANOMALY_INFO[event.anomaly.kind]}
+          <span class="fx-burst" aria-hidden="true">
+            {#each SPARKS as spark, i (i)}
+              <i style:--x="{spark.x}px" style:--y="{spark.y}px" style:--h={270 + (i % 4) * 20}></i>
+            {/each}
+          </span>
+          <span class="fx-icon" aria-hidden="true">{info.icon}</span>
+          <span class="fx-text">
+            <small>Anomaly · {event.systemName}</small>
+            <strong>{info.name}</strong>
+            <em class="fx-detail">{info.detail}</em>
+          </span>
+          <span class="fx-reward">+{fmt(event.anomaly.credits)} cr</span>
         {:else if event.kind === 'stake'}
           <span class="fx-icon" aria-hidden="true">◈</span>
           <span class="fx-text">

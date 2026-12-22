@@ -44,6 +44,7 @@ import { createRandom, hashSeed } from '../core/random';
 import { cachesFor, collectCache } from '../domain/travel/caches';
 import { boomBonus, boomEnded, rollBoom } from '../domain/trade/booms';
 import { planRoute } from '../domain/travel/route';
+import { anomalyAt } from '../domain/travel/anomalies';
 import { MAX_STAKE, stakeCost, totalDividends } from '../domain/economy/investments';
 import { shipStats } from '../domain/ship/ship';
 
@@ -171,6 +172,11 @@ export function createGameController({
     const discovered = !state.visited.has(to.id);
     state.visited.add(to.id);
     if (discovered) fx({ kind: 'discovery', systemName: to.name, xp: NEW_SYSTEM_XP });
+    const anomaly = discovered ? anomalyAt(seed, to) : null;
+    if (anomaly) {
+      state.ship = { ...state.ship, credits: state.ship.credits + anomaly.credits };
+      fx({ kind: 'anomaly', anomaly, systemName: to.name });
+    }
     const dividends = totalDividends(state.holdings);
     if (dividends > 0) {
       state.ship = { ...state.ship, credits: state.ship.credits + dividends };
@@ -179,10 +185,11 @@ export function createGameController({
     progress({
       stats: {
         profit: dividends,
+        anomalies: anomaly ? 1 : 0,
         visited: discovered ? 1 : 0,
         farthest: Math.round(distance(to.position, { x: 0, y: 0 }))
       },
-      xp: (discovered ? NEW_SYSTEM_XP : 0) + Math.round(dividends / 2)
+      xp: (discovered ? NEW_SYSTEM_XP : 0) + Math.round(dividends / 2) + (anomaly?.xp ?? 0)
     });
     state.jumps++;
     state.stocks = restockSystem(to, seed, state.jumps);

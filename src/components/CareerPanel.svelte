@@ -29,7 +29,8 @@
     ['Systems visited', fmt(career.stats.visited)],
     ['Farthest from home', `${fmt(career.stats.farthest)} ly`],
     ['Parts fitted', fmt(career.stats.parts)],
-    ['Contracts', fmt(career.stats.contracts)]
+    ['Contracts', fmt(career.stats.contracts)],
+    ['Anomalies', fmt(career.stats.anomalies)]
   ]);
 </script>
 

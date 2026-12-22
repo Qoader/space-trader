@@ -14,7 +14,7 @@ import { MAX_STAKE, type Holding } from '../domain/economy/investments';
 import { RESOURCE_IDS } from '../domain/economy/resources';
 
 /** Bump when `SavedGame` or anything it holds (e.g. `Ship`) changes shape. */
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 15;
 
 /**
  * A game session as stored between visits: the whole state except the galaxy, which is rebuilt
@@ -120,8 +120,8 @@ function isCareer(value: unknown): value is Career {
   const { stats, levels } = value;
   return (
     isRecord(stats) &&
-    ['profit', 'sales', 'visited', 'farthest', 'parts', 'contracts', 'bestSale'].every((key) =>
-      isNumber(stats[key])
+    ['profit', 'sales', 'visited', 'farthest', 'parts', 'contracts', 'bestSale', 'anomalies'].every(
+      (key) => isNumber(stats[key])
     ) &&
     isRecord(levels) &&
     TRACK_IDS.every((id) => Number.isInteger(levels[id]) && (levels[id] as number) >= 0)

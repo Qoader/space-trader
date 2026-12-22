@@ -23,6 +23,8 @@ export type CareerStats = {
   contracts: number;
   /** Best profit from a single sale. */
   bestSale: number;
+  /** Anomalies found. */
+  anomalies: number;
 };
 
 export const TRACK_IDS = ['trade', 'explore', 'frontier'] as const;
@@ -135,7 +137,16 @@ export const saleBonus = (rank: Rank): number => rank.index * SALE_BONUS_PER_RAN
 
 export function newCareer(): Career {
   return {
-    stats: { profit: 0, sales: 0, visited: 1, farthest: 0, parts: 0, contracts: 0, bestSale: 0 },
+    stats: {
+      profit: 0,
+      sales: 0,
+      visited: 1,
+      farthest: 0,
+      parts: 0,
+      contracts: 0,
+      bestSale: 0,
+      anomalies: 0
+    },
     xp: 0,
     levels: { trade: 0, explore: 0, frontier: 0 }
   };

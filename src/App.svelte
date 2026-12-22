@@ -61,6 +61,8 @@
         return ['cooled'];
       case 'boom':
         return ['discovery'];
+      case 'anomaly':
+        return ['rank'];
       case 'dividend':
         return ['coin', 1];
       case 'stake':
