@@ -10,6 +10,7 @@ import { createGalaxySystemsLayer } from './galaxySystemsLayer';
 import { drawShip } from './draw/ship';
 import { drawStarfield } from './draw/starfield';
 import { drawSystemView } from './draw/systemView';
+import { createAmbientShips } from './draw/ambientShips';
 import { attachGestures, createGestureRecognizer } from './gestures';
 import { planetAt, systemAt } from './hitTest';
 import { COLORS } from './palette';
@@ -45,11 +46,12 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
   const scene = new Graphics();
   const systems = createGalaxySystemsLayer();
   const shipLayer = new Graphics();
+  const ambient = createAmbientShips();
   const particleLayer = new Graphics();
   const particles = createParticles();
   /** The map itself, faded in after a view switch; the starfield stays put. */
   const content = new Container();
-  content.addChild(scene, systems.layer, particleLayer, shipLayer);
+  content.addChild(scene, systems.layer, ambient.layer, particleLayer, shipLayer);
   // Events already queued when the view opens were celebrated before.
   let lastFx = state.fx.at(-1)?.id ?? 0;
   let lastSystemId = state.systemId;
@@ -169,6 +171,7 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
     if (app.canvas.dataset.orbiting !== orbiting) app.canvas.dataset.orbiting = orbiting;
     if (state.view === 'galaxy') {
       systems.show(state, viewport, app.screen.width, app.screen.height);
+      ambient.hide();
       drawGalaxyView(scene, shipLayer, state, viewport, {
         width: app.screen.width,
         height: app.screen.height
@@ -179,6 +182,7 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
     } else {
       systems.hide();
       drawSystemView(scene, state, viewport);
+      ambient.draw(state, viewport);
       emitForEvents(viewport.scale);
       if (state.mode.kind === 'flying')
         particles.exhaust(state.shipPosition, state.shipHeading, COLORS.shipEngine, viewport.scale);

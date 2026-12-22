@@ -107,11 +107,12 @@ that posted it. A bounty lapses after a number of jumps.
 
 Factions hold realms, homelands scattered on rings around the start and sized to the local star
 density: a minor power holds 5–10 settled worlds, a regional power 10–20, a great power 20–50,
-claimed nearest its capital first (crowned on the map). The galaxy map fills each charted territory with its
+claimed nearest its capital first (crowned on the map). In a faction's space its patrol cutters sweep the outer system, beacons lit in its colour.
+The galaxy map fills each charted territory with its
 faction's colour inside a glowing border (the one you are in shimmers), and shows rumoured
 realms as dashed outlines with their names. Settlements a faction does not claim are
 independent: no patrol protects them, so pirates prowl there (a broken red ring on the map, a
-skull in the HUD), but their black markets pay 20% more for imports. Between realms lies no man's land: stars and planets, but no settlement and no
+skull in the HUD, red-lit raiders loitering past the outer planets), but their black markets pay 20% more for imports. Between realms lies no man's land: stars and planets, but no settlement and no
 refinery, a quiet place for your own outposts, with only the odd pirate to meet. Neighbouring
 factions are at war, bound by a pact or indifferent. Your standing with each runs from Hostile to
 Allied: profitable sales, deliveries, parts bought and the deed a faction's ethos favours (trade,
@@ -281,6 +282,8 @@ Rendering (`src/render/`):
   by Pixi (`draw/ship.ts`) and as SVG by the shipyard preview (`components/ShipPreview.svelte`).
 - `galaxySystemsLayer.ts`: the galaxy map's systems, drawn around the screen and moved on pan
   instead of being rebuilt each frame.
+- `draw/ambientShips.ts`: decorative ships that show a system's law: patrols in a faction's
+  space, pirates at independent worlds, nothing in no man's land.
 - `particles.ts`: decorative particles of the system view (engine exhaust, bursts for caches,
   profitable sales, goals, bad outcomes and arrivals), in world coordinates.
 - `viewport.ts`: pure world ↔ screen mapping. `palette.ts`: colours.
