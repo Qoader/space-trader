@@ -204,3 +204,18 @@ test('takes on a delivery contract and tracks it in the HUD', async ({ page }) =
   await station.getByRole('button', { name: 'Undock' }).click();
   await expect(page.getByRole('list', { name: 'Contracts' }).getByRole('listitem')).toHaveCount(1);
 });
+
+test('buys as much as fits and sells all with Max', async ({ page }) => {
+  await page.goto(GAME_URL);
+  await page.getByRole('button', { name: /^Dock at/ }).click();
+  const station = page.getByRole('dialog');
+  await station.getByRole('button', { name: 'Max' }).click();
+  const buy = station.getByRole('button', { name: /^Buy \d+ \w+ gas T1$/ }).first();
+  const bought = Number((await buy.getAttribute('aria-label'))!.match(/\d+/)![0]);
+  expect(bought).toBeGreaterThan(0);
+  expect(bought).toBeLessThanOrEqual(20);
+  await buy.click();
+  await expect(page.getByTestId('cargo')).toHaveText(`${bought}/20`);
+  await station.getByRole('button', { name: new RegExp(`^Sell ${bought} `) }).click();
+  await expect(page.getByTestId('cargo')).toHaveText('0/20');
+});

@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { GameController } from '../app/gameController';
   import type { GameSnapshot } from '../app/snapshot';
-  import { RESOURCES } from '../domain/economy/resources';
+  import { cargoUsed, RESOURCES } from '../domain/economy/resources';
   import { cargoOf } from '../domain/ship/ship';
   import {
     HULL_IDS,
@@ -23,8 +23,17 @@
   const full = $derived(snapshot.contracts.length >= MAX_ACTIVE_CONTRACTS);
   /** The look being tried on in the Appearance tab; null shows the ship as it is. */
   let draft = $state<ShipLook | null>(null);
-  let qty = $state(1);
-  const QUANTITIES = [1, 5, 10];
+  /** Units per trade; 'max' buys all that stock, credits and hold allow, and sells all held. */
+  let qty = $state<number | 'max'>(1);
+  const QUANTITIES = [1, 5, 10, 'max'] as const;
+  const freeSpace = $derived(snapshot.stats.cargoCapacity - cargoUsed(snapshot.ship.cargo));
+  const buyQty = (stock: number, price: number | null) =>
+    qty !== 'max'
+      ? qty
+      : price === null
+        ? 0
+        : Math.max(0, Math.min(stock, freeSpace, Math.floor(snapshot.ship.credits / price)));
+  const sellQty = (held: number) => (qty === 'max' ? held : qty);
   let dialog: HTMLDialogElement;
 
   const planet = $derived(snapshot.orbiting!);
@@ -147,7 +156,9 @@
   {#if tab === 'market'}
     <div class="quantity" role="group" aria-label="Trade quantity">
       {#each QUANTITIES as q (q)}
-        <button aria-pressed={qty === q} onclick={() => (qty = q)}>×{q}</button>
+        <button aria-pressed={qty === q} onclick={() => (qty = q)}>
+          {q === 'max' ? 'Max' : `×${q}`}
+        </button>
       {/each}
     </div>
     <table class="market">
@@ -167,6 +178,8 @@
           {@const held = cargoOf(snapshot.ship, quote.resource)}
           {@const paid = snapshot.ship.paid[quote.resource]}
           {@const uncontained = info.tier > snapshot.stats.maxGasTier}
+          {@const toBuy = buyQty(quote.stock, quote.buy)}
+          {@const toSell = sellQty(held)}
           {@const best = snapshot.bestKnown[quote.resource]}
           {@const boom = snapshot.booms.find((b) => b.here && b.colour === info.colour)}
           {@const margin = paid !== undefined && quote.sell !== null ? quote.sell - paid : null}
@@ -184,15 +197,15 @@
             <td data-testid="stock-{quote.resource}">{quote.stock}</td>
             <td>
               {quote.buy ?? '—'}
-              {#if qty > 1 && quote.buy !== null}
-                <small>{quote.buy * qty}</small>
+              {#if toBuy > 1 && quote.buy !== null}
+                <small>{quote.buy * toBuy}</small>
               {/if}
             </td>
             {#if quote.sell !== null}
               <td>
                 {quote.sell}
-                {#if qty > 1}
-                  <small>{quote.sell * qty}</small>
+                {#if toSell > 1}
+                  <small>{quote.sell * toSell}</small>
                 {/if}
               </td>
             {/if}
@@ -216,17 +229,17 @@
             </td>
             <td class="actions">
               <button
-                aria-label="Buy {qty} {info.name}"
-                disabled={quote.stock < qty || uncontained}
-                onclick={() => controller.buy(quote.resource, qty)}
+                aria-label="Buy {toBuy} {info.name}"
+                disabled={toBuy < 1 || quote.stock < toBuy || uncontained}
+                onclick={() => controller.buy(quote.resource, toBuy)}
               >
                 +
               </button>
               {#if quote.sell !== null}
                 <button
-                  aria-label="Sell {qty} {info.name}"
-                  disabled={held < qty}
-                  onclick={() => controller.sell(quote.resource, qty)}
+                  aria-label="Sell {toSell} {info.name}"
+                  disabled={toSell < 1 || held < toSell}
+                  onclick={() => controller.sell(quote.resource, toSell)}
                 >
                   −
                 </button>
