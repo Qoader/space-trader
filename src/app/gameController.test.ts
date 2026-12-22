@@ -610,3 +610,23 @@ describe('crew in play', () => {
     expect(controller.state.crew).toHaveLength(0);
   });
 });
+
+describe('black holes in play', () => {
+  it('dives into a black hole and arrives far away', async () => {
+    const { blackHoleAt } = await import('../domain/travel/singularities');
+    const controller = createGameController({ seed: 1, speedMultiplier: 20 });
+    const hole = systemsNear(controller.state.galaxy, { x: 0, y: 0 }, 200).find((s) =>
+      blackHoleAt(1, s)
+    )!;
+    const planet = outermostPlanet(hole);
+    controller.state.systemId = hole.id;
+    controller.state.mode = { kind: 'orbiting', planetId: planet.id, phase: 0 };
+    controller.diveBlackHole();
+    expect(controller.getSnapshot().warping).toBe(true);
+    runFor(controller, 3);
+    expect(controller.state.systemId).not.toBe(hole.id);
+    expect(controller.state.jump).toBeNull();
+    expect(controller.state.career.stats.warps).toBe(1);
+    expect(distance(currentSystem(controller.state).position, hole.position)).toBeGreaterThan(60);
+  });
+});

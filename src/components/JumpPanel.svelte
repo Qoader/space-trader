@@ -50,6 +50,9 @@
     {:else if snapshot.selectedScanned && target.system.planets.some((p) => p.civilization || p.moons.some((m) => m.civilization))}
       <p class="jump-prices unknown">Inhabited · dock there to learn its prices</p>
     {/if}
+    {#if snapshot.selectedBlackHole}
+      <p class="jump-anomaly">◉ Black hole: dive in to be flung far across the galaxy.</p>
+    {/if}
     {#if snapshot.selectedAnomaly}
       <p class="jump-anomaly">✺ Sensor echo: an unclaimed anomaly. Be the first to visit.</p>
     {/if}

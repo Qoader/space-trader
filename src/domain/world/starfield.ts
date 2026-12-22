@@ -30,7 +30,7 @@ const HUB_JITTER = 52;
 /** Any point lies within this of its cell's hub: √2 · (140 / 2 + 52). */
 const CELL_REACH = Math.SQRT2 * (SECTOR_SIZE / 2 + HUB_JITTER);
 /** Width of each range tier, by the distance of a cell's hub from the start. */
-const TIER_WIDTH = 2 * SECTOR_SIZE;
+export const TIER_WIDTH = 2 * SECTOR_SIZE;
 /** Systems are never closer than this. */
 export const MIN_SYSTEM_SPACING = 7.5;
 /** Spacing of stars where the field is densest. */

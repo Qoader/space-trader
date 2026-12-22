@@ -11,6 +11,7 @@ import { findSystem, generateGalaxy } from '../domain/world/galaxy';
 import { planetPosition } from '../domain/world/bodies';
 import { marketAt, restockSystem } from '../domain/trade/market';
 import { JUMP_SECONDS, jump } from '../domain/travel/navigation';
+import { blackHoleAt, diveDamage, WARP_SECONDS, warpTarget } from '../domain/travel/singularities';
 import { RESOURCES, type ResourceId } from '../domain/economy/resources';
 import { newGameState, restoredState } from './newGame';
 import { saveGame, type SavedGame } from './save';
@@ -249,7 +250,22 @@ export function createGameController({
   function arrive(systemId: string) {
     const to = findSystem(galaxy, systemId);
     const fromTerritory = localTerritory(state);
+    const from = currentSystem(state);
+    const warped = state.jump?.warp === true;
     state.jump = null;
+    if (warped) {
+      const damage = diveDamage(state.ship, state.jumps, seed);
+      state.ship = { ...state.ship, hull: state.ship.hull - damage };
+      const xp = 150;
+      fx({
+        kind: 'warp',
+        systemName: to.name,
+        distance: Math.round(distance(from.position, to.position)),
+        damage,
+        xp
+      });
+      progress({ stats: { warps: 1 }, xp });
+    }
     state.systemId = to.id;
     const discovered = !state.visited.has(to.id);
     state.visited.add(to.id);
@@ -374,7 +390,7 @@ export function createGameController({
   }
 
   function flyTo(target: FlightTarget) {
-    if (state.view !== 'system' || state.encounter || state.battle) return;
+    if (state.view !== 'system' || state.encounter || state.battle || state.jump) return;
     if (orbitingPlanet(state)?.id === target.planetId) return;
     state.docked = false;
     const pose = { position: state.shipPosition, heading: state.shipHeading };
@@ -397,13 +413,31 @@ export function createGameController({
     /** Advances the simulation by `dt` seconds. Called by the renderer's frame loop. */
     tick(dt: number) {
       state.time += dt;
-      if (state.jump && state.time - state.jump.startedAt >= JUMP_SECONDS) {
+      const duration = state.jump?.warp ? WARP_SECONDS : JUMP_SECONDS;
+      if (state.jump && state.time - state.jump.startedAt >= duration) {
         arrive(state.jump.toSystemId);
       }
       const { mode } = state;
       const system = currentSystem(state);
       if (mode.kind === 'orbiting') {
-        setPose(orbitPose(findPlanet(system, mode.planetId), state.time, mode.phase));
+        const pose = orbitPose(findPlanet(system, mode.planetId), state.time, mode.phase);
+        const hole = state.jump?.warp ? blackHoleAt(seed, system) : null;
+        if (state.jump && hole) {
+          // Dragged in: the ship spirals down onto the event horizon.
+          const t = Math.min(1, (state.time - state.jump.startedAt) / WARP_SECONDS);
+          const pull = t * t * (3 - 2 * t);
+          const turn = pull * Math.PI * 5;
+          const dx = pose.position.x - hole.position.x;
+          const dy = pose.position.y - hole.position.y;
+          const k = 1 - pull;
+          const position = {
+            x: hole.position.x + (dx * Math.cos(turn) - dy * Math.sin(turn)) * k,
+            y: hole.position.y + (dx * Math.sin(turn) + dy * Math.cos(turn)) * k
+          };
+          setPose({ position, heading: Math.atan2(dy, dx) + turn + Math.PI / 2 });
+          return;
+        }
+        setPose(pose);
         return;
       }
       const flight = flightPose(system, mode, state.time, state.shipHeading);
@@ -425,8 +459,33 @@ export function createGameController({
     /** The ship is always orbiting a planet or flying to one: there is no flying to a point. */
     flyToPlanet: (planetId: string) => flyTo({ kind: 'planet', planetId }),
 
+    /** Dives into the current system's black hole: a long warp to a distant, uncharted region. */
+    diveBlackHole() {
+      if (state.view !== 'system' || state.jump || state.encounter || state.battle) return;
+      const system = currentSystem(state);
+      if (!blackHoleAt(seed, system)) return;
+      const to = warpTarget(galaxy, system, state.ship.parts.engine, state.jumps);
+      if (to.id === system.id) return say('The singularity is quiet. Nothing pulls you in.');
+      // A flight is abandoned: the ship is dragged from wherever it orbits.
+      if (state.mode.kind === 'flying') {
+        const planet = findPlanet(system, state.mode.target.planetId);
+        state.mode = { kind: 'orbiting', planetId: planet.id, phase: 0 };
+      }
+      state.docked = false;
+      state.jump = {
+        fromSystemId: system.id,
+        toSystemId: to.id,
+        startedAt: state.time,
+        warp: true
+      };
+      fx({ kind: 'jump' });
+      select(null);
+      state.destination = null;
+      say(null);
+    },
+
     dock() {
-      if (state.encounter || state.battle) return;
+      if (state.encounter || state.battle || state.jump) return;
       const planet = orbitingPlanet(state);
       const market = planet && marketAt(planet);
       if (!planet || !market) return say('Nobody to dock with here.');

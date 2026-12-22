@@ -1,5 +1,6 @@
 import { Application, Container, Graphics } from 'pixi.js';
 import { systemOuterRadius } from '../domain/world/system';
+import { blackHoleAt } from '../domain/travel/singularities';
 import { planetPosition } from '../domain/world/bodies';
 import type { GameController } from '../app/gameController';
 import { currentSystem } from '../app/state';
@@ -105,7 +106,10 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
     if (view === 'system') {
       return {
         ...screen,
-        worldRadius: systemOuterRadius(currentSystem(state)) + SYSTEM_VIEW_MARGIN
+        worldRadius:
+          (blackHoleAt(state.galaxy.seed, currentSystem(state))
+            ? systemOuterRadius(currentSystem(state)) + 60
+            : systemOuterRadius(currentSystem(state))) + SYSTEM_VIEW_MARGIN
       };
     }
     return {

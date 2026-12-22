@@ -205,6 +205,25 @@
           <span class="fx-reward">
             {event.change === 'promoted' ? `Lv ${event.member.level}` : ''}
           </span>
+        {:else if event.kind === 'warp'}
+          <span class="fx-burst" aria-hidden="true">
+            {#each SPARKS as spark, i (i)}
+              <i
+                style:--x="{spark.x * 1.4}px"
+                style:--y="{spark.y * 1.4}px"
+                style:--h={260 + (i % 5) * 18}
+              ></i>
+            {/each}
+          </span>
+          <span class="fx-icon fx-hole" aria-hidden="true">◉</span>
+          <span class="fx-text">
+            <small>Through the singularity · {fmt(event.distance)} ly</small>
+            <strong>{event.systemName}</strong>
+            <em class="fx-detail">
+              Uncharted space{event.damage > 0 ? ` · tidal forces cost ${event.damage} hull` : ''}
+            </em>
+          </span>
+          <span class="fx-reward xp">+{event.xp} xp</span>
         {:else if event.kind === 'territory'}
           <span
             class="fx-icon fx-flag"

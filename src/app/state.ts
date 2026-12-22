@@ -29,7 +29,13 @@ import { boomBonus } from '../domain/trade/booms';
 export type View = 'system' | 'galaxy';
 
 /** A jump under way: the ship charges, then crosses the galaxy map, then arrives. */
-export type JumpInProgress = { fromSystemId: string; toSystemId: string; startedAt: number };
+export type JumpInProgress = {
+  fromSystemId: string;
+  toSystemId: string;
+  startedAt: number;
+  /** A dive into a black hole: played in the system view, lasting `WARP_SECONDS`. */
+  warp?: boolean;
+};
 
 /**
  * Something the UI celebrates once: a sale's profit, a goal reached, a rank gained. Not saved;
@@ -49,6 +55,7 @@ export type FxEvent = { id: number } & (
   | { kind: 'standing'; faction: Faction; standing: Standing; up: boolean }
   | { kind: 'territory'; faction: Faction; standing: Standing }
   | { kind: 'battle'; outcome: BattleOutcome; foe: string; credits: number }
+  | { kind: 'warp'; systemName: string; distance: number; damage: number; xp: number }
   | { kind: 'crew'; change: 'promoted' | 'hired' | 'left'; member: CrewMember }
   | { kind: 'stake'; holding: Holding }
   | { kind: 'boom'; boom: Boom }

@@ -17,7 +17,7 @@ import { MAX_STAKE, type Holding } from '../domain/economy/investments';
 import { RESOURCE_IDS } from '../domain/economy/resources';
 
 /** Bump when `SavedGame` or anything it holds (e.g. `Ship`) changes shape. */
-export const SAVE_VERSION = 19;
+export const SAVE_VERSION = 20;
 
 /**
  * Upgrades a save from the version it names to the next, adding what that version introduced
@@ -38,6 +38,10 @@ const MIGRATIONS: Record<number, (save: Record<string, unknown>) => void> = {
   18: (save) => {
     save.crew = [];
     save.recruits = {};
+  },
+  19: (save) => {
+    const career = save.career as { stats?: Record<string, number> } | undefined;
+    if (career?.stats) career.stats.warps = 0;
   }
 };
 
@@ -188,7 +192,8 @@ function isCareer(value: unknown): value is Career {
       'anomalies',
       'rushes',
       'encounters',
-      'victories'
+      'victories',
+      'warps'
     ].every((key) => isNumber(stats[key])) &&
     isRecord(levels) &&
     TRACK_IDS.every((id) => Number.isInteger(levels[id]) && (levels[id] as number) >= 0)

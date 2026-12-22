@@ -2,7 +2,7 @@ import { remember } from '../../core/cache';
 import { createRandom, hashSeed } from '../../core/random';
 import { distance, type Vec2 } from '../../core/vector';
 import type { Planet } from './bodies';
-import { createStarfield, sectorsNear, sectorStars, type Starfield } from './starfield';
+import { createStarfield, sectorsNear, sectorStars, TIER_WIDTH, type Starfield } from './starfield';
 import { generateSystem } from './systemGeneration';
 import type { StarSystem } from './system';
 
@@ -81,3 +81,9 @@ export function startingPlanet(galaxy: Galaxy): { system: StarSystem; planet: Pl
   if (!planet) throw new Error('The start system has no shipyard');
   return { system, planet };
 }
+
+/**
+ * How far from the start a ship whose engine reaches range tier `tier` can roam: every system
+ * closer than this belongs to a tier it reaches (cells near the edge may still lie beyond).
+ */
+export const tierReach = (tier: number): number => (tier + 1) * TIER_WIDTH;

@@ -30,6 +30,9 @@ export const COLORS = {
   cache: 0x9ff7ff,
   /** Sensor echoes of anomalies on the galaxy map. */
   anomaly: 0xc99bff,
+  /** Black holes: the accretion disk's hot inner and cool outer edge. */
+  diskHot: 0xffc46b,
+  diskCool: 0x9a5bff,
   /** Systems of factions that ban the captain. */
   hostile: 0xff5a6a
 };

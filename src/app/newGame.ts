@@ -88,7 +88,7 @@ export function restoredState(galaxy: Galaxy, saved: SavedGame): GameState {
     shipHeading: pose.heading,
     mode,
     docked: saved.docked,
-    view: saved.jump ? 'galaxy' : saved.view,
+    view: saved.jump && !saved.jump.warp ? 'galaxy' : saved.view,
     selectedSystemId: null,
     route: null,
     destination: null,

@@ -117,6 +117,10 @@ jumps)`) like contracts, and cleared on arrival. Seeds 3, 4, 10, 11 start with t
   system in jump range on the galaxy map, or a planet the ship does not orbit. The HUD has no
   planet or system lists and no "Galaxy map" button: tests tap `data-target` and zoom out with
   the wheel.
+- A black-hole dive is a jump with `warp: true`: it plays in the system view (the ship spirals in,
+  then the screen whites out) for `WARP_SECONDS`, not on the galaxy map, and arrives through the
+  same `arrive`. `warpTarget` only lands on systems of a tier the engine reaches (`tierReach`).
+  In Pixi, start each `arc` with a `moveTo`, or it is joined to the previous point by a line.
 - A jump is not instant: `jumpTo` returns at once, but the ship arrives
   `JUMP_SECONDS` of game time later (unit tests `tick` past it). The galaxy map stays open
   throughout and after arrival; selecting systems, "Back to system" and zoom are ignored

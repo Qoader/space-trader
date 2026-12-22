@@ -88,6 +88,11 @@ profitable sales, the gunner from battles, the pilot from jumps and escapes, the
 damage weathered, the scout from new systems) and climbs five levels, raising both their bonus
 and their wage. Wages are paid on every jump; a crew member you cannot pay walks off.
 
+Black holes lurk in about one empty system in sixteen (never near the start); sensors mark them
+on the map with a dark violet halo. Diving into one drags the ship down a spiral into the event
+horizon and flings it hundreds of light years around the galaxy into uncharted space, for some
+hull lost to tidal forces. The landing is always among systems your engine can jump between.
+
 Factions span the galaxy: every inhabited system answers to the power whose territory it lies
 in (a Combine, a Hegemony, a Concord…), and neighbouring factions are at war, bound by a pact or
 indifferent. Your standing with each runs from Hostile to Allied: profitable sales, deliveries,
@@ -200,6 +205,7 @@ played out in the world.
   rewards, ranks and their sale bonus. Depends on no other slice: the controller feeds it.
 - `travel/caches.ts`: salvage caches: where they lie on each visit and what collecting one gives.
 - `travel/combat.ts`: space battles: foes, the round (your action, the foe's answer), loot.
+- `travel/singularities.ts`: black holes: where they are, where a dive lands, what it costs.
 - `travel/encounters.ts`: what the ship may meet on arrival (pirates, derelicts, storms,
   beacons), the odds, and how each choice plays out, including the rescue when the hull fails.
 - `travel/route.ts`: the fewest-jumps route to a far system (breadth-first over the systems in a

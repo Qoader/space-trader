@@ -227,7 +227,14 @@
 {/if}
 
 <nav class="hud-bottom" aria-label="Ship controls">
-  {#if snapshot.view === 'system'}
+  {#if snapshot.view === 'system' && snapshot.warping}
+    <p class="warp-note" role="status">Crossing the event horizon…</p>
+  {:else if snapshot.view === 'system'}
+    {#if snapshot.blackHole}
+      <button class="primary dive-button" onclick={() => controller.diveBlackHole()}>
+        <span class="dive-swirl" aria-hidden="true"></span> Dive into the black hole
+      </button>
+    {/if}
     {#if snapshot.orbiting?.civilization && snapshot.faction.amnesty !== null && !snapshot.docked}
       <button
         class="primary danger amnesty-button"

@@ -8,6 +8,7 @@ import { currentSystem, type GameState, type JumpInProgress } from '../../app/st
 import { COLORS, GAS_COLORS } from '../palette';
 import { GAS_COLOURS } from '../../domain/economy/resources';
 import { anomalyAt } from '../../domain/travel/anomalies';
+import { blackHoleAt } from '../../domain/travel/singularities';
 import { factionAt } from '../../domain/politics/factions';
 import { HOSTILE_BELOW, reputationWith } from '../../domain/politics/reputation';
 import { worldToScreen, type Viewport } from '../viewport';
@@ -200,6 +201,14 @@ export function drawGalaxySystems(
     if (!scanned.has(system.id)) {
       g.circle(p.x, p.y, 2).fill({ color: COLORS.unscanned, alpha: 0.45 });
       continue;
+    }
+    if (blackHoleAt(state.galaxy.seed, system)) {
+      // A black hole: a dark core in a violet halo, beside the star.
+      const x = p.x + 9;
+      const y = p.y + 7;
+      g.circle(x, y, 7).fill({ color: COLORS.diskCool, alpha: 0.18 });
+      g.circle(x, y, 4.5).stroke({ color: COLORS.diskHot, width: 1.5, alpha: 0.9 });
+      g.circle(x, y, 3).fill(0x000000);
     }
     g.circle(p.x, p.y, 3.5).fill(system.starColor);
     if (systemBodies(system).some((body) => body.civilization)) {

@@ -26,6 +26,7 @@ import { priceFor } from '../domain/economy/economy';
 import type { Boom } from '../domain/trade/booms';
 import { ACHIEVEMENTS } from '../domain/career/achievements';
 import { anomalyAt } from '../domain/travel/anomalies';
+import { blackHoleAt } from '../domain/travel/singularities';
 import {
   dividend,
   MAX_STAKE,
@@ -169,6 +170,11 @@ export type GameSnapshot = {
   selectedPrices: { colour: GasColour; sell: number }[] | null;
   /** For each gas aboard, the best price known in another system, if any. */
   bestKnown: Partial<Record<ResourceId, { sell: number; systemName: string }>>;
+  /** Whether the current system holds a black hole, and whether the ship is diving into it. */
+  blackHole: boolean;
+  warping: boolean;
+  /** Whether the sensors see a black hole in the selected system. */
+  selectedBlackHole: boolean;
   /** Name of the system a jump under way is heading to. */
   jumpingTo: string | null;
   career: {
@@ -399,7 +405,14 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
           })).sort((a, b) => b.sell - a.sell)
         : null,
     bestKnown: bestKnownPrices(state),
-    jumpingTo: state.jump ? findSystem(state.galaxy, state.jump.toSystemId).name : null,
+    blackHole: blackHoleAt(state.galaxy.seed, system) !== null,
+    warping: state.jump?.warp === true,
+    selectedBlackHole:
+      selectedJump !== null &&
+      isScanned(state, selectedJump.system) &&
+      blackHoleAt(state.galaxy.seed, selectedJump.system) !== null,
+    jumpingTo:
+      state.jump && !state.jump.warp ? findSystem(state.galaxy, state.jump.toSystemId).name : null,
     career,
     contracts: [...state.contracts]
       .sort((a, b) => a.deadline - b.deadline)

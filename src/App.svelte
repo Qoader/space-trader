@@ -74,6 +74,8 @@
         return [event.up ? 'goal' : 'bad'];
       case 'territory':
         return ['herald'];
+      case 'warp':
+        return ['rank'];
       case 'crew':
         return event.change === 'promoted'
           ? ['goal']

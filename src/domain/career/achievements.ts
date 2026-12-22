@@ -167,6 +167,14 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     done: (c) => c.crew.some((level) => level >= 5)
   },
   {
+    id: 'singularity',
+    name: 'Event horizon',
+    detail: 'Dive into a black hole',
+    icon: '◉',
+    xp: 300,
+    done: (c) => c.stats.warps >= 1
+  },
+  {
     id: 'friend',
     name: 'Good standing',
     detail: 'Become friendly with a faction',
