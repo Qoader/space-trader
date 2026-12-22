@@ -7,7 +7,8 @@ import { createRandom } from '../core/random';
 import { fogVersion } from '../domain/travel/exploration';
 import { shipStats } from '../domain/ship/ship';
 import { distance } from '../core/vector';
-import { currentSystem } from './state';
+import { currentSystem, saleBonusFor } from './state';
+import { isIndependent } from '../domain/politics/factions';
 import { ORBIT_GAP, planetPosition } from '../domain/world/bodies';
 import { outermostPlanet, systemBodies } from '../domain/world/system';
 import { JUMP_SECONDS } from '../domain/travel/navigation';
@@ -573,6 +574,30 @@ describe('factions in play', () => {
       return controller.getSnapshot().quotes.find((q) => q.resource === gas)!.sell!;
     };
     expect(quote(90)).toBeGreaterThan(quote(0));
+  });
+});
+
+describe('lawless space', () => {
+  it('pays a black-market premium at independent worlds and shows the danger in the HUD', () => {
+    const controller = createGameController({ seed: 1 });
+    expect(controller.getSnapshot().space.kind).toBe('territory');
+    const before = saleBonusFor(controller.state);
+    const independent = systemsNear(controller.state.galaxy, { x: 0, y: 0 }, 400).find((s) =>
+      isIndependent(controller.state.galaxy, s)
+    )!;
+    expect(independent).toBeDefined();
+    controller.state.systemId = independent.id;
+    controller.state.mode = {
+      kind: 'orbiting',
+      planetId: outermostPlanet(independent).id,
+      phase: 0
+    };
+    expect(saleBonusFor(controller.state)).toBeCloseTo(before + 0.2);
+    controller.dismissMessage();
+    const { space, faction } = controller.getSnapshot();
+    expect(faction).toBeNull();
+    expect(space.kind).toBe('independent');
+    expect(space.piracy).toBeGreaterThan(0.3);
   });
 });
 

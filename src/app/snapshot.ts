@@ -77,8 +77,10 @@ import {
   type CrewMember
 } from '../domain/crew/crew';
 import {
+  claimOf,
   ETHOS_INFO,
   factionOf,
+  SIZE_INFO,
   findFaction,
   relationBetween,
   type Ethos,
@@ -159,6 +161,9 @@ export type FactionView = {
   /** What raises the standing fastest. */
   likes: string;
   reputation: number;
+  /** Its class (minor, regional or great power) and the settled worlds it holds. */
+  sizeName: string;
+  planets: number;
   standing: Standing;
   next: Standing | null;
   /** Progress from this standing to the next, 0 to 1. */
@@ -309,9 +314,12 @@ function factionView(state: GameState, id: string): FactionView {
   const standing = standingFor(reputation);
   const next = nextStanding(standing);
   const info = ETHOS_INFO[faction.ethos];
+  const claim = claimOf(state.galaxy, faction);
   return {
     id,
     name: faction.name,
+    sizeName: SIZE_INFO[claim.size].name,
+    planets: claim.planets,
     color: cssColor(faction.color),
     ethos: faction.ethos,
     ethosName: info.name,

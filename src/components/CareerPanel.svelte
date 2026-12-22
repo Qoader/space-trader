@@ -113,6 +113,7 @@
                   faction.standing.saleBonus * 100
                 )}% · parts −{Math.round(faction.standing.discount * 100)}%{/if}
               · {faction.ethosName}: {faction.likes.toLowerCase()}
+              <br /><span class="faction-size">{faction.sizeName} · {faction.planets} worlds</span>
             </small>
           </div>
         </li>

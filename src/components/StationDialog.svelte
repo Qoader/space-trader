@@ -83,7 +83,12 @@
   <header>
     <div>
       <h2 id="station-title">{planet.name}</h2>
-      <p>{subtitle}</p>
+      <p>
+        {subtitle}{#if snapshot.space.kind === 'independent' && snapshot.market?.kind === 'settlement'}
+          <span class="black-market" title="Independent worlds pay more for imports">
+            ☠ Black market +20%
+          </span>{/if}
+      </p>
     </div>
     <button onclick={() => controller.undock()}>Undock</button>
   </header>
@@ -118,7 +123,7 @@
     {/if}
     {#if snapshot.stake}
       <button role="tab" aria-selected={tab === 'invest'} onclick={() => (tab = 'invest')}>
-        Invest
+        Invest{#if snapshot.stake.locked}<span class="tab-lock" aria-label="locked">🔒</span>{/if}
       </button>
     {/if}
     {#if shipyard}
@@ -306,7 +311,29 @@
           </div>
         {/if}
       </dl>
-      {#if stake.cost !== null}
+      {#if stake.locked}
+        <div class="trust" style:--faction={stake.color ?? 'var(--bad)'}>
+          <p class="trust-lead">
+            <span class="trust-lock" aria-hidden="true">🔒</span>{stake.locked}
+          </p>
+          {#if stake.color}
+            <div
+              class="trust-meter"
+              role="meter"
+              aria-label="Standing toward Allied"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(stake.trust * 100)}
+            >
+              <span class="trust-fill" style:--trust={stake.trust}></span>
+              <span class="trust-goal" aria-hidden="true">★ Allied</span>
+            </div>
+            <p class="trust-note">
+              Allies who fall to Hostile lose every stake this faction sold them.
+            </p>
+          {/if}
+        </div>
+      {:else if stake.cost !== null}
         <button
           class="primary invest-button"
           disabled={stake.cost > snapshot.ship.credits}

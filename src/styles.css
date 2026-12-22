@@ -1988,3 +1988,198 @@ button.danger {
     animation: none !important;
   }
 }
+
+/* Stakes locked until the faction counts the captain as an ally. */
+.tab-lock {
+  margin-left: 0.25rem;
+  font-size: 0.7em;
+  opacity: 0.8;
+}
+.trust {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--faction) 45%, transparent);
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, var(--faction) 9%, #0e1428);
+  animation: rise-in 0.35s var(--ease-spring);
+}
+.trust-lead {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  margin: 0;
+  font-size: 0.85rem;
+}
+.trust-lock {
+  display: inline-block;
+  animation: lock-jiggle 2.8s ease-in-out infinite;
+}
+.trust-meter {
+  position: relative;
+  height: 0.7rem;
+  border-radius: 999px;
+  background: #ffffff12;
+  overflow: hidden;
+}
+.trust-fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #ff7a8a, var(--faction) 60%, var(--gold));
+  transform: scaleX(var(--trust));
+  transform-origin: left;
+  animation: trust-grow 1.1s var(--ease-out);
+}
+.trust-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, #ffffff55 50%, transparent 70%);
+  background-size: 250% 100%;
+  animation: shine 2.6s ease-in-out infinite;
+}
+.trust-goal {
+  position: absolute;
+  right: 0.4rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--gold);
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 6px #000;
+}
+.trust-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+@keyframes trust-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes lock-jiggle {
+  0%,
+  86%,
+  100% {
+    transform: rotate(0);
+  }
+  90% {
+    transform: rotate(-14deg);
+  }
+  94% {
+    transform: rotate(12deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trust-lock,
+  .trust-fill,
+  .trust-fill::after {
+    animation: none !important;
+  }
+}
+
+/* Crossing a border: the screen's edges glow in the new territory's colour. */
+.border-wash {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 0 transparent;
+  animation: wash 2s var(--ease-out) forwards;
+  overflow: hidden;
+}
+.wash-sweep {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40%;
+  left: -40%;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    color-mix(in srgb, var(--wash) 22%, transparent),
+    transparent
+  );
+  animation: wash-sweep 1.3s var(--ease-out) 0.1s forwards;
+}
+.wash-lawless {
+  animation-name: wash-lawless;
+}
+.wash-lawless .wash-sweep {
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--wash) 14%, transparent) 0 10px,
+    transparent 10px 20px
+  );
+}
+.wash-seized {
+  animation: wash-seized 1.8s ease-in-out forwards;
+}
+.wash-seized .wash-sweep {
+  display: none;
+}
+@keyframes wash {
+  0% {
+    box-shadow: inset 0 0 0 0 transparent;
+  }
+  25% {
+    box-shadow: inset 0 0 90px 18px color-mix(in srgb, var(--wash) 55%, transparent);
+  }
+  100% {
+    box-shadow: inset 0 0 40px 0 transparent;
+  }
+}
+@keyframes wash-lawless {
+  0% {
+    box-shadow: inset 0 0 0 0 transparent;
+  }
+  30% {
+    box-shadow: inset 0 0 70px 10px color-mix(in srgb, var(--wash) 35%, transparent);
+  }
+  100% {
+    box-shadow: inset 0 0 30px 0 transparent;
+  }
+}
+@keyframes wash-seized {
+  0%,
+  100% {
+    box-shadow: inset 0 0 0 0 transparent;
+  }
+  15%,
+  45% {
+    box-shadow: inset 0 0 110px 26px #ff5a6a88;
+  }
+  30% {
+    box-shadow: inset 0 0 50px 6px #ff5a6a44;
+  }
+}
+@keyframes wash-sweep {
+  to {
+    left: 110%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .border-wash,
+  .wash-sweep {
+    animation-duration: 0.01s !important;
+  }
+}
+.faction-size {
+  color: color-mix(in srgb, var(--faction) 70%, var(--muted));
+  letter-spacing: 0.03em;
+}
+.black-market {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  color: #ffd6dc;
+  background: linear-gradient(90deg, #ff5a6a44, #ff5a6a11);
+  border: 1px solid #ff5a6a77;
+  font-size: 0.7rem;
+  animation:
+    rise-in 0.4s var(--ease-spring),
+    hostile-throb 2.2s ease-in-out infinite;
+}

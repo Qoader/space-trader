@@ -6,6 +6,7 @@
   import StationDialog from './components/StationDialog.svelte';
   import JumpPanel from './components/JumpPanel.svelte';
   import CoinShower from './components/CoinShower.svelte';
+  import BorderWash from './components/BorderWash.svelte';
   import EncounterDialog from './components/EncounterDialog.svelte';
   import BattleDialog from './components/BattleDialog.svelte';
   import { createSound, type SoundName } from './platform/sound';
@@ -169,5 +170,6 @@
   {/if}
   {#key session}
     <CoinShower fx={snapshot.fx} />
+    <BorderWash fx={snapshot.fx} />
   {/key}
 </main>

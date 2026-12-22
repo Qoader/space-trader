@@ -19,7 +19,12 @@ import type { Anomaly } from '../domain/travel/anomalies';
 import type { Outpost } from '../domain/trade/outposts';
 import type { Bounty } from '../domain/travel/bounties';
 import type { Reputation, Standing } from '../domain/politics/reputation';
-import { factionOf, type Faction } from '../domain/politics/factions';
+import {
+  BLACK_MARKET_BONUS,
+  factionOf,
+  isIndependent,
+  type Faction
+} from '../domain/politics/factions';
 import { territoryOf } from '../domain/politics/territory';
 import { reputationWith, standingFor } from '../domain/politics/reputation';
 
@@ -176,6 +181,11 @@ export function localStanding(state: GameState) {
   return faction ? standingFor(reputationWith(state.reputation, faction.id)) : null;
 }
 
-/** What sales here pay on top of the market price: the standing with the local faction, and the crew. */
+/**
+ * What sales here pay on top of the market price: the standing with the local faction, an
+ * independent world's black market, and the crew.
+ */
 export const saleBonusFor = (state: GameState): number =>
-  (localStanding(state)?.saleBonus ?? 0) + crewBonus(state.crew).saleBonus;
+  (localStanding(state)?.saleBonus ?? 0) +
+  (isIndependent(state.galaxy, currentSystem(state)) ? BLACK_MARKET_BONUS : 0) +
+  crewBonus(state.crew).saleBonus;

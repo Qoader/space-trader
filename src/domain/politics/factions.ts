@@ -170,6 +170,9 @@ export function factionOf(galaxy: Galaxy, system: StarSystem): Faction | null {
   return claimOf(galaxy, faction).ids.has(system.id) ? faction : null;
 }
 
+/** What independent worlds pay on top for imports: no tariffs, no questions asked. */
+export const BLACK_MARKET_BONUS = 0.2;
+
 /** Whether a system has settlements that answer to no faction. */
 export const isIndependent = (galaxy: Galaxy, system: StarSystem): boolean =>
   inhabitedBodies(system) > 0 && factionOf(galaxy, system) === null;
