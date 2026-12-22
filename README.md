@@ -35,7 +35,8 @@ see the career.
 Settlements post delivery contracts: carry some gas to a settlement in another system within a
 number of jumps, for a reward well above its market value. Up to three run at once; the HUD
 tracks them, the galaxy map marks their destinations and the system view lights up the
-settlements that take the delivery. A contract that runs out of jumps is lost.
+settlements that take the delivery. A contract that runs out of jumps is lost. About a quarter are rush
+jobs: a tight deadline for 1.6× the reward.
 
 Jumps are not always quiet. About a third of arrivals (never the first two) bring an
 encounter: pirates who demand a cut of your cargo's value (pay, or run for a bounty with a

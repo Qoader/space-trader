@@ -183,7 +183,9 @@
         >
           <span class="gas-dot gas-{info.colour}" aria-hidden="true"></span>
           <span class="chip-text">
-            {contract.qty}× T{info.tier} → {contract.here ? 'here!' : contract.toName}
+            {#if contract.rush}⚡{/if}{contract.qty}× T{info.tier} → {contract.here
+              ? 'here!'
+              : contract.toName}
           </span>
           <span class="chip-left">
             {contract.jumpsLeft === 0 ? 'last stop' : `${contract.jumpsLeft}j`}

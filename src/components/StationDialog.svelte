@@ -334,11 +334,14 @@
       <ul class="contracts">
         {#each snapshot.offers as offer (offer.id)}
           {@const info = RESOURCES[offer.resource]}
-          <li class="contract-card">
+          <li class="contract-card" class:rush={offer.rush}>
             <div class="contract-main">
               <span class="gas-dot gas-{info.colour}" aria-hidden="true"></span>
               <span>
-                <strong>{offer.qty} {info.name}</strong>
+                <strong>
+                  {offer.qty}
+                  {info.name}{#if offer.rush}<span class="rush-tag">RUSH</span>{/if}
+                </strong>
                 <small>
                   to {offer.toName} · {offer.hops}
                   {offer.hops === 1 ? 'jump' : 'jumps'} away · {offer.jumpsLeft} jumps allowed
@@ -367,7 +370,11 @@
       <ul class="contracts">
         {#each snapshot.contracts as contract (contract.id)}
           {@const info = RESOURCES[contract.resource]}
-          <li class="contract-card active" class:urgent={contract.jumpsLeft <= 1}>
+          <li
+            class="contract-card active"
+            class:rush={contract.rush}
+            class:urgent={contract.jumpsLeft <= 1}
+          >
             <div class="contract-main">
               <span class="gas-dot gas-{info.colour}" aria-hidden="true"></span>
               <span>

@@ -33,7 +33,13 @@ export type Contract = {
   deadline: number;
   /** Jumps the route needs at least, at the range of the ship it was offered to. */
   hops: number;
+  /** A rush job: a tight deadline for a fatter reward. */
+  rush: boolean;
 };
+
+/** Share of postings that are rush jobs, and what they pay over a normal contract. */
+const RUSH_CHANCE = 0.25;
+export const RUSH_FACTOR = 1.6;
 
 /** How far away, in jump ranges, a destination may lie. */
 const REACH_IN_JUMPS = 3;
@@ -72,8 +78,9 @@ export function contractsOffered(
     const qty = Math.max(3, Math.round(stats.cargoCapacity * random.range(0.25, 0.6)));
     const hops = Math.max(1, Math.ceil(distance(from.position, to.position) / stats.jumpRange));
     const unit = priceFor(to.economy, resource).buy;
-    const reward =
-      Math.round((qty * unit * (1.2 + 0.3 * hops) + 30 * hops * tierMultiplier(tier)) / 5) * 5;
+    const rush = random.chance(RUSH_CHANCE);
+    const base = qty * unit * (1.2 + 0.3 * hops) + 30 * hops * tierMultiplier(tier);
+    const reward = Math.round((base * (rush ? RUSH_FACTOR : 1)) / 5) * 5;
     offers.push({
       id: `${stationId}:${visit}:${i}`,
       fromName: stationName,
@@ -82,8 +89,10 @@ export function contractsOffered(
       resource,
       qty,
       reward,
-      deadline: visit + hops * 2 + 2,
-      hops
+      // A rush job leaves two jumps' slack for detours; a normal one, double the jumps and two.
+      deadline: visit + (rush ? hops + 2 : hops * 2 + 2),
+      hops,
+      rush
     });
   }
   return offers;

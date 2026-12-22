@@ -26,7 +26,7 @@ describe('contracts', () => {
       expect(systemBodies(to).some((b) => b.civilization)).toBe(true);
       expect(c.resource.endsWith('1')).toBe(true);
       expect(c.reward).toBeGreaterThan(0);
-      expect(jumpsLeft(c, 0)).toBe(c.hops * 2 + 2);
+      expect(jumpsLeft(c, 0)).toBe(c.rush ? c.hops + 2 : c.hops * 2 + 2);
     }
   });
 

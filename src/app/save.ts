@@ -14,7 +14,7 @@ import { MAX_STAKE, type Holding } from '../domain/economy/investments';
 import { RESOURCE_IDS } from '../domain/economy/resources';
 
 /** Bump when `SavedGame` or anything it holds (e.g. `Ship`) changes shape. */
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 
 /**
  * A game session as stored between visits: the whole state except the galaxy, which is rebuilt
@@ -132,7 +132,8 @@ const isContract = (value: unknown): value is Contract =>
   isRecord(value) &&
   ['id', 'fromName', 'toSystemId', 'toName'].every((key) => typeof value[key] === 'string') &&
   (RESOURCE_IDS as readonly unknown[]).includes(value.resource) &&
-  ['qty', 'reward', 'deadline', 'hops'].every((key) => isNumber(value[key]));
+  ['qty', 'reward', 'deadline', 'hops'].every((key) => isNumber(value[key])) &&
+  typeof value.rush === 'boolean';
 
 const isContracts = (value: unknown): value is Contract[] =>
   Array.isArray(value) && value.every(isContract);

@@ -1824,3 +1824,20 @@ button.danger {
   color: var(--explore);
   font-weight: 700;
 }
+
+.rush-tag {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0 0.3rem;
+  border-radius: 0.3rem;
+  color: #1a0716;
+  background: linear-gradient(90deg, #ffb36b, #ff7ad9);
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  vertical-align: 0.1rem;
+}
+.contract-card.rush {
+  border-color: #ffb36b88;
+  background: linear-gradient(100deg, #3a1a0888, #2a0f2488, #0e142888);
+}
