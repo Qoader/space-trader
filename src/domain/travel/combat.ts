@@ -13,7 +13,7 @@ import {
   type ShipStats
 } from '../ship/ship';
 import type { ResourceId, Tier } from '../economy/resources';
-import { MODULE_BULK } from '../ship/modules';
+import { MODULE_BULK, moduleValue } from '../ship/modules';
 
 /**
  * Space battles: a short turn-based duel between two loadouts. Each round the captain picks an
@@ -28,7 +28,7 @@ import { MODULE_BULK } from '../ship/modules';
  * strips shields and jams guns. Shields are tuned against some types; armour absorbs a share of
  * what reaches the hull.
  */
-export type BattleAction = 'fire' | 'brace' | 'overcharge' | 'flee' | 'target';
+export type BattleAction = 'fire' | 'brace' | 'overcharge' | 'flee' | 'target' | 'board';
 
 /** What a called shot can knock out for `DISABLE_ROUNDS` rounds. */
 export const SUBSYSTEMS = ['weapons', 'shields', 'engine'] as const;
@@ -88,6 +88,7 @@ export type BattleEvent =
   | { who: 'you' | 'foe'; kind: 'intercepted'; weapon: ModuleType }
   | { who: 'you' | 'foe'; kind: 'brace'; shield: number }
   | { who: 'you' | 'foe'; kind: 'flee'; ok: boolean }
+  | { who: 'you'; kind: 'board'; ok: boolean }
   | { who: 'you' | 'foe'; kind: 'jammed' }
   | { who: 'you' | 'foe'; kind: 'jam' }
   | { who: 'you' | 'foe'; kind: 'disable'; subsystem: Subsystem }
@@ -124,6 +125,8 @@ export type Battle = {
   outcome: BattleOutcome | null;
   /** What the win brought aboard, if anything. */
   loot: Loot | null;
+  /** Won by boarding: the prize crew takes the best module aboard, and the bounty pays more. */
+  boarded?: boolean;
   /** The bounty this fight would claim, if the foe is a wanted captain. */
   bountyId?: string;
   /** What the crew adds: attack per volley, and dodge chance. */
@@ -139,6 +142,28 @@ export const DISABLE_ROUNDS = 2;
 /** A called shot aims this much worse and hits this much softer. */
 const CALLED_AIM = 0.15;
 const CALLED_DAMAGE = 0.7;
+
+/** A boarded prize pays this much more bounty. */
+export const BOARDING_BONUS = 1.5;
+/** A repelled boarding party leaves you open: the foe's answer hits this much harder. */
+const REPELLED = 1.25;
+
+/**
+ * Whether the foe can be boarded: its engine knocked out by a called shot, or its hull below a
+ * quarter.
+ */
+export const canBoard = (battle: Battle): boolean =>
+  !battle.outcome &&
+  (!!battle.them.disabled.engine || battle.foe.hull <= battle.foe.maxHull * 0.25);
+
+/** Chance a boarding party takes the ship: better the more battered and disarmed it is. */
+export function boardingChance(battle: Battle): number {
+  const worn = 1 - battle.foe.hull / battle.foe.maxHull;
+  return Math.min(
+    0.9,
+    0.3 + 0.35 * worn + (battle.them.disabled.weapons || battle.them.jammed ? 0.2 : 0)
+  );
+}
 
 const PIRATE_NAMES = ['Red Talon', 'Void Jackal', 'Rust Widow', 'Grin Reaper', 'Black Comet'];
 
@@ -448,7 +473,14 @@ export function battleRound(
 
   if (battle.intent === 'brace') brace(them, events);
 
-  if (action === 'flee') {
+  if (action === 'board' && !canBoard(battle)) return { battle, ship };
+  let repelled = false;
+  if (action === 'board') {
+    const ok = random.chance(boardingChance(battle));
+    events.push({ who: 'you', kind: 'board', ok });
+    if (ok) outcome = 'won';
+    else repelled = true;
+  } else if (action === 'flee') {
     const ok = !you.side.disabled.engine && random.chance(escape);
     events.push({ who: 'you', kind: 'flee', ok });
     if (ok) outcome = 'fled';
@@ -476,7 +508,10 @@ export function battleRound(
     } else if (battle.intent !== 'brace') {
       const mode =
         battle.intent === 'overcharge' && them.side.charge >= MAX_CHARGE ? 'overcharge' : 'fire';
+      const power = them.power;
+      if (repelled) them.power *= REPELLED;
       attack(them, you, random, mode, events);
+      them.power = power;
       them.side.jammed = 0;
       if (you.hull <= 0) outcome = 'lost';
     }
@@ -488,7 +523,8 @@ export function battleRound(
   }
 
   let next: Ship = { ...ship, hull: you.hull };
-  const loot = outcome === 'won' ? lootOf(foe, next, random) : null;
+  const boarded = action === 'board' && outcome === 'won';
+  const loot = outcome === 'won' ? lootOf(foe, next, random, boarded) : null;
   if (loot) next = loot.ship;
 
   return {
@@ -502,14 +538,20 @@ export function battleRound(
       round: battle.round + 1,
       events,
       outcome,
-      loot: loot?.loot ?? null
+      loot: loot?.loot ?? null,
+      ...(boarded ? { boarded } : {})
     },
     ship: next
   };
 }
 
 /** A won fight's spoils: pirates often carry gas, and any wreck may leave a module intact. */
-function lootOf(foe: Foe, ship: Ship, random: Random): { ship: Ship; loot: Loot } | null {
+function lootOf(
+  foe: Foe,
+  ship: Ship,
+  random: Random,
+  boarded = false
+): { ship: Ship; loot: Loot } | null {
   let next = ship;
   const loot: Loot = { resource: null, qty: 0 };
   if (foe.kind === 'pirates' && random.chance(0.6)) {
@@ -531,8 +573,15 @@ function lootOf(foe: Foe, ship: Ship, random: Random): { ship: Ship; loot: Loot 
   const salvageable = (Object.values(foe.fitted) as (Module | undefined)[]).filter(
     (m): m is Module => !!m && m.grade > 0 && !['hold', 'tank'].includes(m.type)
   );
-  if (salvageable.length > 0 && random.chance(0.35) && freeCargo(next) >= MODULE_BULK) {
-    const module = random.pick(salvageable);
+  if (
+    salvageable.length > 0 &&
+    (boarded || random.chance(0.35)) &&
+    freeCargo(next) >= MODULE_BULK
+  ) {
+    // A prize crew picks the best module aboard; a wreck leaves whatever survived.
+    const module = boarded
+      ? salvageable.reduce((best, m) => (moduleValue(m) > moduleValue(best) ? m : best))
+      : random.pick(salvageable);
     next = { ...next, stored: [...next.stored, module] };
     loot.module = module;
   }

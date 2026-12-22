@@ -15,14 +15,16 @@ the Twin gunship three guns, the Saucer two shields, and the Bastion dreadnought
 tech-4 yards, three guns and two shields with no dodge at all), base strength, dodge and cargo room. Each module has a grade from 0 (stock) to 5 and does
 something outside battle, in battle, or both: the engine sets jump range and dodge, the radar
 sensor range, aim and how much of an enemy ship it reads (weapons, the full loadout, then its
-intent; a grade-4 radar or a targeting computer allows called shots). Weapons deal damage of a type
+intent; a grade-4 radar or a targeting computer allows called shots, and a foe whose engine is
+knocked out or whose hull is below a quarter can be boarded for its best module and half again the
+bounty, at the risk of a harder answer if the party is repelled). Weapons deal damage of a type
 (energy lasers and plasma, kinetic railguns, explosive missiles, ion cannons), shields are tuned
 against some types (prism screens against energy and ion, deflectors against slugs and blasts,
 phase shields against everything), and utilities add point defence, ECM, repair drones, targeting,
 capacitors, afterburners or cargo pods. The "Ship" button opens the ship and cargo screen anywhere:
 swap modules between slots and the hold (each spare module takes two cargo units), read the combat
 profile, and see which build archetype the loadout fits (brawler, striker, interceptor, missile
-boat, disruptor, fortress, runner or frigate). Shipyards sell modules without limit (duplicates
+boat, disruptor, fortress, runner or frigate; a codex there ranks all eight). Shipyards sell modules without limit (duplicates
 too) at the grade of their tech level or one below, mostly those of the local power's doctrine,
 and buy spare modules back for half. Gas comes in three colours (red, green, blue) and five tiers; each
 tier is worth ten times the one below, and a market sells only the tier of its tech level, so

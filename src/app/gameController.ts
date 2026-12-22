@@ -79,6 +79,7 @@ import {
 } from '../domain/travel/encounters';
 import type { StarSystem } from '../domain/world/system';
 import {
+  BOARDING_BONUS,
   battleRound,
   startBattle,
   type BattleAction,
@@ -992,7 +993,10 @@ export function createGameController({
         progress({ bounties: 1 });
       }
       if (outcome === 'won' || outcome === 'routed') {
-        const credits = outcome === 'won' ? bounty : Math.round(bounty / 2);
+        const credits =
+          outcome === 'won'
+            ? Math.round(bounty * (result.battle.boarded ? BOARDING_BONUS : 1))
+            : Math.round(bounty / 2);
         state.ship = { ...state.ship, credits: state.ship.credits + credits };
         fx({ kind: 'battle', outcome, foe: foe.name, credits });
         // Pirates downed please the local power; downing a patrol angers its own.

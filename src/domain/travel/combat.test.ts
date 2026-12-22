@@ -215,3 +215,29 @@ describe('foes', () => {
     expect(matchup(createShip(), strong).verdict).toBe('deadly');
   });
 });
+
+describe('boarding', () => {
+  it('opens once the foe is crippled, and takes its best module for a bigger bounty', async () => {
+    const { canBoard, boardingChance } = await import('./combat');
+    const ship = createShip();
+    const foe = makeFoe(createRandom(4), 'pirates', 2, 'raider');
+    const battle = startBattle(ship, foe, options);
+    expect(canBoard(battle)).toBe(false);
+    expect(battleRound(battle, ship, 'board', createRandom(1)).battle).toBe(battle);
+    const crippled: Battle = { ...battle, them: { ...battle.them, disabled: { engine: 2 } } };
+    expect(canBoard(crippled)).toBe(true);
+    const beaten: Battle = { ...battle, foe: { ...battle.foe, hull: 5 } };
+    expect(canBoard(beaten)).toBe(true);
+    expect(boardingChance(beaten)).toBeGreaterThan(boardingChance(crippled));
+    let taken = 0;
+    for (let seed = 0; seed < 30; seed++) {
+      const round = battleRound(beaten, ship, 'board', createRandom(seed)).battle;
+      if (round.outcome === 'won') {
+        taken++;
+        expect(round.boarded).toBe(true);
+        expect(round.loot?.module).toBeDefined();
+      } else expect(round.events[0]).toMatchObject({ kind: 'board', ok: false });
+    }
+    expect(taken).toBeGreaterThan(10);
+  });
+});

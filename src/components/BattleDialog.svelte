@@ -5,6 +5,9 @@
   import { fly, scale } from 'svelte/transition';
   import type { GameController } from '../app/gameController';
   import {
+    BOARDING_BONUS,
+    boardingChance,
+    canBoard,
     foeStats,
     hitChance,
     MAX_CHARGE,
@@ -74,6 +77,8 @@
   let shake = $state<'you' | 'foe' | null>(null);
   let flare = $state<'you' | 'foe' | null>(null);
   let fleeing = $state<'you' | 'foe' | null>(null);
+  /** A boarding party's grapple: shown while it plays. */
+  let grapple = $state<'ok' | 'fail' | null>(null);
   let busy = $state(false);
   let aiming = $state(false);
   let showResult = $state(untrack(() => battle.outcome !== null));
@@ -183,6 +188,15 @@
         break;
       case 'idle':
         float(event.who, 'reloading', 'miss');
+        break;
+      case 'board':
+        grapple = event.ok ? 'ok' : 'fail';
+        play(event.ok ? 'shield' : 'blast', 1);
+        later(380, () => {
+          float('foe', event.ok ? 'boarded!' : 'repelled!', event.ok ? 'heavy' : 'miss');
+          if (!event.ok) pulse('you', 'shake');
+        });
+        later(event.ok ? 1400 : 700, () => (grapple = null));
         break;
     }
   }
@@ -354,6 +368,11 @@
       ></span>
       <div class="hull-art"><ShipPreview look={battle.foe.look} size={78} thrust /></div>
     </div>
+    {#if grapple}
+      <span class="grapple grapple-{grapple}" aria-hidden="true">
+        {#each Array.from({ length: 6 }, (_, i) => i) as i (i)}<i style:--i={i}></i>{/each}
+      </span>
+    {/if}
     {#each beams as beam (beam.key)}
       <span
         class="beam from-{beam.from} type-{beam.type} lane-{beam.lane}"
@@ -441,7 +460,12 @@
     {@const result = RESULT[battle.outcome]}
     <div class="result tone-{result.tone}">
       <strong>{result.title}</strong>
-      {#if battle.outcome === 'won'}
+      {#if battle.outcome === 'won' && battle.boarded}
+        <span class="prize">⚓ Prize taken!</span>
+        <span>
+          +{Math.round(battle.bounty * BOARDING_BONUS).toLocaleString('en-US')} cr bounty (×{BOARDING_BONUS})
+        </span>
+      {:else if battle.outcome === 'won'}
         <span>+{battle.bounty.toLocaleString('en-US')} cr bounty</span>
       {:else if battle.outcome === 'routed'}
         <span>+{Math.round(battle.bounty / 2).toLocaleString('en-US')} cr: half the bounty</span>
@@ -531,6 +555,19 @@
           <span class="icon" aria-hidden="true">➶</span> Flee
           <small>{battle.you.disabled.engine ? 'engine down' : pct(battle.escape)}</small>
         </button>
+        {#if canBoard(battle)}
+          <button
+            class="board"
+            disabled={busy}
+            onclick={() => controller.battleAction('board')}
+            in:scale={{ start: 0.7, duration: 360, easing: backOut }}
+          >
+            <span class="icon" aria-hidden="true">⚓</span> Board them
+            <small>
+              {pct(boardingChance(battle))} · take their best module · ×{BOARDING_BONUS} bounty
+            </small>
+          </button>
+        {/if}
         {#if stats.calledShots}
           <button class="called-shot" disabled={busy || jammed} onclick={() => (aiming = true)}>
             <span class="icon" aria-hidden="true">◎</span> Called shot
@@ -1200,6 +1237,53 @@
   }
   .actions.called button:last-child {
     grid-column: span 2;
+  }
+  .actions .board {
+    grid-column: span 2;
+    border-color: #5fd38d;
+    color: #a9f0c4;
+    box-shadow: 0 0 16px #5fd38d55;
+    animation: ready 1.1s ease-in-out infinite;
+  }
+  .prize {
+    color: var(--gold);
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    animation: result-in 0.5s var(--ease-spring);
+  }
+  .grapple {
+    position: absolute;
+    top: 50%;
+    left: calc(8% + 60px);
+    right: calc(8% + 60px);
+    height: 2px;
+    pointer-events: none;
+  }
+  .grapple i {
+    position: absolute;
+    top: calc((var(--i) - 2.5) * 7px);
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background: repeating-linear-gradient(90deg, #cfd8ee 0 4px, transparent 4px 7px);
+    transform-origin: left;
+    animation: grapple 0.5s calc(var(--i) * 40ms) ease-out both;
+  }
+  .grapple-fail i {
+    animation:
+      grapple 0.4s calc(var(--i) * 30ms) ease-out both,
+      snap 0.3s 0.45s ease-in forwards;
+  }
+  @keyframes grapple {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes snap {
+    to {
+      transform: scaleX(0.3) rotate(25deg);
+      opacity: 0;
+    }
   }
   .loot-module {
     display: flex;

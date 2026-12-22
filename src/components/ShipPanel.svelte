@@ -18,6 +18,7 @@
     type Module
   } from '../domain/ship/modules';
   import { holdUsed, shipStats, statChanges, type Ship } from '../domain/ship/ship';
+  import { archetypeScores } from '../domain/ship/doctrines';
   import ModuleIcon, { GRADE_COLORS, GRADE_NAMES } from './ModuleIcon.svelte';
   import ShipPreview from './ShipPreview.svelte';
   import StatValue from './StatValue.svelte';
@@ -101,6 +102,9 @@
     }))
   );
   const top = $derived(snapshot.archetypes[0]!);
+  /** Every archetype, by how close the build is: the codex. */
+  const codex = $derived(archetypeScores({ hull: ship.look.hull, fitted: ship.fitted }, stats));
+  let codexOpen = $state(false);
   const keyOf = (m: Module | undefined) => (m ? `${m.type}${m.grade}` : 'empty');
 </script>
 
@@ -342,6 +346,34 @@
       📡 Radar: {['hulls', 'weapons', 'loadout', 'intent', 'intent+', 'intent+'][stats.intel]}
     </li>
   </ul>
+
+  <details class="sp-codex" bind:open={codexOpen}>
+    <summary>
+      <span aria-hidden="true">📖</span> Build archetypes
+      <small>how close your build is to each play style</small>
+    </summary>
+    {#if codexOpen}
+      <ul>
+        {#each codex as { archetype, score }, i (archetype.id)}
+          <li
+            class:current={i === 0}
+            animate:flip={{ duration: 300 }}
+            in:fly={{ y: 8, duration: 240, delay: i * 40 }}
+          >
+            <span class="sp-codex-icon" aria-hidden="true">{archetype.icon}</span>
+            <span class="sp-codex-text">
+              <strong>{archetype.name}</strong>
+              <small>{archetype.recipe}</small>
+              <span class="sp-codex-plan">{archetype.plan}</span>
+            </span>
+            <span class="sp-codex-bar" aria-hidden="true">
+              <i style:--f={Math.max(0.04, score / Math.max(codex[0]!.score, 0.01))}></i>
+            </span>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </details>
 
   <h3 class="sp-heading">
     Hold <span class="sp-used" class:full={used >= stats.cargoCapacity}>
@@ -872,6 +904,92 @@
   }
   .sp-gas .gas-dot {
     flex: none;
+  }
+  .sp-codex {
+    margin-top: 0.7rem;
+    border: 1px solid #ffd34d33;
+    border-radius: 0.7rem;
+    background: #ffd34d08;
+  }
+  .sp-codex summary {
+    padding: 0.45rem 0.6rem;
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 700;
+    list-style: none;
+  }
+  .sp-codex summary::-webkit-details-marker {
+    display: none;
+  }
+  .sp-codex summary small {
+    margin-left: 0.3rem;
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .sp-codex summary:hover {
+    color: #ffe08a;
+  }
+  .sp-codex ul {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin: 0;
+    padding: 0 0.5rem 0.5rem;
+    list-style: none;
+  }
+  .sp-codex li {
+    display: grid;
+    grid-template-columns: auto 1fr 3.5rem;
+    gap: 0.5rem;
+    align-items: center;
+    padding: 0.35rem 0.45rem;
+    border-radius: 0.5rem;
+    background: #ffffff08;
+  }
+  .sp-codex li.current {
+    background: linear-gradient(120deg, #ffd34d22, transparent);
+    box-shadow: inset 0 0 0 1px #ffd34d55;
+  }
+  .sp-codex-icon {
+    display: grid;
+    place-items: center;
+    width: 1.8rem;
+    height: 1.8rem;
+    border-radius: 50%;
+    background: #ffffff10;
+    font-size: 1rem;
+  }
+  .current .sp-codex-icon {
+    background: #ffd34d33;
+    text-shadow: 0 0 8px #ffd34d;
+  }
+  .sp-codex-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    font-size: 0.78rem;
+  }
+  .sp-codex-text small {
+    color: #ffd34dcc;
+    font-size: 0.66rem;
+  }
+  .sp-codex-plan {
+    color: var(--muted);
+    font-size: 0.68rem;
+    line-height: 1.25;
+  }
+  .sp-codex-bar {
+    height: 5px;
+    border-radius: 3px;
+    background: #ffffff12;
+    overflow: hidden;
+  }
+  .sp-codex-bar i {
+    display: block;
+    width: calc(var(--f) * 100%);
+    height: 100%;
+    background: linear-gradient(90deg, #c9952e, #ffd34d);
+    transition: width 0.5s var(--ease-spring);
   }
   @media (prefers-reduced-motion: reduce) {
     .sp-ship,
