@@ -1,6 +1,7 @@
 import { Container, Graphics } from 'pixi.js';
 import { fogVersion } from '../domain/travel/exploration';
 import type { GameState } from '../app/state';
+import { HOSTILE_BELOW } from '../domain/politics/reputation';
 import { drawGalaxySystems, type WorldRect } from './draw/galaxyView';
 import { screenToWorld, type Viewport } from './viewport';
 
@@ -24,7 +25,11 @@ export function createGalaxySystemsLayer() {
   layer.addChild(graphics);
   let drawn: { viewport: Viewport; rect: WorldRect; fog: string } | null = null;
   /** What the drawing depends on besides the viewport: the fog and the known prices. */
-  const version = (state: GameState) => `${fogVersion(state)}|${state.known.size}`;
+  const version = (state: GameState) =>
+    `${fogVersion(state)}|${state.known.size}|${Object.entries(state.reputation)
+      .filter(([, value]) => value < HOSTILE_BELOW)
+      .map(([id]) => id)
+      .join()}`;
 
   const screenRect = (viewport: Viewport, width: number, height: number, margin: number) => {
     const a = screenToWorld(viewport, { x: -margin, y: -margin });

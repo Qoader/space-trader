@@ -69,6 +69,10 @@
         return ['coin', 1];
       case 'stake':
         return ['contract'];
+      case 'standing':
+        return [event.up ? 'goal' : 'bad'];
+      case 'territory':
+        return ['herald'];
       default:
         return [event.kind];
     }

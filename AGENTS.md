@@ -43,6 +43,11 @@ pnpm test:e2e      # Playwright; also runs in CI
 - Frame rates measured here are pessimistic: headless Chromium renders WebGL in software. The
   system view runs at ~28 fps, the galaxy map at ~15 (zoom 1) and ~9 (zoomed out). Caching the
   map as a texture (`cacheAsTexture`) made it slower here, not faster.
+- Check what listens on port 4173 before trusting e2e: a `vite preview` left running from an
+  earlier session serves whatever is in `dist/`, and Playwright reuses it without building. Run
+  `pnpm build` first, or the tests run against stale code.
+- For screenshots, keep the script outside the repo (ESLint lints any `.mjs` at the root) and
+  import Playwright by absolute path (`…/node_modules/@playwright/test/index.mjs`).
 - Only the Chromium headless shell is installed:
   `pnpm exec playwright install chromium --only-shell`.
 
@@ -155,6 +160,12 @@ pnpm test:e2e      # Playwright; also runs in CI
 - Without `?seed=`, the app loads and saves its game in localStorage (`src/platform/session.ts`). E2E
   tests that rely on a known galaxy pin the seed; Playwright gives every test a fresh context, so
   a test without a seed starts with nothing saved.
+- New saved state with a sensible default gets a migration in `MIGRATIONS` (`app/save.ts`) along
+  with the `SAVE_VERSION` bump, so players keep their game; a plain bump discards every save.
+- Factions (`domain/politics/`) are computed from the seed and a position, never stored in
+  systems: an empty system still lies in a territory (`territoryOf`), but only inhabited ones
+  have a faction (`factionOf`). Reputation spills to all eight neighbours, so factions never
+  visited can appear in `state.reputation`.
 - Bump `GENERATOR_VERSION` (`domain/world/galaxy.ts`) whenever a seed would build a different galaxy, and
   `SAVE_VERSION` (`app/save.ts`) whenever `SavedGame` or the `Ship` it holds changes shape: old saves
   are then discarded instead of pointing at systems that no longer exist.

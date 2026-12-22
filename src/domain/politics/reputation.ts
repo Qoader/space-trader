@@ -1,0 +1,99 @@
+import { findFaction, neighbours, type Faction } from './factions';
+
+/**
+ * The captain's standing with each faction met, from −100 to 100. Trading, deliveries and deeds
+ * a faction's ethos favours raise it (micro loop); crossing a threshold promotes the standing,
+ * which pays at once in better prices and contracts (session loop); allying every power around
+ * is the long game (macro loop). Helping a faction spills over: its pact partners like you a
+ * little more, its enemies a little less, so standing is a choice, not a grind.
+ */
+export type Reputation = Record<string, number>;
+
+export type StandingId = 'hostile' | 'wary' | 'neutral' | 'friendly' | 'honoured' | 'allied';
+
+export type Standing = {
+  id: StandingId;
+  name: string;
+  /** Lowest reputation of the standing. */
+  min: number;
+  /** Added to what its settlements pay for imports. */
+  saleBonus: number;
+  /** Added to the rewards of the contracts its settlements post. */
+  contractBonus: number;
+  /** Taken off its shipyards' prices. */
+  discount: number;
+};
+
+export const STANDINGS: readonly Standing[] = [
+  { id: 'hostile', name: 'Hostile', min: -100, saleBonus: -0.05, contractBonus: 0, discount: 0 },
+  { id: 'wary', name: 'Wary', min: -30, saleBonus: -0.05, contractBonus: 0, discount: 0 },
+  { id: 'neutral', name: 'Neutral', min: -10, saleBonus: 0, contractBonus: 0, discount: 0 },
+  {
+    id: 'friendly',
+    name: 'Friendly',
+    min: 15,
+    saleBonus: 0.05,
+    contractBonus: 0.1,
+    discount: 0.05
+  },
+  { id: 'honoured', name: 'Honoured', min: 45, saleBonus: 0.1, contractBonus: 0.2, discount: 0.1 },
+  { id: 'allied', name: 'Allied', min: 80, saleBonus: 0.15, contractBonus: 0.35, discount: 0.2 }
+];
+
+/** Below this a faction's settlements refuse docking. */
+export const HOSTILE_BELOW = -30;
+/** Reputation a faction you first meet holds, and the start faction's. */
+export const HOME_REPUTATION = 10;
+/** Share of a change that spills over to pact partners (+) and enemies (−). */
+export const SPILLOVER = 0.5;
+
+export const standingFor = (value: number): Standing =>
+  [...STANDINGS].reverse().find((s) => value >= s.min) ?? STANDINGS[0]!;
+
+/** The next standing up, or null at the top. */
+export const nextStanding = (standing: Standing): Standing | null =>
+  STANDINGS[STANDINGS.indexOf(standing) + 1] ?? null;
+
+export const reputationWith = (reputation: Reputation, factionId: string): number =>
+  reputation[factionId] ?? 0;
+
+/** What lifting a ban costs: a fine scaled by how rich the faction's space is. */
+export const amnestyFee = (tier: number): number => Math.round((250 * 3 ** tier) / 50) * 50;
+
+export type ReputationChange = { faction: Faction; from: number; to: number };
+
+const clamp = (v: number) => Math.max(-100, Math.min(100, Math.round(v * 10) / 10));
+
+/**
+ * Changes the standing with `factionId` by `delta`, spilling a share over to its neighbours by
+ * their relation. Neighbours not met yet are met now. Returns the new reputation and every
+ * change made, the faction's own first.
+ */
+export function adjustReputation(
+  reputation: Reputation,
+  seed: number,
+  factionId: string,
+  delta: number
+): { reputation: Reputation; changes: ReputationChange[] } {
+  if (delta === 0) return { reputation, changes: [] };
+  const next = { ...reputation };
+  const changes: ReputationChange[] = [];
+  const apply = (faction: Faction, d: number) => {
+    const from = next[faction.id] ?? 0;
+    const to = clamp(from + d);
+    if (to === from) return;
+    next[faction.id] = to;
+    changes.push({ faction, from, to });
+  };
+  const faction = findFaction(seed, factionId);
+  apply(faction, delta);
+  for (const { faction: other, relation } of neighbours(seed, faction)) {
+    if (relation === 'pact') apply(other, delta * SPILLOVER);
+    else if (relation === 'war') apply(other, -delta * SPILLOVER);
+  }
+  return { reputation: next, changes };
+}
+
+/** Records a faction as met, at `value` if it is new. */
+export const meet = (reputation: Reputation, factionId: string, value = 0): Reputation =>
+  factionId in reputation ? reputation : { ...reputation, [factionId]: value };

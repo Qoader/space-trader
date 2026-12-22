@@ -23,6 +23,20 @@
       {target.distance.toFixed(1)} ly{#if snapshot.selectedScanned}
         · {starLabel(target.system)} · {target.system.planets.length} planets{/if}
     </p>
+    {#if snapshot.selectedFaction}
+      {@const f = snapshot.selectedFaction}
+      <p class="jump-faction standing-{f.standing.id}" style:--faction={f.color}>
+        <span class="faction-flag" aria-hidden="true">{f.ethosIcon}</span>
+        {f.name} · <strong>{f.standing.name}</strong>
+        {#if !f.same && f.relation === 'war'}<span class="relation war">
+            at war with {snapshot.faction.name}
+          </span>
+        {:else if !f.same && f.relation === 'pact'}<span class="relation pact">
+            pact with {snapshot.faction.name}
+          </span>{/if}
+        {#if f.hostile}<span class="relation war">bans you</span>{/if}
+      </p>
+    {/if}
     {#if snapshot.selectedPrices}
       <p class="jump-prices" aria-label="Known prices">
         Pays

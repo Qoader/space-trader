@@ -23,7 +23,7 @@ import { cargoOf } from '../domain/ship/ship';
 import { jumpsLeft, type Contract } from '../domain/trade/contracts';
 import { STREAK_HEAT, streakBonus, type Streak } from '../domain/career/streak';
 import { priceFor } from '../domain/economy/economy';
-import { boomBonus, type Boom } from '../domain/trade/booms';
+import type { Boom } from '../domain/trade/booms';
 import { ACHIEVEMENTS } from '../domain/career/achievements';
 import { anomalyAt } from '../domain/travel/anomalies';
 import {
@@ -33,21 +33,54 @@ import {
   totalDividends,
   type Holding
 } from '../domain/economy/investments';
-import {
-  GAS_COLOURS,
-  RESOURCES,
-  type GasColour,
-  type ResourceId
-} from '../domain/economy/resources';
+import { GAS_COLOURS, type GasColour, type ResourceId } from '../domain/economy/resources';
 import {
   currentSystem,
   dockedAt,
   orbitingPlanet,
   partsForSale,
+  localTerritory,
+  saleBonusFor,
   type FxEvent,
   type GameState,
   type View
 } from './state';
+import { cssColor } from '../core/color';
+import {
+  ETHOS_INFO,
+  factionOf,
+  findFaction,
+  relationBetween,
+  type Ethos,
+  type Relation
+} from '../domain/politics/factions';
+import {
+  amnestyFee,
+  HOSTILE_BELOW,
+  nextStanding,
+  reputationWith,
+  standingFor,
+  type Standing
+} from '../domain/politics/reputation';
+
+/** A faction as the UI shows it, with the captain's standing. */
+export type FactionView = {
+  id: string;
+  name: string;
+  /** CSS colour. */
+  color: string;
+  ethos: Ethos;
+  ethosName: string;
+  ethosIcon: string;
+  /** What raises the standing fastest. */
+  likes: string;
+  reputation: number;
+  standing: Standing;
+  next: Standing | null;
+  /** Progress from this standing to the next, 0 to 1. */
+  fraction: number;
+  hostile: boolean;
+};
 
 /** What Svelte renders. Rebuilt only when something discrete changes, never per frame. */
 export type GameSnapshot = {
@@ -85,6 +118,17 @@ export type GameSnapshot = {
    * when none was found.
    */
   selectedRoute: { hops: number; next: { id: string; name: string } } | null;
+  /** The territory the ship is in: its faction and the captain's standing with it. */
+  faction: FactionView & {
+    /** Whether the current system has settlements answering to it. */
+    inhabited: boolean;
+    /** What lifting a docking ban costs here, if banned. */
+    amnesty: number | null;
+  };
+  /** The selected system's faction (scanned, inhabited systems only) and how it stands with the local one. */
+  selectedFaction: (FactionView & { relation: Relation; same: boolean }) | null;
+  /** Every faction met, best standing first. */
+  factions: FactionView[];
   /** Whether sensors pick up an unclaimed anomaly in the selected system. */
   selectedAnomaly: boolean;
   /** Whether the sensors have scanned the selected system; if not, the map hides its details. */
@@ -145,6 +189,43 @@ export type GameSnapshot = {
   fx: FxEvent[];
   message: string | null;
 };
+
+function factionView(state: GameState, id: string): FactionView {
+  const faction = findFaction(state.galaxy.seed, id);
+  const reputation = reputationWith(state.reputation, id);
+  const standing = standingFor(reputation);
+  const next = nextStanding(standing);
+  const info = ETHOS_INFO[faction.ethos];
+  return {
+    id,
+    name: faction.name,
+    color: cssColor(faction.color),
+    ethos: faction.ethos,
+    ethosName: info.name,
+    ethosIcon: info.icon,
+    likes: info.likes,
+    reputation: Math.round(reputation),
+    standing,
+    next,
+    fraction: next ? (reputation - standing.min) / (next.min - standing.min) : 1,
+    hostile: reputation < HOSTILE_BELOW
+  };
+}
+
+function selectedFactionView(
+  state: GameState,
+  system: Parameters<typeof factionOf>[1] | null
+): GameSnapshot['selectedFaction'] {
+  if (!system || !isScanned(state, system)) return null;
+  const faction = factionOf(state.galaxy.seed, system);
+  if (!faction) return null;
+  const local = localTerritory(state);
+  return {
+    ...factionView(state, faction.id),
+    relation: relationBetween(state.galaxy.seed, local, faction),
+    same: local.id === faction.id
+  };
+}
 
 function careerSnapshot(state: GameState): GameSnapshot['career'] {
   const { career } = state;
@@ -228,13 +309,8 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
     ship: state.ship,
     stats: shipStats(state.ship),
     quotes: docked
-      ? marketQuotes(
-          docked.market,
-          system.economy,
-          docked.stock,
-          state.ship.cargo,
-          (resource) =>
-            career.totalBonus + boomBonus(state.booms, state.systemId, RESOURCES[resource].colour)
+      ? marketQuotes(docked.market, system.economy, docked.stock, state.ship.cargo, (resource) =>
+          saleBonusFor(state, resource)
         )
       : [],
     services:
@@ -248,6 +324,19 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
         : null,
     jumps,
     selectedJump,
+    faction: {
+      ...factionView(state, localTerritory(state).id),
+      inhabited: factionOf(state.galaxy.seed, system) !== null,
+      amnesty:
+        factionOf(state.galaxy.seed, system) &&
+        reputationWith(state.reputation, localTerritory(state).id) < HOSTILE_BELOW
+          ? amnestyFee(system.tier)
+          : null
+    },
+    selectedFaction: selectedFactionView(state, selectedJump?.system ?? null),
+    factions: Object.keys(state.reputation)
+      .map((id) => factionView(state, id))
+      .sort((a, b) => b.reputation - a.reputation),
     selectedAnomaly:
       selectedJump !== null &&
       !state.visited.has(selectedJump.system.id) &&

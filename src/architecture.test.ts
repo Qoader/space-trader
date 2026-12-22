@@ -46,7 +46,8 @@ const DOMAIN_SLICES: Record<string, string[]> = {
   world: ['economy', 'ship'],
   trade: ['world', 'ship', 'economy'],
   travel: ['world', 'ship', 'economy'],
-  career: []
+  career: [],
+  politics: ['world', 'economy']
 };
 
 /** Modules private to their folder: the rest of the game uses the folder's public modules. */

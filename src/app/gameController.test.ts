@@ -496,3 +496,50 @@ describe('anomalies', () => {
     throw new Error('no anomaly in range of any start');
   });
 });
+
+describe('factions in play', () => {
+  const importedGas = (controller: ReturnType<typeof createGameController>): ResourceId => {
+    const { economy } = controller.getSnapshot().system;
+    return `${GAS_COLOURS.find((c) => economy.demand[c] !== 'produces')!}1`;
+  };
+
+  it('starts friendly-ish with the home faction and raises standing on profitable sales', () => {
+    const controller = createGameController({ seed: 1 });
+    const home = controller.getSnapshot().faction;
+    expect(home.reputation).toBe(10);
+    const gas = importedGas(controller);
+    controller.state.ship = { ...controller.state.ship, cargo: { [gas]: 4 }, paid: { [gas]: 1 } };
+    controller.dock();
+    controller.sell(gas, 4);
+    expect(controller.getSnapshot().faction.reputation).toBeGreaterThan(10);
+    expect(controller.state.fx.at(-1)).toBeDefined();
+  });
+
+  it('bans docking at a hostile faction until the amnesty fee is paid', () => {
+    const controller = createGameController({ seed: 1 });
+    const id = controller.getSnapshot().faction.id;
+    controller.state.reputation = { [id]: -60 };
+    controller.state.ship = { ...controller.state.ship, credits: 5000 };
+    controller.dock();
+    expect(controller.getSnapshot().docked).toBe(false);
+    const fee = controller.getSnapshot().faction.amnesty!;
+    expect(fee).toBeGreaterThan(0);
+    controller.payAmnesty();
+    expect(controller.getSnapshot().ship.credits).toBe(5000 - fee);
+    expect(controller.getSnapshot().faction.amnesty).toBeNull();
+    controller.dock();
+    expect(controller.getSnapshot().docked).toBe(true);
+  });
+
+  it('pays better at higher standing', () => {
+    const quote = (rep: number) => {
+      const controller = createGameController({ seed: 1 });
+      const gas = importedGas(controller);
+      controller.state.reputation = { [controller.getSnapshot().faction.id]: rep };
+      controller.state.ship = { ...controller.state.ship, cargo: { [gas]: 1 }, paid: { [gas]: 1 } };
+      controller.dock();
+      return controller.getSnapshot().quotes.find((q) => q.resource === gas)!.sell!;
+    };
+    expect(quote(90)).toBeGreaterThan(quote(0));
+  });
+});

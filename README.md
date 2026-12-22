@@ -74,6 +74,15 @@ About one system in ten holds an anomaly (a relic, a pulsar survey, a lost archi
 wreckage): sensors mark it on the map with a violet glint, and the first visit claims it for
 credits and experience, richer in outer tiers.
 
+Factions span the galaxy: every inhabited system answers to the power whose territory it lies
+in (a Combine, a Hegemony, a Concord…), and neighbouring factions are at war, bound by a pact or
+indifferent. Your standing with each runs from Hostile to Allied: profitable sales, deliveries,
+parts bought and the deed a faction's ethos favours (trade, fighting pirates in its space,
+charting its systems, its contracts) raise it, and every change spills over: half to its pact
+partners, minus half to its enemies. Better standing pays more for imports, posts richer
+contracts and discounts parts; a hostile faction bans you from docking until you pay an
+amnesty fee. The map rings inhabited systems in their faction's colour.
+
 Play it at <https://qoader.github.io/space-trader/>.
 
 ## Development
@@ -129,7 +138,7 @@ ui        components/                         Svelte: renders snapshots, calls c
 platform  platform/                           browser: URL options, localStorage
 render    render/                             Pixi: draws state, turns gestures into commands
 app       app/                                one session: state, controller, snapshot, save
-domain    domain/{economy,ship,world,trade,travel}   game rules, pure and immutable
+domain    domain/{economy,ship,world,trade,travel,career,politics}   game rules
 core      core/                               helpers with no game knowledge
 ```
 
@@ -167,6 +176,9 @@ played out in the world.
 - `trade/market.ts`: the `Market` on a body (a settlement or a refinery), the per-planet
   stocks rebuilt on each arrival, its prices and the quotes it shows. `trade/trading.ts`: buying and selling gas. `trade/booms.ts`: market booms (where they start, their bonus and end). `trade/contracts.ts`: delivery contracts (which a settlement posts on each visit,
   their rewards, deadlines and delivery).
+- `politics/factions.ts`: faction territories (a wavy Voronoi of capitals on a coarse grid,
+  from the seed alone, outside generation), names, ethos and relations between neighbours.
+  `politics/reputation.ts`: the captain's standing with each faction, its perks and spillover.
 - `career/streak.ts`: the trade streak: how sales grow it, arrivals cool it and its bonus.
 - `career/career.ts`: the captain's career: lifetime stats, the three goal tracks and their
   rewards, ranks and their sale bonus. Depends on no other slice: the controller feeds it.

@@ -14,7 +14,25 @@ import { MAX_STAKE, type Holding } from '../domain/economy/investments';
 import { RESOURCE_IDS } from '../domain/economy/resources';
 
 /** Bump when `SavedGame` or anything it holds (e.g. `Ship`) changes shape. */
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 17;
+
+/**
+ * Upgrades a save from the version it names to the next, adding what that version introduced
+ * with its starting value, so new state need not wipe a captain's progress. Only shape changes
+ * that have a sensible default belong here; anything else stays a plain bump.
+ */
+const MIGRATIONS: Record<number, (save: Record<string, unknown>) => void> = {
+  16: (save) => {
+    save.reputation = {};
+  }
+};
+
+function migrate(save: Record<string, unknown>) {
+  while (typeof save.saveVersion === 'number' && MIGRATIONS[save.saveVersion]) {
+    MIGRATIONS[save.saveVersion]!(save);
+    save.saveVersion++;
+  }
+}
 
 /**
  * A game session as stored between visits: the whole state except the galaxy, which is rebuilt
@@ -46,6 +64,7 @@ export type SavedGame = {
   booms: Boom[];
   holdings: Holding[];
   achievements: string[];
+  reputation: Record<string, number>;
 };
 
 export function saveGame(state: GameState): SavedGame {
@@ -73,7 +92,8 @@ export function saveGame(state: GameState): SavedGame {
     caches: state.caches,
     booms: state.booms,
     holdings: state.holdings,
-    achievements: [...state.achievements]
+    achievements: [...state.achievements],
+    reputation: state.reputation
   };
 }
 
@@ -201,6 +221,7 @@ export function parseSave(text: string | null): SavedGame | null {
     return null;
   }
   if (!isRecord(value)) return null;
+  migrate(value);
   const valid =
     value.saveVersion === SAVE_VERSION &&
     value.generatorVersion === GENERATOR_VERSION &&
@@ -234,6 +255,8 @@ export function parseSave(text: string | null): SavedGame | null {
     value.booms.every(isBoom) &&
     Array.isArray(value.holdings) &&
     value.holdings.every(isHolding) &&
-    isStringArray(value.achievements);
+    isStringArray(value.achievements) &&
+    isRecord(value.reputation) &&
+    Object.values(value.reputation).every(isNumber);
   return valid ? (value as SavedGame) : null;
 }

@@ -14,6 +14,8 @@ export type AchievementContext = {
   topStake: number;
   /** Credits on hand. */
   credits: number;
+  /** Standing with every faction met, −100 to 100. */
+  reputations: number[];
 };
 
 export type Achievement = {
@@ -121,6 +123,30 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     icon: '🚀',
     xp: 400,
     done: (c) => c.stats.farthest >= 200
+  },
+  {
+    id: 'friend',
+    name: 'Good standing',
+    detail: 'Become friendly with a faction',
+    icon: '⚑',
+    xp: 150,
+    done: (c) => c.reputations.some((r) => r >= 15)
+  },
+  {
+    id: 'ally',
+    name: 'Sworn ally',
+    detail: 'Become allied with a faction',
+    icon: '🤝',
+    xp: 600,
+    done: (c) => c.reputations.some((r) => r >= 80)
+  },
+  {
+    id: 'diplomat',
+    name: 'Diplomat',
+    detail: 'Be friendly with 3 factions at once',
+    icon: '🕊',
+    xp: 500,
+    done: (c) => c.reputations.filter((r) => r >= 15).length >= 3
   },
   {
     id: 'rich',

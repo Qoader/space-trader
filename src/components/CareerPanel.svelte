@@ -6,6 +6,7 @@
     career,
     seed,
     holdings,
+    factions,
     income,
     achievements,
     onClose
@@ -13,6 +14,7 @@
     career: GameSnapshot['career'];
     seed: number;
     holdings: GameSnapshot['holdings'];
+    factions: GameSnapshot['factions'];
     achievements: GameSnapshot['achievements'];
     income: number;
     onClose: () => void;
@@ -105,6 +107,34 @@
       </li>
     {/each}
   </ol>
+
+  {#if factions.length > 0}
+    <h3>Factions · {factions.length} met</h3>
+    <ul class="faction-list">
+      {#each factions as faction (faction.id)}
+        <li class="standing-{faction.standing.id}" style:--faction={faction.color}>
+          <span class="faction-flag" aria-hidden="true">{faction.ethosIcon}</span>
+          <div>
+            <strong>{faction.name}</strong>
+            <div class="faction-meter" aria-hidden="true">
+              <span class="faction-meter-fill" style:--rep={(faction.reputation + 100) / 200}
+              ></span>
+              {#each [-30, -10, 15, 45, 80] as mark (mark)}
+                <i style:--at={(mark + 100) / 200}></i>
+              {/each}
+            </div>
+            <small>
+              {faction.standing.name} ({faction.reputation > 0 ? '+' : ''}{faction.reputation})
+              {#if faction.standing.saleBonus > 0}· sales +{Math.round(
+                  faction.standing.saleBonus * 100
+                )}% · parts −{Math.round(faction.standing.discount * 100)}%{/if}
+              · {faction.ethosName}: {faction.likes.toLowerCase()}
+            </small>
+          </div>
+        </li>
+      {/each}
+    </ul>
+  {/if}
 
   {#if holdings.length > 0}
     <h3>Stakes · +{fmt(income)} cr per jump</h3>

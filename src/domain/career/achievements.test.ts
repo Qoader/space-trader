@@ -8,6 +8,7 @@ const context = (patch: Partial<AchievementContext> = {}): AchievementContext =>
   stakes: 0,
   topStake: 0,
   credits: 0,
+  reputations: [],
   ...patch
 });
 

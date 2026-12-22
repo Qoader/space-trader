@@ -9,6 +9,8 @@ import { newStreak } from '../domain/career/streak';
 import { cachesFor } from '../domain/travel/caches';
 import { rollBoom } from '../domain/trade/booms';
 import type { GameState } from './state';
+import { territoryOf } from '../domain/politics/factions';
+import { HOME_REPUTATION } from '../domain/politics/reputation';
 
 /**
  * Where a session's state comes from: a new game in a galaxy, or a stored game checked against
@@ -47,6 +49,7 @@ export function newGameState(galaxy: Galaxy): GameState {
     booms: boom ? [boom] : [],
     holdings: [],
     achievements: new Set(),
+    reputation: { [territoryOf(galaxy.seed, start.system).id]: HOME_REPUTATION },
     caches: cachesFor(galaxy.seed, start.system, 0, ship).filter(
       (c) => c.planetId !== start.planet.id
     ),
@@ -100,6 +103,7 @@ export function restoredState(galaxy: Galaxy, saved: SavedGame): GameState {
     booms: saved.booms,
     holdings: saved.holdings,
     achievements: new Set(saved.achievements),
+    reputation: saved.reputation,
     caches: saved.caches,
     encounter: saved.encounter,
     fx: [],

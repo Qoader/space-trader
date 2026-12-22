@@ -8,6 +8,8 @@ import { currentSystem, type GameState, type JumpInProgress } from '../../app/st
 import { COLORS, GAS_COLORS } from '../palette';
 import { GAS_COLOURS } from '../../domain/economy/resources';
 import { anomalyAt } from '../../domain/travel/anomalies';
+import { factionAt } from '../../domain/politics/factions';
+import { HOSTILE_BELOW, reputationWith } from '../../domain/politics/reputation';
 import { worldToScreen, type Viewport } from '../viewport';
 import type { Vec2 } from '../../core/vector';
 import { drawShipJumping, drawShipMarker } from './ship';
@@ -200,8 +202,17 @@ export function drawGalaxySystems(
       continue;
     }
     g.circle(p.x, p.y, 3.5).fill(system.starColor);
-    if (systemBodies(system).some((body) => body.civilization))
-      g.circle(p.x, p.y, 6).stroke({ color: COLORS.civilization, width: 1, alpha: 0.6 });
+    if (systemBodies(system).some((body) => body.civilization)) {
+      // Ringed in its faction's colour; a hostile faction's systems get a red cross-hatch.
+      const faction = factionAt(state.galaxy.seed, system.position);
+      g.circle(p.x, p.y, 6).stroke({ color: faction.color, width: 1.5, alpha: 0.85 });
+      if (reputationWith(state.reputation, faction.id) < HOSTILE_BELOW)
+        g.moveTo(p.x - 6, p.y - 6)
+          .lineTo(p.x + 6, p.y + 6)
+          .moveTo(p.x + 6, p.y - 6)
+          .lineTo(p.x - 6, p.y + 6)
+          .stroke({ color: COLORS.hostile, width: 1.5, alpha: 0.8 });
+    }
     if (!state.visited.has(system.id) && anomalyAt(state.galaxy.seed, system)) {
       // A sensor echo: a violet four-point glint beside the star, unclaimed until visited.
       const x = p.x - 8;

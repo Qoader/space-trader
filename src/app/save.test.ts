@@ -120,3 +120,12 @@ describe('restoring a saved game', () => {
     ).toThrow();
   });
 });
+
+describe('save migrations', () => {
+  it('upgrades a version 16 save instead of discarding it', () => {
+    const saved = createGameController({ seed: 5 }).save() as Record<string, unknown>;
+    delete saved.reputation;
+    const migrated = parseSave(JSON.stringify({ ...saved, saveVersion: 16 }));
+    expect(migrated).toMatchObject({ saveVersion: SAVE_VERSION, reputation: {} });
+  });
+});

@@ -17,7 +17,8 @@ export type SoundName =
   | 'jump'
   | 'dock'
   | 'alarm'
-  | 'cache';
+  | 'cache'
+  | 'herald';
 
 export type Sound = {
   play: (name: SoundName, intensity?: number) => void;
@@ -166,6 +167,11 @@ export function createSound(store: Pick<Storage, 'getItem' | 'setItem'> | null):
       [0, 5, 9, 12, 17].forEach((s, i) =>
         tone(a, note(24 + s), i * 0.045, 0.25, { type: 'sine', volume: 0.16 })
       );
+    },
+    herald: (a) => {
+      tone(a, note(7), 0, 0.18, { type: 'sawtooth', volume: 0.07 });
+      tone(a, note(12), 0.16, 0.5, { type: 'sawtooth', volume: 0.07 });
+      tone(a, note(19), 0.16, 0.5, { type: 'triangle', volume: 0.12 });
     },
     alarm: (a) => {
       for (let i = 0; i < 3; i++) {

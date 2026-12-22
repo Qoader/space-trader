@@ -16,6 +16,13 @@ import type { Cache } from '../domain/travel/caches';
 import type { Boom } from '../domain/trade/booms';
 import type { Holding } from '../domain/economy/investments';
 import type { Anomaly } from '../domain/travel/anomalies';
+import type { Reputation, Standing } from '../domain/politics/reputation';
+import { factionOf, territoryOf, type Faction } from '../domain/politics/factions';
+import { reputationWith, standingFor } from '../domain/politics/reputation';
+import { RESOURCES } from '../domain/economy/resources';
+import { rankFor, saleBonus } from '../domain/career/career';
+import { streakBonus } from '../domain/career/streak';
+import { boomBonus } from '../domain/trade/booms';
 
 export type View = 'system' | 'galaxy';
 
@@ -27,7 +34,7 @@ export type JumpInProgress = { fromSystemId: string; toSystemId: string; started
  * ids only grow, so the UI plays each event it has not seen yet.
  */
 export type FxEvent = { id: number } & (
-  | { kind: 'sale'; resource: ResourceId; qty: number; profit: number }
+  | { kind: 'sale'; resource: ResourceId; qty: number; profit: number; rep?: number }
   | { kind: 'goal'; goal: Goal }
   | { kind: 'rank'; rank: Rank; bonus: number; perk: string | null }
   | { kind: 'discovery'; systemName: string; xp: number }
@@ -37,6 +44,8 @@ export type FxEvent = { id: number } & (
   | { kind: 'achievement'; name: string; detail: string; icon: string; xp: number }
   | { kind: 'anomaly'; anomaly: Anomaly; systemName: string }
   | { kind: 'dividend'; amount: number }
+  | { kind: 'standing'; faction: Faction; standing: Standing; up: boolean }
+  | { kind: 'territory'; faction: Faction; standing: Standing }
   | { kind: 'stake'; holding: Holding }
   | { kind: 'boom'; boom: Boom }
   | { kind: 'cache'; cache: Cache; got: number }
@@ -87,6 +96,8 @@ export type GameState = {
   offers: Record<string, Contract[]>;
   /** Ids of the achievements earned. */
   achievements: Set<string>;
+  /** Standing with each faction met, −100 to 100. */
+  reputation: Reputation;
   /** Stakes in refineries: each pays a dividend on every jump. */
   holdings: Holding[];
   /** Market booms running across the galaxy. */
@@ -118,10 +129,38 @@ export function dockedAt(
   return { planet, market, stock };
 }
 
-/** The parts the shipyard on `planetId` still sells: those it was generated with, less any bought. */
-export const partsForSale = (state: GameState, planetId: string, civ: Civilization): PartOffer[] =>
-  civ.hasShipyard
-    ? partsOffered(state.galaxy.seed, planetId, civ.techLevel).filter(
-        (offer) => !state.soldParts.has(partKey(planetId, offer.slot))
-      )
-    : [];
+/**
+ * The parts the shipyard on `planetId` still sells: those it was generated with, less any bought,
+ * at the price the captain's standing with the local faction gets.
+ */
+export function partsForSale(state: GameState, planetId: string, civ: Civilization): PartOffer[] {
+  if (!civ.hasShipyard) return [];
+  const discount = localStanding(state)?.discount ?? 0;
+  return partsOffered(state.galaxy.seed, planetId, civ.techLevel)
+    .filter((offer) => !state.soldParts.has(partKey(planetId, offer.slot)))
+    .map((offer) => ({ ...offer, price: Math.round((offer.price * (1 - discount)) / 10) * 10 }));
+}
+
+/** The faction the current system's settlements answer to, or null in an empty system. */
+export const localFaction = (state: GameState): Faction | null =>
+  factionOf(state.galaxy.seed, currentSystem(state));
+
+/** The faction whose territory the ship is in, inhabited system or not. */
+export const localTerritory = (state: GameState): Faction =>
+  territoryOf(state.galaxy.seed, currentSystem(state));
+
+/** The captain's standing with the local faction, or null in an empty system. */
+export function localStanding(state: GameState) {
+  const faction = localFaction(state);
+  return faction ? standingFor(reputationWith(state.reputation, faction.id)) : null;
+}
+
+/**
+ * What sales of `resource` here pay on top of the market price: rank, streak, the standing with
+ * the local faction, and any boom in this system.
+ */
+export const saleBonusFor = (state: GameState, resource: ResourceId): number =>
+  saleBonus(rankFor(state.career.xp)) +
+  streakBonus(state.streak) +
+  (localStanding(state)?.saleBonus ?? 0) +
+  boomBonus(state.booms, state.systemId, RESOURCES[resource].colour);

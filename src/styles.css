@@ -1933,3 +1933,208 @@ button.danger {
   font-size: 0.8rem;
   animation: blink 2.4s ease-in-out infinite;
 }
+
+/* Factions */
+.faction-chip {
+  --faction: var(--accent);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  max-width: 48vw;
+  min-height: 1.5rem;
+  padding: 0.1rem 0.5rem 0.2rem 0.35rem;
+  border: 1px solid color-mix(in srgb, var(--faction) 55%, transparent);
+  border-radius: 999px;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--faction) 22%, #0e1428), #0e1428cc);
+  font-size: 0.68rem;
+  pointer-events: auto;
+  overflow: hidden;
+  animation: faction-in 0.55s var(--ease-spring);
+}
+.faction-flag {
+  color: var(--faction);
+  text-shadow: 0 0 8px var(--faction);
+}
+.faction-chip .faction-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+.faction-chip .faction-standing {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.faction-chip .faction-bar {
+  position: absolute;
+  left: 0.6rem;
+  right: 0.6rem;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 2px;
+  background: #ffffff14;
+  overflow: hidden;
+}
+.faction-chip .faction-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--faction);
+  transform: scaleX(var(--fill));
+  transform-origin: left;
+  transition: transform 0.8s var(--ease-out);
+}
+.standing-friendly .faction-standing,
+.standing-friendly > strong {
+  color: var(--good);
+}
+.standing-honoured .faction-standing,
+.standing-honoured > strong {
+  color: var(--gold);
+}
+.standing-allied .faction-standing,
+.standing-allied > strong {
+  color: var(--gold);
+  text-shadow: 0 0 8px #ffd36e88;
+}
+.standing-wary .faction-standing,
+.standing-wary > strong {
+  color: #ffb36b;
+}
+.standing-hostile .faction-standing,
+.standing-hostile > strong {
+  color: var(--bad);
+}
+.faction-chip.standing-hostile {
+  border-color: var(--bad);
+  animation:
+    faction-in 0.55s var(--ease-spring),
+    hostile-throb 1.6s ease-in-out infinite;
+}
+.faction-chip.standing-allied::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, #ffffff30 50%, transparent 70%);
+  background-size: 250% 100%;
+  animation: shine 2.4s ease-in-out infinite;
+}
+@keyframes faction-in {
+  from {
+    transform: translateY(-6px) scale(0.9);
+    opacity: 0;
+  }
+}
+@keyframes hostile-throb {
+  50% {
+    box-shadow: 0 0 12px #ff7a8a88;
+  }
+}
+.amnesty-button {
+  animation: rise-in 0.35s var(--ease-spring);
+}
+.jump-faction {
+  --faction: var(--accent);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+}
+.jump-faction .relation {
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+}
+.relation.war {
+  color: var(--bad);
+  background: #ff7a8a22;
+}
+.relation.pact {
+  color: var(--good);
+  background: #7cf2b022;
+}
+.faction-list {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.faction-list li {
+  --faction: var(--accent);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.6rem;
+  border-left: 3px solid var(--faction);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--faction) 8%, #0e1428);
+}
+.faction-list .faction-flag {
+  font-size: 1.3rem;
+}
+.faction-list small {
+  color: var(--muted);
+}
+.faction-meter {
+  position: relative;
+  height: 5px;
+  margin: 0.25rem 0;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #ff7a8a55, #9aa6cc33 45%, #7cf2b055 70%, #ffd36e66);
+}
+.faction-meter-fill {
+  position: absolute;
+  top: -2px;
+  left: calc(var(--rep) * 100% - 4px);
+  width: 8px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--faction);
+  box-shadow: 0 0 6px var(--faction);
+  transition: left 0.8s var(--ease-out);
+}
+.faction-meter i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--at) * 100%);
+  width: 1px;
+  background: #ffffff40;
+}
+.fx-banner.fx-standing,
+.fx-banner.fx-territory {
+  border-color: var(--line);
+  background: linear-gradient(100deg, #141c38f2, #0e1428f2);
+}
+.fx-flag {
+  color: var(--faction);
+  text-shadow: 0 0 14px var(--faction);
+}
+.fx-flag.down {
+  animation: flag-shake 0.6s ease-in-out calc(var(--delay) + 0.1s) backwards;
+  filter: grayscale(0.5);
+}
+.fx-territory .fx-text small,
+.fx-standing .fx-text small {
+  color: var(--muted);
+}
+.fx-territory .fx-detail {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-style: normal;
+}
+@keyframes flag-shake {
+  25% {
+    transform: translateX(-4px) rotate(-8deg);
+  }
+  75% {
+    transform: translateX(4px) rotate(8deg);
+  }
+}
+.fx-rep {
+  color: var(--good);
+}

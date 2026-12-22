@@ -65,6 +65,24 @@
 <header class="hud-top">
   <div class="title-row">
     <h1 data-testid="system-name">{snapshot.system.name}</h1>
+    {#key snapshot.faction.id + snapshot.faction.standing.id}
+      <button
+        class="faction-chip standing-{snapshot.faction.standing.id}"
+        style:--faction={snapshot.faction.color}
+        aria-label="{snapshot.faction.name}: {snapshot.faction.standing.name}"
+        title="{snapshot.faction.ethosName} · {snapshot.faction.likes}"
+        onclick={() => (careerOpen = true)}
+      >
+        <span class="faction-flag" aria-hidden="true">{snapshot.faction.ethosIcon}</span>
+        <span class="faction-name">{snapshot.faction.name}</span>
+        <span class="faction-standing" data-testid="standing">
+          {snapshot.faction.standing.name}
+        </span>
+        <span class="faction-bar" aria-hidden="true">
+          <span style:--fill={snapshot.faction.fraction}></span>
+        </span>
+      </button>
+    {/key}
     {#if snapshot.career.streak.count > 0}
       {@const streak = snapshot.career.streak}
       {#key streak.count}
@@ -207,7 +225,15 @@
 
 <nav class="hud-bottom" aria-label="Ship controls">
   {#if snapshot.view === 'system'}
-    {#if (snapshot.orbiting?.civilization || snapshot.orbiting?.refinery) && !snapshot.docked}
+    {#if snapshot.orbiting?.civilization && snapshot.faction.amnesty !== null && !snapshot.docked}
+      <button
+        class="primary danger amnesty-button"
+        disabled={snapshot.ship.credits < snapshot.faction.amnesty}
+        onclick={() => controller.payAmnesty()}
+      >
+        ⚖ Banned · pay amnesty {snapshot.faction.amnesty.toLocaleString('en-US')} cr
+      </button>
+    {:else if (snapshot.orbiting?.civilization || snapshot.orbiting?.refinery) && !snapshot.docked}
       <button class="primary dock-button" onclick={() => controller.dock()}>
         Dock at {snapshot.orbiting.name}
       </button>
@@ -225,6 +251,7 @@
     career={snapshot.career}
     seed={snapshot.seed}
     holdings={snapshot.holdings}
+    factions={snapshot.factions}
     income={snapshot.income}
     achievements={snapshot.achievements}
     onClose={() => (careerOpen = false)}

@@ -3,6 +3,8 @@
   import type { FxEvent } from '../app/state';
   import { RESOURCES } from '../domain/economy/resources';
   import { ANOMALY_INFO } from '../domain/travel/anomalies';
+  import { cssColor } from '../core/color';
+  import { ETHOS_INFO } from '../domain/politics/factions';
 
   /**
    * Celebrates the events the controller queues: a floating profit figure for a sale, a banner
@@ -76,6 +78,7 @@
       <div class="fx-float" class:loss={event.profit < 0}>
         {event.profit >= 0 ? '+' : '−'}{fmt(Math.abs(event.profit))} cr
         <small>{event.qty}× {RESOURCES[event.resource].name}</small>
+        {#if event.rep}<small class="fx-rep">+{event.rep} standing</small>{/if}
       </div>
     {:else if event.kind === 'dividend'}
       <div class="fx-float fx-dividend">
@@ -146,6 +149,49 @@
             <em class="fx-detail">{info.detail}</em>
           </span>
           <span class="fx-reward">+{fmt(event.anomaly.credits)} cr</span>
+        {:else if event.kind === 'standing'}
+          {#if event.up}
+            <span class="fx-burst" aria-hidden="true">
+              {#each SPARKS as spark, i (i)}
+                <i style:--x="{spark.x}px" style:--y="{spark.y}px" style:--h={spark.hue}></i>
+              {/each}
+            </span>
+          {/if}
+          <span
+            class="fx-icon fx-flag"
+            class:down={!event.up}
+            style:--faction={cssColor(event.faction.color)}
+            aria-hidden="true"
+          >
+            {ETHOS_INFO[event.faction.ethos].icon}
+          </span>
+          <span class="fx-text">
+            <small>{event.up ? 'Standing rises' : 'Standing falls'} · {event.faction.name}</small>
+            <strong>
+              {event.standing.name}{#if event.up && event.standing.saleBonus > 0}
+                · sales +{Math.round(
+                  event.standing.saleBonus * 100
+                )}%{/if}{#if event.standing.id === 'hostile'}
+                · docking banned{/if}
+            </strong>
+          </span>
+          <span></span>
+        {:else if event.kind === 'territory'}
+          <span
+            class="fx-icon fx-flag"
+            style:--faction={cssColor(event.faction.color)}
+            aria-hidden="true"
+          >
+            {ETHOS_INFO[event.faction.ethos].icon}
+          </span>
+          <span class="fx-text">
+            <small>Entering territory</small>
+            <strong>{event.faction.name}</strong>
+            <em class="fx-detail">
+              {event.standing.name} · {ETHOS_INFO[event.faction.ethos].likes.toLowerCase()}
+            </em>
+          </span>
+          <span></span>
         {:else if event.kind === 'stake'}
           <span class="fx-icon" aria-hidden="true">◈</span>
           <span class="fx-text">

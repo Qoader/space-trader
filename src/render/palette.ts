@@ -29,5 +29,7 @@ export const COLORS = {
   /** Salvage caches in the system view. */
   cache: 0x9ff7ff,
   /** Sensor echoes of anomalies on the galaxy map. */
-  anomaly: 0xc99bff
+  anomaly: 0xc99bff,
+  /** Systems of factions that ban the captain. */
+  hostile: 0xff5a6a
 };
