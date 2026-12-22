@@ -14,6 +14,52 @@
   let { fx }: { fx: FxEvent[] } = $props();
 
   type Shown = { key: number; event: FxEvent; delay: number };
+  /** A coin flying from where the money was made to the credits gauge. */
+  type Coin = { key: number; x: number; y: number; dx: number; dy: number; delay: number };
+  let coins = $state<Coin[]>([]);
+  let coinKey = 0;
+
+  /** Credits each event brings in, for the coin shower: none for most events. */
+  function payout(event: FxEvent): number {
+    switch (event.kind) {
+      case 'sale':
+        return Math.max(0, event.profit);
+      case 'contract':
+        return event.contract.reward;
+      case 'goal':
+        return event.goal.reward;
+      case 'anomaly':
+        return event.anomaly.credits;
+      case 'bounty':
+        return event.change === 'claimed' ? event.bounty.reward : 0;
+      case 'battle':
+        return event.credits;
+      case 'dividend':
+        return event.amount;
+      case 'cache':
+        return event.cache.kind === 'credits' ? event.got : 0;
+      default:
+        return 0;
+    }
+  }
+
+  /** Throws coins from the middle of the screen to the credits gauge: more for bigger payouts. */
+  function shower(amount: number, delay: number) {
+    const gauge = document.querySelector('[data-testid="credits"]')?.parentElement;
+    if (!gauge) return;
+    const to = gauge.getBoundingClientRect();
+    const tx = to.left + to.width * 0.35;
+    const ty = to.top + to.height / 2;
+    const n = Math.min(14, 3 + Math.floor(Math.log2(1 + amount / 20)));
+    const fresh: Coin[] = Array.from({ length: n }, (_, i) => {
+      const x = window.innerWidth / 2 + (Math.random() - 0.5) * 120;
+      const y = window.innerHeight * 0.55 + (Math.random() - 0.5) * 80;
+      return { key: ++coinKey, x, y, dx: tx - x, dy: ty - y, delay: delay + i * 45 };
+    });
+    coins = [...coins, ...fresh];
+    const keys = new Set(fresh.map((c) => c.key));
+    later(delay + n * 45 + 900, () => (coins = coins.filter((c) => !keys.has(c.key))));
+  }
   let floats = $state<Shown[]>([]);
   let banners = $state<Shown[]>([]);
   let rankUp = $state<Extract<FxEvent, { kind: 'rank' }> | null>(null);
@@ -35,14 +81,18 @@
   }
 
   $effect(() => {
-    // Jumps are heard, not shown; battles have their own result screen.
-    const fresh = fx.filter((e) => e.id > seen && e.kind !== 'jump' && e.kind !== 'battle');
+    // Jumps are heard, not shown; battles have their own result screen, but still pay coins.
+    const all = fx.filter((e) => e.id > seen);
+    for (const e of all) if (e.kind === 'battle' && e.credits > 0) shower(e.credits, 300);
+    const fresh = all.filter((e) => e.kind !== 'jump' && e.kind !== 'battle');
     seen = Math.max(seen, fx.at(-1)?.id ?? 0);
     if (fresh.length === 0) return;
     raise();
     untrack(() => {
       let bannerDelay = 0;
       for (const event of fresh) {
+        const amount = payout(event);
+        if (amount > 0) shower(amount, bannerDelay);
         if (event.kind === 'sale' || event.kind === 'dividend') {
           floats = [...floats, { key: event.id, event, delay: 0 }];
           later(1800, () => (floats = floats.filter((f) => f.key !== event.id)));
@@ -74,6 +124,17 @@
 </script>
 
 <div class="fx-layer" popover="manual" aria-live="polite" bind:this={layer}>
+  {#each coins as coin (coin.key)}
+    <span
+      class="fx-coin"
+      aria-hidden="true"
+      style:left="{coin.x}px"
+      style:top="{coin.y}px"
+      style:--dx="{coin.dx}px"
+      style:--dy="{coin.dy}px"
+      style:--delay="{coin.delay}ms"
+    ></span>
+  {/each}
   {#each floats as { key, event } (key)}
     {#if event.kind === 'sale'}
       <div class="fx-float" class:loss={event.profit < 0}>

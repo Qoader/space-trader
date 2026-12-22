@@ -1,7 +1,7 @@
 import type { SystemEconomy } from '../domain/economy/economy';
 import type { ShipMode } from '../domain/travel/flight';
 import type { Planet } from '../domain/world/bodies';
-import { marketQuotes, type Market, type Quote } from '../domain/trade/market';
+import { marketAt, marketQuotes, type Market, type Quote } from '../domain/trade/market';
 import { isScanned } from '../domain/travel/exploration';
 import { jumpOption, jumpOptions, type JumpOption } from '../domain/travel/navigation';
 import { hullsOffered, stationServices, type StationServices } from '../domain/ship/shipyard';
@@ -205,6 +205,8 @@ export type GameSnapshot = {
   bounties: (Bounty & { jumpsLeft: number; here: boolean })[];
   /** The bounty posted where the ship is docked, if any. */
   bountyOffers: (Bounty & { jumpsLeft: number })[];
+  /** A nudge toward the next useful thing to do, for new captains and for things waiting. */
+  hint: { icon: string; text: string } | null;
   /** Every outpost the captain owns. */
   outposts: OutpostView[];
   /**
@@ -309,6 +311,50 @@ function selectedFactionView(
     relation: relationBetween(state.galaxy.seed, local, faction),
     same: local.id === faction.id
   };
+}
+
+/**
+ * The next step: what a waiting outpost or contract asks for, or, while the captain is new, the
+ * trade loop itself (find gas, buy it, jump, sell it dearer).
+ */
+function hintFor(state: GameState): GameSnapshot['hint'] {
+  if (state.encounter || state.battle || state.jump) return null;
+  const system = currentSystem(state);
+  const docked = dockedAt(state);
+  const deliverHere = state.contracts.some(
+    (c) => c.toSystemId === state.systemId && cargoOf(state.ship, c.resource) >= c.qty
+  );
+  if (deliverHere && !docked) return { icon: '▣', text: 'Dock at a settlement here to deliver' };
+  const full = state.outposts.find((o) => storedAt(o, state.jumps) >= storageOf(o.level));
+  if (full && full.systemId !== state.systemId)
+    return { icon: '⚒', text: `${full.planetName} outpost is full: fly back to collect` };
+  if (rankFor(state.career.xp).index > 1) return null;
+  const held = (Object.keys(state.ship.cargo) as ResourceId[]).filter(
+    (r) => (state.ship.cargo[r] ?? 0) > 0
+  );
+  if (held.length > 0) {
+    const resource = held[0]!;
+    const paid = state.ship.paid[resource] ?? 0;
+    if (docked?.market.kind === 'settlement') {
+      const { sell } = priceFor(system.economy, resource);
+      if (sell > paid) return { icon: '◆', text: 'Sell here for a profit' };
+    }
+    const best = bestKnownPrices(state)[resource];
+    if (best && best.sell > paid)
+      return { icon: '➶', text: `Haul it to ${best.systemName}: pays ${best.sell} cr` };
+    return { icon: '✦', text: 'Zoom out and jump: other systems pay more for imports' };
+  }
+  if (docked) {
+    const sells = Object.values(docked.stock).some((n) => n > 0);
+    return sells
+      ? { icon: '◆', text: 'Buy gas here cheap, then sell it in another system' }
+      : { icon: '✦', text: 'Nothing for sale here: look for a producer or refinery' };
+  }
+  const here = orbitingPlanet(state);
+  if (here && marketAt(here)) return { icon: '⚓', text: `Dock at ${here.name} to trade` };
+  if (systemBodies(system).some((b) => marketAt(b)))
+    return { icon: '◎', text: 'Tap a ringed planet or a station to fly there' };
+  return { icon: '✦', text: 'Zoom out to the galaxy map and jump to an inhabited system' };
 }
 
 function siteFor(state: GameState): GameSnapshot['site'] {
@@ -466,6 +512,7 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
       ...b,
       jumpsLeft: bountyJumpsLeft(b, state.jumps)
     })),
+    hint: hintFor(state),
     outposts: state.outposts.map((o) => outpostView(o, state.jumps)),
     site: siteFor(state),
     blackHole: blackHoleAt(state.galaxy.seed, system) !== null,

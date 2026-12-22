@@ -100,6 +100,10 @@ on the map with a dark violet halo. Diving into one drags the ship down a spiral
 horizon and flings it hundreds of light years around the galaxy into uncharted space, for some
 hull lost to tidal forces. The landing is always among systems your engine can jump between.
 
+While a captain is new (and whenever an outpost fills up or a delivery waits), a hint chip under
+the goals names the next useful step. Every payout throws a shower of coins into the credits
+gauge, more for bigger sums.
+
 Settlements post bounties, militarist factions most often: a named pirate captain hiding in a
 system a few jumps away. Hunt one (two at a time) and the map marks the hideout with a red
 crosshair; arriving there brings the captain out for a fight to the end against a tougher foe.

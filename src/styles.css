@@ -2506,3 +2506,76 @@ button.danger {
   color: #ff7a8a;
   text-shadow: 0 0 12px #ff5a6a;
 }
+
+/* Coins flying to the credits gauge */
+.fx-coin {
+  position: fixed;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff6c8, #ffd36e 45%, #c9952e);
+  box-shadow:
+    0 0 8px #ffd36e,
+    inset -2px -2px 0 #a8781e;
+  opacity: 0;
+  animation: coin-fly 0.85s cubic-bezier(0.5, -0.4, 0.7, 1) var(--delay) forwards;
+}
+@keyframes coin-fly {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * -0.05), -26px) scale(1.1) rotateY(180deg);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(0.5) rotateY(720deg);
+  }
+}
+
+/* Next-step hint */
+.hint-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.3rem 0.3rem 0 0;
+  padding: 0.15rem 0.6rem 0.15rem 0.4rem;
+  border: 1px solid #58c4ff66;
+  border-radius: 1rem;
+  color: #d6f0ff;
+  background: linear-gradient(100deg, #0d2a44dd, #0e1428cc);
+  font-size: 0.7rem;
+  animation: hint-in 0.5s var(--ease-spring);
+}
+.hint-icon {
+  display: grid;
+  place-items: center;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  color: #05070f;
+  background: var(--accent);
+  font-size: 0.62rem;
+  animation: hint-ping 2s ease-out infinite;
+}
+@keyframes hint-in {
+  from {
+    transform: translateX(-10px);
+    opacity: 0;
+  }
+}
+@keyframes hint-ping {
+  0% {
+    box-shadow: 0 0 0 0 #58c4ffaa;
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 7px #58c4ff00;
+  }
+}

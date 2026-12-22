@@ -168,6 +168,14 @@
       </li>
     {/each}
   </ul>
+  {#if snapshot.hint}
+    {#key snapshot.hint.text}
+      <p class="hint-chip">
+        <span class="hint-icon" aria-hidden="true">{snapshot.hint.icon}</span>
+        {snapshot.hint.text}
+      </p>
+    {/key}
+  {/if}
   {#if snapshot.caches.length > 0 && snapshot.view === 'system'}
     {#key snapshot.caches.length}
       <p class="cache-chip">
