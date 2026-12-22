@@ -76,7 +76,7 @@ describe('shipyard', () => {
 });
 
 describe('parts offered', () => {
-  it('offers up to two parts, for different slots, of the tech level grade, fixed per station', () => {
+  it('offers up to two parts plus maybe a weapon, for different slots, of the tech level grade, fixed per station', () => {
     const counts = new Set<number>();
     const slots = new Set<string>();
     for (let tech = 1; tech <= 5; tech++)
@@ -84,7 +84,7 @@ describe('parts offered', () => {
         const id = `s0_0_b0-p${i}`;
         const parts = partsOffered(7, id, tech);
         expect(partsOffered(7, id, tech)).toEqual(parts);
-        expect(parts.length).toBeLessThanOrEqual(2);
+        expect(parts.length).toBeLessThanOrEqual(3);
         expect(new Set(parts.map((p) => p.slot)).size).toBe(parts.length);
         counts.add(parts.length);
         for (const part of parts) {
@@ -95,7 +95,7 @@ describe('parts offered', () => {
           expect(part.price).toBeLessThanOrEqual(basePartPrice(tech) * 1.25 + 5);
         }
       }
-    expect(counts).toEqual(new Set([0, 1, 2]));
+    expect(counts).toEqual(new Set([0, 1, 2, 3]));
     expect(slots).toEqual(new Set(SLOT_IDS));
   });
 

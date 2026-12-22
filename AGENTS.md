@@ -64,6 +64,11 @@ pnpm test:e2e      # Playwright; also runs in CI
   computed once on docking into `state.offers` (never in the snapshot: `systemsNear` is costly)
   and cleared on arrival. Deadlines count jumps (`state.jumps`), not time. Destinations are
   inhabited systems of a tier the engine reaches, within three jump ranges.
+- Refusing pirates or a patrol starts a battle (`state.battle`, `travel/combat.ts`) instead of
+  resolving at once; the domain's `resolveEncounter` refuses that choice. A finished battle stays
+  in the state with its `outcome` until `closeBattle`, so the dialog can show the result. Weapons
+  are offered from their own stream (`hashSeed(seed, 'weapons', planetId)`), so adding the slot
+  left every other shipyard offer unchanged.
 - Encounters never happen on the first `QUIET_JUMPS` (2) arrivals, so e2e tests that jump once
   see no encounter dialog. While `state.encounter` is set, docking, flying and jumping are
   ignored. To see the dialog in a browser, edit the save's `encounter` and stub

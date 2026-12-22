@@ -7,6 +7,7 @@
   import JumpPanel from './components/JumpPanel.svelte';
   import FxLayer from './components/FxLayer.svelte';
   import EncounterDialog from './components/EncounterDialog.svelte';
+  import BattleDialog from './components/BattleDialog.svelte';
   import { createSound, type SoundName } from './platform/sound';
   import type { FxEvent } from './app/state';
 
@@ -73,6 +74,12 @@
         return [event.up ? 'goal' : 'bad'];
       case 'territory':
         return ['herald'];
+      case 'battle':
+        return event.outcome === 'won' || event.outcome === 'routed'
+          ? ['goal']
+          : event.outcome === 'lost'
+            ? ['bad']
+            : ['cooled'];
       default:
         return [event.kind];
     }
@@ -129,6 +136,15 @@
   {/if}
   {#if snapshot.docked && snapshot.market}
     <StationDialog {snapshot} controller={session.controller} />
+  {/if}
+  {#if snapshot.battle}
+    <BattleDialog
+      battle={snapshot.battle}
+      ship={snapshot.ship}
+      stats={snapshot.stats}
+      controller={session.controller}
+      play={(name, n) => sound.play(name, n)}
+    />
   {/if}
   {#if snapshot.encounter}
     <EncounterDialog

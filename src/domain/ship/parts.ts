@@ -44,6 +44,14 @@ const PART_NAMES: Record<SlotId, readonly string[]> = {
     'Neutrino scanner',
     'Tachyon scanner',
     'G-wave sensor'
+  ],
+  weapons: [
+    'Stock blaster',
+    'Pulse laser',
+    'Beam laser',
+    'Railgun',
+    'Plasma lance',
+    'Graviton cannon'
   ]
 };
 

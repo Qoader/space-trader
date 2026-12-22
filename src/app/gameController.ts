@@ -28,7 +28,7 @@ import {
   partsForSale,
   saleBonusFor
 } from './state';
-import { territoryOf } from '../domain/politics/factions';
+import { findFaction, territoryOf } from '../domain/politics/factions';
 import {
   adjustReputation,
   amnestyFee,
@@ -54,9 +54,19 @@ import type { FxEvent } from './state';
 import { contractsOffered, deliver, isExpired } from '../domain/trade/contracts';
 import {
   encounterOnArrival,
+  patrolOnArrival,
+  rescue,
+  RESCUE_DETAIL,
   resolveEncounter,
   type EncounterChoice
 } from '../domain/travel/encounters';
+import {
+  battleRound,
+  lootLabel,
+  makeFoe,
+  startBattle,
+  type BattleAction
+} from '../domain/travel/combat';
 import { createRandom, hashSeed } from '../core/random';
 import { cachesFor, collectCache } from '../domain/travel/caches';
 import { boomEnded, rollBoom } from '../domain/trade/booms';
@@ -267,10 +277,22 @@ export function createGameController({
     }
     state.contracts = state.contracts.filter((c) => !isExpired(c, state.jumps));
     const encounter = encounterOnArrival(seed, state.jumps, state.ship, to);
+    const mood = reputationWith(state.reputation, territory.id);
+    const patrol =
+      mood < -10
+        ? patrolOnArrival(
+            seed,
+            state.jumps,
+            to,
+            territory,
+            mood < HOSTILE_BELOW ? 'hostile' : 'wary'
+          )
+        : null;
     state.encounter =
-      encounter?.kind === 'pirates'
+      patrol ??
+      (encounter?.kind === 'pirates'
         ? { ...encounter, escape: Math.min(0.95, encounter.escape + escapeBonus(rank())) }
-        : encounter;
+        : encounter);
     state.caches = cachesFor(seed, to, state.jumps, state.ship);
     state.booms = state.booms.filter((b) => !boomEnded(b, state.jumps));
     const boom = rollBoom(
@@ -299,7 +321,7 @@ export function createGameController({
   }
 
   function flyTo(target: FlightTarget) {
-    if (state.view !== 'system' || state.encounter) return;
+    if (state.view !== 'system' || state.encounter || state.battle) return;
     if (orbitingPlanet(state)?.id === target.planetId) return;
     state.docked = false;
     const pose = { position: state.shipPosition, heading: state.shipHeading };
@@ -351,7 +373,7 @@ export function createGameController({
     flyToPlanet: (planetId: string) => flyTo({ kind: 'planet', planetId }),
 
     dock() {
-      if (state.encounter) return;
+      if (state.encounter || state.battle) return;
       const planet = orbitingPlanet(state);
       const market = planet && marketAt(planet);
       if (!planet || !market) return say('Nobody to dock with here.');
@@ -420,7 +442,7 @@ export function createGameController({
      * still on the galaxy map. Selecting systems and leaving the map wait for the arrival.
      */
     jumpTo(systemId: string) {
-      if (state.jump || state.encounter) return;
+      if (state.jump || state.encounter || state.battle) return;
       const to = findSystem(galaxy, systemId);
       const result = jump(state.ship, currentSystem(state), to);
       if (!result.ok) return say(result.reason);
@@ -548,6 +570,28 @@ export function createGameController({
     /** Answers the encounter met on arrival: accept (pay, salvage, answer) or refuse (run, leave). */
     resolveEncounter(choice: EncounterChoice) {
       if (!state.encounter) return;
+      const encounter = state.encounter;
+      if (choice === 'refuse' && (encounter.kind === 'pirates' || encounter.kind === 'patrol')) {
+        // Refusing pirates or a patrol means a fight.
+        const random = createRandom(hashSeed(seed, 'foe', state.jumps));
+        const system = currentSystem(state);
+        const pirates = encounter.kind === 'pirates';
+        const foe = makeFoe(
+          random,
+          encounter.kind,
+          system.tier,
+          pirates ? undefined : `${encounter.factionName} patrol`
+        );
+        state.battle = startBattle(state.ship, foe, {
+          bounty: pirates ? encounter.bounty : Math.round(encounter.fine * 0.8),
+          escape: pirates
+            ? encounter.escape
+            : Math.min(0.9, 0.3 + 0.08 * state.ship.parts.engine + escapeBonus(rank())),
+          factionId: pirates ? localTerritory(state).id : encounter.factionId
+        });
+        state.encounter = null;
+        return say(null);
+      }
       const random = createRandom(hashSeed(seed, 'resolve', state.jumps, choice));
       const result = resolveEncounter(state.encounter, choice, state.ship, random);
       if (!result.ok) return say(result.reason);
@@ -555,11 +599,48 @@ export function createGameController({
       state.ship = result.ship;
       state.encounter = null;
       fx({ kind: 'notice', tone: result.tone, title: result.title, detail: result.detail });
-      if (met.kind === 'pirates' && choice === 'refuse' && result.tone === 'good') {
-        const territory = localTerritory(state);
-        shiftReputation(territory.id, territory.ethos === 'militarist' ? 6 : 3);
-      }
+      if (met.kind === 'patrol') shiftReputation(met.factionId, 6);
       progress({ stats: { encounters: result.rescued ? 0 : 1 }, xp: result.xp });
+      say(null);
+    },
+    /** Plays one round of the battle under way. */
+    battleAction(action: BattleAction) {
+      const battle = state.battle;
+      if (!battle || battle.outcome) return;
+      const random = createRandom(hashSeed(seed, 'battle', state.jumps, battle.round, action));
+      const result = battleRound(battle, state.ship, action, random);
+      state.battle = result.battle;
+      state.ship = result.ship;
+      const { outcome, foe, bounty, factionId } = result.battle;
+      if (!outcome) return say(null);
+      const pirates = foe.kind === 'pirates';
+      const militarist = findFaction(seed, factionId).ethos === 'militarist';
+      if (outcome === 'won' || outcome === 'routed') {
+        const credits = outcome === 'won' ? bounty : Math.round(bounty / 2);
+        state.ship = { ...state.ship, credits: state.ship.credits + credits };
+        fx({ kind: 'battle', outcome, foe: foe.name, credits });
+        // Pirates downed please the local power; downing a patrol angers its own.
+        const rep = pirates ? (militarist ? 8 : 4) : -8;
+        shiftReputation(factionId, outcome === 'won' ? rep : rep / 2);
+        progress({
+          stats: { encounters: 1, victories: 1 },
+          xp: Math.round(credits / 2) + (outcome === 'won' ? 40 : 15)
+        });
+      } else if (outcome === 'lost') {
+        state.ship = rescue(state.ship);
+        fx({ kind: 'battle', outcome, foe: foe.name, credits: 0 });
+        fx({ kind: 'notice', tone: 'bad', title: 'Shot down', detail: RESCUE_DETAIL });
+        progress({ xp: 10 });
+      } else {
+        fx({ kind: 'battle', outcome, foe: foe.name, credits: 0 });
+        progress({ stats: { encounters: 1 }, xp: 10 });
+      }
+      say(result.battle.loot ? `Loot: ${lootLabel(result.battle.loot)}.` : null);
+    },
+    /** Dismisses a finished battle's result. */
+    closeBattle() {
+      if (!state.battle?.outcome) return;
+      state.battle = null;
       say(null);
     },
     dismissMessage: () => say(null)

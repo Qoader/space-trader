@@ -543,3 +543,30 @@ describe('factions in play', () => {
     expect(quote(90)).toBeGreaterThan(quote(0));
   });
 });
+
+describe('battles in play', () => {
+  it('turns refusing pirates into a battle that blocks travel until dismissed', () => {
+    const controller = createGameController({ seed: 1 });
+    controller.state.encounter = { kind: 'pirates', demand: 50, bounty: 120, escape: 0.5 };
+    controller.resolveEncounter('refuse');
+    expect(controller.state.encounter).toBeNull();
+    expect(controller.getSnapshot().battle).not.toBeNull();
+    controller.dock();
+    expect(controller.getSnapshot().docked).toBe(false);
+    // Give the ship overwhelming firepower: the fight ends in a few rounds.
+    controller.state.ship = {
+      ...controller.state.ship,
+      parts: { ...controller.state.ship.parts, weapons: 5, hull: 5 },
+      hull: 350
+    };
+    const credits = controller.state.ship.credits;
+    for (let i = 0; i < 30 && !controller.state.battle?.outcome; i++)
+      controller.battleAction('fire');
+    const outcome = controller.state.battle?.outcome;
+    expect(['won', 'routed']).toContain(outcome);
+    expect(controller.state.ship.credits).toBeGreaterThan(credits);
+    expect(controller.state.career.stats.victories).toBe(1);
+    controller.closeBattle();
+    expect(controller.state.battle).toBeNull();
+  });
+});

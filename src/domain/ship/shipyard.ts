@@ -29,6 +29,8 @@ export type PartOffer = { slot: SlotId; grade: number; name: string; price: numb
 /** A shipyard's own price factor, applied to every part it sells. */
 const PART_PRICE_FACTOR = [0.8, 1.25] as const;
 const MAX_PARTS_OFFERED = 2;
+/** Chance a shipyard also sells a weapon, drawn from its own stream. */
+const WEAPON_CHANCE = 0.45;
 
 /**
  * The parts a shipyard sells: up to two, for different slots, all of the grade matching its tech
@@ -38,10 +40,13 @@ const MAX_PARTS_OFFERED = 2;
 export function partsOffered(seed: number, stationId: string, techLevel: number): PartOffer[] {
   const random = createRandom(hashSeed(seed, 'parts', stationId));
   const factor = random.range(...PART_PRICE_FACTOR);
-  const pool = SLOT_IDS.filter((slot) => isUsefulPart(slot, techLevel));
+  const pool = SLOT_IDS.filter((slot) => slot !== 'weapons' && isUsefulPart(slot, techLevel));
   const picked: SlotId[] = [];
   for (let n = Math.min(random.int(0, MAX_PARTS_OFFERED), pool.length); n > 0; n--)
     picked.push(...pool.splice(random.int(0, pool.length - 1), 1));
+  // Weapons came later: their own stream leaves every other offer as it was.
+  if (createRandom(hashSeed(seed, 'weapons', stationId)).chance(WEAPON_CHANCE))
+    picked.push('weapons');
   return SLOT_IDS.filter((slot) => picked.includes(slot)).map((slot) => ({
     slot,
     grade: techLevel,

@@ -11,6 +11,7 @@ import type { Career, Goal, Rank } from '../domain/career/career';
 import type { ResourceId } from '../domain/economy/resources';
 import type { Contract } from '../domain/trade/contracts';
 import type { Encounter } from '../domain/travel/encounters';
+import type { Battle, BattleOutcome } from '../domain/travel/combat';
 import type { Streak } from '../domain/career/streak';
 import type { Cache } from '../domain/travel/caches';
 import type { Boom } from '../domain/trade/booms';
@@ -46,6 +47,7 @@ export type FxEvent = { id: number } & (
   | { kind: 'dividend'; amount: number }
   | { kind: 'standing'; faction: Faction; standing: Standing; up: boolean }
   | { kind: 'territory'; faction: Faction; standing: Standing }
+  | { kind: 'battle'; outcome: BattleOutcome; foe: string; credits: number }
   | { kind: 'stake'; holding: Holding }
   | { kind: 'boom'; boom: Boom }
   | { kind: 'cache'; cache: Cache; got: number }
@@ -106,6 +108,8 @@ export type GameState = {
   caches: Cache[];
   /** What the ship met on arrival, awaiting the captain's choice; blocks docking and jumping. */
   encounter: Encounter | null;
+  /** A fight under way (or just ended, until dismissed); blocks docking, flying and jumping. */
+  battle: Battle | null;
   /** Recent events for the UI to celebrate, oldest first; only the last few are kept. */
   fx: FxEvent[];
   message: string | null;

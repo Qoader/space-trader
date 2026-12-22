@@ -29,6 +29,8 @@ export type CareerStats = {
   rushes: number;
   /** Encounters come through without needing a rescue. */
   encounters: number;
+  /** Battles won (foes destroyed or routed). */
+  victories: number;
 };
 
 export const TRACK_IDS = ['trade', 'explore', 'frontier'] as const;
@@ -151,7 +153,8 @@ export function newCareer(): Career {
       bestSale: 0,
       anomalies: 0,
       rushes: 0,
-      encounters: 0
+      encounters: 0,
+      victories: 0
     },
     xp: 0,
     levels: { trade: 0, explore: 0, frontier: 0 }

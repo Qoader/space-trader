@@ -8,7 +8,7 @@ further you go from the start, where civilizations are more advanced. The map sh
 your sensors have scanned around the systems you have visited; fit better ones to see further.
 Planets and their moons may host civilizations: dock with them to trade gas, and at a
 planet's shipyard repair your hull and buy parts for your ship (moon outposts have none).
-Ships have five slots (engine, hull plating, cargo bay, gas containment, sensors), each holding
+Ships have six slots (engine, hull plating, cargo bay, gas containment, sensors, weapons), each holding
 one part of grade 0 (stock) to 5. A shipyard sells up to two parts, for different slots, all of
 the grade matching its tech level, at its own prices; each is a single unit that never comes
 back once bought. A part is fitted only if it beats the one in its slot, which is scrapped. Gas comes in three colours (red, green, blue) and five tiers; each
@@ -39,8 +39,7 @@ settlements that take the delivery. A contract that runs out of jumps is lost. A
 jobs: a tight deadline for 1.6× the reward.
 
 Jumps are not always quiet. About a third of arrivals (never the first two) bring an
-encounter: pirates who demand a cut of your cargo's value (pay, or run for a bounty with a
-chance set by your engine and plating), a derelict to salvage free gas from (its reactor may
+encounter: pirates who demand a cut of your cargo's value (pay, or fight them for a bounty), a derelict to salvage free gas from (its reactor may
 blow), an ion storm, or a distress beacon that pays a reward or springs a trap. Hull plating
 softens every hit; a hull that gives out gets you towed to safety for a quarter of your
 credits and all your cargo.
@@ -73,6 +72,14 @@ delivery, three stakes, a full stake…): each pays experience once and shows in
 About one system in ten holds an anomaly (a relic, a pulsar survey, a lost archive, battle
 wreckage): sensors mark it on the map with a violet glint, and the first visit claims it for
 credits and experience, richer in outer tiers.
+
+Fights are short turn-based space battles. Each round you fire (builds charge), brace (halves
+the next hit, restores shields, builds more charge), unleash an overcharged shot that pierces
+shields once fully charged, or try to flee; the foe answers every round. Weapons set your
+attack, plating your shields and armour, sensors your aim and the engine your dodge and escape.
+A win pays the bounty and often salvaged gas; pirates near death may flee for half of it. In the
+space of a faction that dislikes you (Wary or worse), patrols stop you: pay their fine (standing
+rises) or resist and fight (standing falls, and its enemies like you better).
 
 Factions span the galaxy: every inhabited system answers to the power whose territory it lies
 in (a Combine, a Hegemony, a Concord…), and neighbouring factions are at war, bound by a pact or
@@ -183,6 +190,7 @@ played out in the world.
 - `career/career.ts`: the captain's career: lifetime stats, the three goal tracks and their
   rewards, ranks and their sale bonus. Depends on no other slice: the controller feeds it.
 - `travel/caches.ts`: salvage caches: where they lie on each visit and what collecting one gives.
+- `travel/combat.ts`: space battles: foes, the round (your action, the foe's answer), loot.
 - `travel/encounters.ts`: what the ship may meet on arrival (pirates, derelicts, storms,
   beacons), the odds, and how each choice plays out, including the rescue when the hull fails.
 - `travel/route.ts`: the fewest-jumps route to a far system (breadth-first over the systems in a

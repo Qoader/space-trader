@@ -20,7 +20,8 @@ export type Encounter =
   | { kind: 'pirates'; demand: number; bounty: number; escape: number }
   | { kind: 'derelict'; resource: ResourceId; qty: number; risk: number }
   | { kind: 'storm'; damage: number }
-  | { kind: 'beacon'; reward: number; risk: number };
+  | { kind: 'beacon'; reward: number; risk: number }
+  | { kind: 'patrol'; factionId: string; factionName: string; fine: number };
 
 export type EncounterChoice = 'accept' | 'refuse';
 
@@ -106,24 +107,51 @@ export type Outcome = {
   rescued: boolean;
 };
 
+/** A ship whose hull gave out, towed to safety: it pays a share of its credits and loses its cargo. */
+export function rescue(ship: Ship): Ship {
+  const fee = Math.round(ship.credits * RESCUE_FEE);
+  return {
+    ...ship,
+    hull: Math.round(shipStats(ship).maxHull * RESCUE_HULL),
+    credits: ship.credits - fee,
+    cargo: {},
+    paid: {}
+  };
+}
+
 /** Applies hull damage; at zero the ship is towed to safety for a fee, losing its cargo. */
 function damage(ship: Ship, amount: number): { ship: Ship; rescued: boolean } {
   const hull = ship.hull - amount;
   if (hull > 0) return { ship: { ...ship, hull }, rescued: false };
-  const fee = Math.round(ship.credits * RESCUE_FEE);
+  return { ship: rescue(ship), rescued: true };
+}
+
+/** Chance that an arrival in the space of a faction that dislikes you meets its patrol. */
+export const PATROL_CHANCE = { wary: 0.25, hostile: 0.45 } as const;
+
+/**
+ * A patrol of a faction that dislikes the captain, met on arrival number `jumps` in its space:
+ * it demands a fine, or a fight. Rolled on its own stream, after the ordinary encounter.
+ */
+export function patrolOnArrival(
+  seed: number,
+  jumps: number,
+  system: StarSystem,
+  faction: { id: string; name: string },
+  mood: keyof typeof PATROL_CHANCE
+): Encounter | null {
+  if (jumps <= QUIET_JUMPS) return null;
+  const random = createRandom(hashSeed(seed, 'patrol', jumps, system.id));
+  if (!random.chance(PATROL_CHANCE[mood])) return null;
   return {
-    ship: {
-      ...ship,
-      hull: Math.round(shipStats(ship).maxHull * RESCUE_HULL),
-      credits: ship.credits - fee,
-      cargo: {},
-      paid: {}
-    },
-    rescued: true
+    kind: 'patrol',
+    factionId: faction.id,
+    factionName: faction.name,
+    fine: Math.round((random.range(80, 160) * scale(system)) / 10) * 10
   };
 }
 
-const RESCUE_DETAIL = `Hull breached! A tug hauled you in: cargo lost, ${RESCUE_FEE * 100}% of your credits paid.`;
+export const RESCUE_DETAIL = `Hull breached! A tug hauled you in: cargo lost, ${RESCUE_FEE * 100}% of your credits paid.`;
 
 /** Plays out the captain's choice. `random` decides risks; pass a seeded stream. */
 export function resolveEncounter(
@@ -133,6 +161,19 @@ export function resolveEncounter(
   random: Random
 ): Result<Outcome> {
   switch (encounter.kind) {
+    case 'patrol': {
+      if (choice === 'refuse') return fail('Refusing a patrol means a fight.');
+      if (ship.credits < encounter.fine) return fail('Not enough credits to pay the fine.');
+      return {
+        ok: true,
+        ship: { ...ship, credits: ship.credits - encounter.fine },
+        tone: 'neutral',
+        title: 'Fine paid',
+        detail: `The ${encounter.factionName} patrol took ${encounter.fine} cr and logged your compliance.`,
+        xp: 0,
+        rescued: false
+      };
+    }
     case 'pirates': {
       if (choice === 'accept') {
         if (ship.credits < encounter.demand) return fail('Not enough credits to pay them off.');
@@ -146,30 +187,7 @@ export function resolveEncounter(
           rescued: false
         };
       }
-      if (random.chance(encounter.escape)) {
-        return {
-          ok: true,
-          ship: { ...ship, credits: ship.credits + encounter.bounty },
-          tone: 'good',
-          title: 'Pirates routed!',
-          detail: `You outflew them and claimed a ${encounter.bounty} cr bounty.`,
-          xp: Math.round(encounter.bounty / 2),
-          rescued: false
-        };
-      }
-      const hit = plated(ship, random.int(25, 45));
-      const after = damage(ship, hit);
-      return {
-        ok: true,
-        ship: after.ship,
-        tone: 'bad',
-        title: 'Caught by pirates',
-        detail: after.rescued
-          ? RESCUE_DETAIL
-          : `They raked your hull for ${hit} damage before you broke away.`,
-        xp: 10,
-        rescued: after.rescued
-      };
+      return fail('Refusing pirates means a fight.');
     }
     case 'derelict': {
       if (choice === 'refuse')

@@ -125,7 +125,13 @@ describe('save migrations', () => {
   it('upgrades a version 16 save instead of discarding it', () => {
     const saved = createGameController({ seed: 5 }).save() as Record<string, unknown>;
     delete saved.reputation;
+    delete saved.battle;
+    const ship = saved.ship as { parts: Record<string, number> };
+    delete ship.parts.weapons;
+    const career = saved.career as { stats: Record<string, number> };
+    delete career.stats.victories;
     const migrated = parseSave(JSON.stringify({ ...saved, saveVersion: 16 }));
-    expect(migrated).toMatchObject({ saveVersion: SAVE_VERSION, reputation: {} });
+    expect(migrated).toMatchObject({ saveVersion: SAVE_VERSION, reputation: {}, battle: null });
+    expect(migrated?.ship.parts.weapons).toBe(0);
   });
 });

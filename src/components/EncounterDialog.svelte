@@ -19,13 +19,15 @@
     pirates: '☠',
     derelict: '⚙',
     storm: '⚡',
-    beacon: '◉'
+    beacon: '◉',
+    patrol: '⚑'
   };
   const TITLES: Record<Encounter['kind'], string> = {
     pirates: 'Pirates!',
     derelict: 'Derelict freighter',
     storm: 'Ion storm',
-    beacon: 'Distress beacon'
+    beacon: 'Distress beacon',
+    patrol: 'Faction patrol'
   };
 </script>
 
@@ -57,7 +59,7 @@
         Pay {encounter.demand} cr
       </button>
       <button class="primary danger" onclick={() => controller.resolveEncounter('refuse')}>
-        Run for it <small>{pct(encounter.escape)} · bounty {encounter.bounty} cr</small>
+        ⚔ Fight <small>bounty {encounter.bounty} cr</small>
       </button>
     </div>
   {:else if encounter.kind === 'derelict'}
@@ -75,6 +77,24 @@
     <div class="encounter-actions">
       <button class="primary danger" onclick={() => controller.resolveEncounter('accept')}>
         Brace!
+      </button>
+    </div>
+  {:else if encounter.kind === 'patrol'}
+    <p>
+      A {encounter.factionName} cutter hails you.
+      <em>
+        “Your record here is poor, captain. Pay a {encounter.fine} cr fine, or we impound your ship.”
+      </em>
+    </p>
+    <div class="encounter-actions">
+      <button
+        disabled={credits < encounter.fine}
+        onclick={() => controller.resolveEncounter('accept')}
+      >
+        Pay {encounter.fine} cr <small>standing +</small>
+      </button>
+      <button class="primary danger" onclick={() => controller.resolveEncounter('refuse')}>
+        ⚔ Resist <small>standing −</small>
       </button>
     </div>
   {:else}

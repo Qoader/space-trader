@@ -185,6 +185,8 @@ export type GameSnapshot = {
   caches: GameState['caches'];
   /** The encounter awaiting a choice, if any. */
   encounter: GameState['encounter'];
+  /** The battle under way or just ended, if any. */
+  battle: GameState['battle'];
   /** Recent events to celebrate, oldest first. */
   fx: FxEvent[];
   message: string | null;
@@ -400,6 +402,7 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
       })),
     caches: state.caches,
     encounter: state.encounter,
+    battle: state.battle,
     fx: state.fx,
     message: state.message
   };

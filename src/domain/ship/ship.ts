@@ -3,7 +3,7 @@ import type { Result } from '../../core/result';
 import { DEFAULT_LOOK, type ShipLook } from './appearance';
 
 /** The ship's systems: each holds one part, bought at a shipyard. */
-export const SLOT_IDS = ['engine', 'hull', 'cargo', 'containment', 'sensors'] as const;
+export const SLOT_IDS = ['engine', 'hull', 'cargo', 'containment', 'sensors', 'weapons'] as const;
 export type SlotId = (typeof SLOT_IDS)[number];
 /** Parts come in grades 1 to `MAX_GRADE`, one per shipyard tech level; 0 is the stock part. */
 export const MAX_GRADE = 5;
@@ -34,6 +34,10 @@ export type ShipStats = {
   maxGasTier: number;
   /** Light years around each visited system in which the galaxy map shows systems. */
   sensorRange: number;
+  /** Damage of one shot in battle, before luck. */
+  attack: number;
+  /** Shield strength at the start of a battle: plating feeds it. */
+  shield: number;
 };
 
 /**
@@ -49,13 +53,15 @@ export const PLATING_ABSORB = 0.12;
 export const jumpRangeAt = (grade: number): number => 22 + grade * 8;
 
 export function shipStats(ship: Ship): ShipStats {
-  const { engine, hull, cargo, containment, sensors } = ship.parts;
+  const { engine, hull, cargo, containment, sensors, weapons } = ship.parts;
   return {
     maxHull: 100 + hull * 50,
     cargoCapacity: 20 + cargo * 15,
     jumpRange: jumpRangeAt(engine),
     maxGasTier: Math.max(1, containment),
-    sensorRange: sensorRangeAt(sensors)
+    sensorRange: sensorRangeAt(sensors),
+    attack: 12 + 10 * weapons,
+    shield: 20 + 15 * hull
   };
 }
 
@@ -64,7 +70,8 @@ export const SLOTS: Record<SlotId, SlotInfo> = {
   hull: { id: 'hull', name: 'Hull plating' },
   cargo: { id: 'cargo', name: 'Cargo bay' },
   containment: { id: 'containment', name: 'Gas containment' },
-  sensors: { id: 'sensors', name: 'Sensors' }
+  sensors: { id: 'sensors', name: 'Sensors' },
+  weapons: { id: 'weapons', name: 'Weapons' }
 };
 
 export function createShip(): Ship {
@@ -73,7 +80,7 @@ export function createShip(): Ship {
     hull: 0,
     cargo: {},
     paid: {},
-    parts: { engine: 0, hull: 0, cargo: 0, containment: 0, sensors: 0 },
+    parts: { engine: 0, hull: 0, cargo: 0, containment: 0, sensors: 0, weapons: 0 },
     look: DEFAULT_LOOK
   };
   return { ...ship, hull: shipStats(ship).maxHull };
@@ -91,12 +98,14 @@ export function partEffect(ship: Ship, slot: SlotId, grade: number): string {
     case 'engine':
       return `Jump range ${before.jumpRange} → ${after.jumpRange} ly`;
     case 'hull':
-      return `Hull ${before.maxHull} → ${after.maxHull}, −${Math.round(grade * PLATING_ABSORB * 100)}% damage`;
+      return `Hull ${before.maxHull} → ${after.maxHull}, shield ${before.shield} → ${after.shield}`;
     case 'cargo':
       return `Cargo ${before.cargoCapacity} → ${after.cargoCapacity}`;
     case 'containment':
       return `Carries gas up to T${after.maxGasTier}`;
     case 'sensors':
-      return `Sensor range ${before.sensorRange} → ${after.sensorRange} ly`;
+      return `Sensor range ${before.sensorRange} → ${after.sensorRange} ly, better aim`;
+    case 'weapons':
+      return `Attack ${before.attack} → ${after.attack}`;
   }
 }

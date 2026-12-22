@@ -34,8 +34,8 @@
   }
 
   $effect(() => {
-    // Jumps are heard, not shown.
-    const fresh = fx.filter((e) => e.id > seen && e.kind !== 'jump');
+    // Jumps are heard, not shown; battles have their own result screen.
+    const fresh = fx.filter((e) => e.id > seen && e.kind !== 'jump' && e.kind !== 'battle');
     seen = Math.max(seen, fx.at(-1)?.id ?? 0);
     if (fresh.length === 0) return;
     raise();

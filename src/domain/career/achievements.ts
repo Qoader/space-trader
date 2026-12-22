@@ -125,6 +125,22 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     done: (c) => c.stats.farthest >= 200
   },
   {
+    id: 'first-blood',
+    name: 'First blood',
+    detail: 'Win a space battle',
+    icon: '⚔',
+    xp: 150,
+    done: (c) => c.stats.victories >= 1
+  },
+  {
+    id: 'ace',
+    name: 'Ace',
+    detail: 'Win 10 space battles',
+    icon: '🎖',
+    xp: 700,
+    done: (c) => c.stats.victories >= 10
+  },
+  {
     id: 'friend',
     name: 'Good standing',
     detail: 'Become friendly with a faction',

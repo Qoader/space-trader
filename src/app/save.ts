@@ -7,6 +7,7 @@ import type { GameState, JumpInProgress, View } from './state';
 import { TRACK_IDS, type Career } from '../domain/career/career';
 import type { Contract } from '../domain/trade/contracts';
 import type { Encounter } from '../domain/travel/encounters';
+import type { Battle } from '../domain/travel/combat';
 import type { Streak } from '../domain/career/streak';
 import type { Cache } from '../domain/travel/caches';
 import type { Boom } from '../domain/trade/booms';
@@ -14,7 +15,7 @@ import { MAX_STAKE, type Holding } from '../domain/economy/investments';
 import { RESOURCE_IDS } from '../domain/economy/resources';
 
 /** Bump when `SavedGame` or anything it holds (e.g. `Ship`) changes shape. */
-export const SAVE_VERSION = 17;
+export const SAVE_VERSION = 18;
 
 /**
  * Upgrades a save from the version it names to the next, adding what that version introduced
@@ -24,6 +25,13 @@ export const SAVE_VERSION = 17;
 const MIGRATIONS: Record<number, (save: Record<string, unknown>) => void> = {
   16: (save) => {
     save.reputation = {};
+  },
+  17: (save) => {
+    const ship = save.ship as { parts?: Record<string, number> } | undefined;
+    if (ship?.parts) ship.parts.weapons = 0;
+    save.battle = null;
+    const career = save.career as { stats?: Record<string, number> } | undefined;
+    if (career?.stats) career.stats.victories = 0;
   }
 };
 
@@ -65,6 +73,7 @@ export type SavedGame = {
   holdings: Holding[];
   achievements: string[];
   reputation: Record<string, number>;
+  battle: Battle | null;
 };
 
 export function saveGame(state: GameState): SavedGame {
@@ -93,7 +102,8 @@ export function saveGame(state: GameState): SavedGame {
     booms: state.booms,
     holdings: state.holdings,
     achievements: [...state.achievements],
-    reputation: state.reputation
+    reputation: state.reputation,
+    battle: state.battle
   };
 }
 
@@ -152,7 +162,8 @@ function isCareer(value: unknown): value is Career {
       'bestSale',
       'anomalies',
       'rushes',
-      'encounters'
+      'encounters',
+      'victories'
     ].every((key) => isNumber(stats[key])) &&
     isRecord(levels) &&
     TRACK_IDS.every((id) => Number.isInteger(levels[id]) && (levels[id] as number) >= 0)
@@ -169,7 +180,16 @@ const isContract = (value: unknown): value is Contract =>
 const isContracts = (value: unknown): value is Contract[] =>
   Array.isArray(value) && value.every(isContract);
 
-const ENCOUNTER_KINDS: readonly unknown[] = ['pirates', 'derelict', 'storm', 'beacon'];
+const ENCOUNTER_KINDS: readonly unknown[] = ['pirates', 'derelict', 'storm', 'beacon', 'patrol'];
+
+const isBattle = (value: unknown): value is Battle | null =>
+  value === null ||
+  (isRecord(value) &&
+    isRecord(value.foe) &&
+    isNumber(value.foe.hull) &&
+    isNumber(value.shield) &&
+    isNumber(value.charge) &&
+    typeof value.factionId === 'string');
 const isEncounter = (value: unknown): value is Encounter | null =>
   value === null || (isRecord(value) && ENCOUNTER_KINDS.includes(value.kind));
 
@@ -257,6 +277,7 @@ export function parseSave(text: string | null): SavedGame | null {
     value.holdings.every(isHolding) &&
     isStringArray(value.achievements) &&
     isRecord(value.reputation) &&
-    Object.values(value.reputation).every(isNumber);
+    Object.values(value.reputation).every(isNumber) &&
+    isBattle(value.battle);
   return valid ? (value as SavedGame) : null;
 }

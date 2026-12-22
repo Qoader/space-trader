@@ -18,7 +18,10 @@ export type SoundName =
   | 'dock'
   | 'alarm'
   | 'cache'
-  | 'herald';
+  | 'herald'
+  | 'laser'
+  | 'blast'
+  | 'shield';
 
 export type Sound = {
   play: (name: SoundName, intensity?: number) => void;
@@ -167,6 +170,18 @@ export function createSound(store: Pick<Storage, 'getItem' | 'setItem'> | null):
       [0, 5, 9, 12, 17].forEach((s, i) =>
         tone(a, note(24 + s), i * 0.045, 0.25, { type: 'sine', volume: 0.16 })
       );
+    },
+    laser: (a) => {
+      tone(a, 1800, 0, 0.18, { type: 'sawtooth', volume: 0.08, slideTo: 300 });
+      noise(a, 0, 0.1, { from: 4000, to: 1500, volume: 0.06, q: 3 });
+    },
+    blast: (a, n) => {
+      noise(a, 0, 0.5 + 0.3 * Math.min(2, n), { from: 900, to: 80, volume: 0.4 });
+      tone(a, 70, 0, 0.5, { type: 'sine', volume: 0.3, slideTo: 30 });
+    },
+    shield: (a) => {
+      tone(a, note(24), 0, 0.25, { type: 'sine', volume: 0.12, slideTo: note(31) });
+      noise(a, 0, 0.2, { from: 6000, to: 9000, volume: 0.05, q: 6 });
     },
     herald: (a) => {
       tone(a, note(7), 0, 0.18, { type: 'sawtooth', volume: 0.07 });

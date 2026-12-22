@@ -54,6 +54,7 @@ export function newGameState(galaxy: Galaxy): GameState {
       (c) => c.planetId !== start.planet.id
     ),
     encounter: null,
+    battle: null,
     fx: [],
     message: null
   };
@@ -106,6 +107,7 @@ export function restoredState(galaxy: Galaxy, saved: SavedGame): GameState {
     reputation: saved.reputation,
     caches: saved.caches,
     encounter: saved.encounter,
+    battle: saved.battle,
     fx: [],
     message: null
   };
