@@ -1788,3 +1788,28 @@ button.danger {
 .fx-stake .fx-icon {
   color: var(--gold);
 }
+
+.repair-banner {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.6rem 0 0;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--bad);
+  border-radius: 0.7rem;
+  background: linear-gradient(100deg, #3a0d18, #0e1428);
+  animation: rise-in 0.4s var(--ease-spring);
+}
+.repair-banner small {
+  display: block;
+  color: var(--bad);
+  font-size: 0.68rem;
+}
+.repair-icon {
+  font-size: 1.3rem;
+}
+.jump-warning {
+  color: var(--bad) !important;
+  font-size: 0.8rem;
+}

@@ -49,6 +49,12 @@
         {RESOURCES[contract.resource].name} here · {contract.reward} cr · {contract.jumpsLeft} jumps left
       </p>
     {/each}
+    {#if snapshot.ship.hull / snapshot.stats.maxHull < 0.35}
+      <p class="jump-warning">
+        ⚠ Hull {Math.round((snapshot.ship.hull / snapshot.stats.maxHull) * 100)}%: a storm or
+        pirates could disable you. Repair at a shipyard.
+      </p>
+    {/if}
     {#if target.inRange}
       <button class="primary" onclick={() => controller.jumpTo(target.system.id)}>
         Jump to {name}

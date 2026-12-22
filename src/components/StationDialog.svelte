@@ -14,6 +14,7 @@
   import { cssColor } from '../core/color';
   import ShipPreview from './ShipPreview.svelte';
   import { MAX_ACTIVE_CONTRACTS } from '../domain/trade/contracts';
+  import { REPAIR_PRICE_PER_POINT } from '../domain/ship/shipyard';
 
   let { snapshot, controller }: { snapshot: GameSnapshot; controller: GameController } = $props();
   let tab = $state<'market' | 'contracts' | 'invest' | 'shipyard' | 'appearance'>('market');
@@ -114,6 +115,28 @@
     {/if}
   </div>
 
+  {#if shipyard && shipyard.repairCost > 0}
+    <div class="repair-banner">
+      <span class="repair-icon" aria-hidden="true">🔧</span>
+      <span>
+        <small>Hull damaged</small>
+        <strong>
+          {Math.round((snapshot.ship.hull / snapshot.stats.maxHull) * 100)}% · {snapshot.stats
+            .maxHull - Math.round(snapshot.ship.hull)} points to fix
+        </strong>
+      </span>
+      <button
+        disabled={snapshot.ship.credits < REPAIR_PRICE_PER_POINT}
+        onclick={() => controller.repair()}
+        aria-label="Repair hull"
+      >
+        Repair · {Math.min(
+          shipyard.repairCost,
+          snapshot.ship.credits - (snapshot.ship.credits % 4)
+        )} cr
+      </button>
+    </div>
+  {/if}
   {#each deliverable as contract (contract.id)}
     {@const info = RESOURCES[contract.resource]}
     <div class="deliver-banner">
