@@ -44,6 +44,8 @@ import {
 import { createRandom, hashSeed } from '../core/random';
 import { cachesFor, collectCache } from '../domain/travel/caches';
 import { boomBonus, boomEnded, rollBoom } from '../domain/trade/booms';
+import { planRoute } from '../domain/travel/route';
+import { shipStats } from '../domain/ship/ship';
 
 /** How many recent events the state keeps for the UI. */
 const FX_KEPT = 12;
@@ -111,6 +113,20 @@ export function createGameController({
     state.streak = result.streak;
     if (result.grew && result.streak.count >= 2)
       fx({ kind: 'streak', count: result.streak.count, bonus: streakBonus(result.streak) });
+  }
+
+  /** Selects a system on the map and plots the route there. */
+  function select(systemId: string | null) {
+    state.selectedSystemId = systemId === state.systemId ? null : systemId;
+    state.destination = state.selectedSystemId;
+    state.route = state.selectedSystemId
+      ? (planRoute(
+          galaxy,
+          currentSystem(state),
+          findSystem(galaxy, state.selectedSystemId),
+          shipStats(state.ship).jumpRange
+        )?.map((s) => s.id) ?? null)
+      : null;
   }
 
   function say(message: string | null) {
@@ -184,6 +200,9 @@ export function createGameController({
     state.mode = { kind: 'orbiting', planetId: planet.id, phase };
     setPose(orbitPose(planet, state.time, phase));
     state.docked = false;
+    // On a route, the destination is selected again for the next hop.
+    const destination = state.destination;
+    select(destination && destination !== to.id ? destination : null);
     say(null);
   }
 
@@ -269,7 +288,7 @@ export function createGameController({
     showGalaxy() {
       state.docked = false;
       state.view = 'galaxy';
-      state.selectedSystemId = null;
+      select(null);
       say(null);
     },
     showSystem() {
@@ -279,7 +298,7 @@ export function createGameController({
     },
     selectSystem(systemId: string | null) {
       if (state.jump) return;
-      state.selectedSystemId = systemId === state.systemId ? null : systemId;
+      select(systemId);
       publish();
     },
     /**
@@ -295,7 +314,10 @@ export function createGameController({
       state.jump = { fromSystemId: state.systemId, toSystemId: to.id, startedAt: state.time };
       fx({ kind: 'jump' });
       state.docked = false;
-      state.selectedSystemId = null;
+      const destination = state.destination;
+      select(null);
+      // Jumping toward a farther destination keeps it for the next hop.
+      state.destination = destination && destination !== to.id ? destination : null;
       say(null);
     },
 

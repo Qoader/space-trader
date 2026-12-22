@@ -33,15 +33,48 @@ export function drawGalaxyView(
   scene.circle(here.x, here.y, range).stroke({ color: COLORS.jumpRange, width: 1, alpha: 0.5 });
   if (state.selectedSystemId) {
     const t = worldToScreen(viewport, findSystem(state.galaxy, state.selectedSystemId).position);
-    scene
-      .moveTo(here.x, here.y)
-      .lineTo(t.x, t.y)
-      .stroke({ color: COLORS.selection, width: 1.5, alpha: 0.8 });
+    if (state.route && state.route.length > 2) drawRoute(scene, state, state.route, viewport);
+    else
+      scene
+        .moveTo(here.x, here.y)
+        .lineTo(t.x, t.y)
+        .stroke({ color: COLORS.selection, width: 1.5, alpha: 0.8 });
     scene.circle(t.x, t.y, 9).stroke({ color: COLORS.selection, width: 2 });
   }
   drawBoomMarkers(scene, state, viewport, screen);
   drawContractMarkers(scene, state, viewport, screen);
   drawShipMarker(shipLayer, state.ship.look, here);
+}
+
+/**
+ * A route of several jumps: its first hop drawn solid, the rest dashed, with light running along
+ * it toward the destination and a ring at each stop.
+ */
+function drawRoute(scene: Graphics, state: GameState, route: string[], viewport: Viewport) {
+  const points = route.map((id) => worldToScreen(viewport, findSystem(state.galaxy, id).position));
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1]!;
+    const b = points[i]!;
+    if (i === 1) {
+      scene
+        .moveTo(a.x, a.y)
+        .lineTo(b.x, b.y)
+        .stroke({ color: COLORS.selection, width: 2, alpha: 0.9 });
+    } else {
+      const length = Math.hypot(b.x - a.x, b.y - a.y);
+      const phase = (state.time * 20) % 10;
+      for (let d = phase; d < length; d += 10) {
+        const t0 = d / length;
+        const t1 = Math.min(1, (d + 5) / length);
+        scene
+          .moveTo(a.x + (b.x - a.x) * t0, a.y + (b.y - a.y) * t0)
+          .lineTo(a.x + (b.x - a.x) * t1, a.y + (b.y - a.y) * t1)
+          .stroke({ color: COLORS.selection, width: 1.5, alpha: 0.6 });
+      }
+    }
+    if (i < points.length - 1)
+      scene.circle(b.x, b.y, 6).stroke({ color: COLORS.selection, width: 1.5, alpha: 0.7 });
+  }
 }
 
 /** The screen's size, in the same pixels as the viewport. */

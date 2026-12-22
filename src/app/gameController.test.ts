@@ -410,3 +410,24 @@ describe('market booms', () => {
     expect(controller.getSnapshot().booms[0]!.jumpsLeft).toBeGreaterThan(0);
   });
 });
+
+describe('routes', () => {
+  it('plots a route to a far system and keeps it selected hop after hop', () => {
+    const controller = createGameController({ seed: 1 });
+    controller.showGalaxy();
+    const here = currentSystem(controller.state);
+    const far = systemsNear(controller.state.galaxy, here.position, 80)
+      .filter((s) => distance(s.position, here.position) > 60 && s.tier === 0)
+      .sort((a, b) => a.id.localeCompare(b.id))[0]!;
+    controller.selectSystem(far.id);
+    const route = controller.getSnapshot().selectedRoute!;
+    expect(route.hops).toBeGreaterThanOrEqual(3);
+    controller.jumpTo(route.next.id);
+    runFor(controller, JUMP_SECONDS + 0.1);
+    controller.state.encounter = null;
+    const snapshot = controller.getSnapshot();
+    expect(snapshot.system.id).toBe(route.next.id);
+    expect(snapshot.selectedJump?.system.id).toBe(far.id);
+    expect(snapshot.selectedRoute!.hops).toBe(route.hops - 1);
+  });
+});

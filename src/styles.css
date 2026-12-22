@@ -1680,3 +1680,9 @@ button.danger {
   width: 1rem !important;
   height: 1rem !important;
 }
+
+.route-hops {
+  display: block;
+  color: var(--gold);
+  font-size: 0.7rem;
+}

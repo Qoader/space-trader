@@ -70,6 +70,11 @@ export type GameSnapshot = {
   /** Systems within jump range, nearest first (galaxy map only). */
   jumps: JumpOption[];
   selectedJump: JumpOption | null;
+  /**
+   * The route to the selected system: its jumps and the first hop (a system in range), or null
+   * when none was found.
+   */
+  selectedRoute: { hops: number; next: { id: string; name: string } } | null;
   /** Whether the sensors have scanned the selected system; if not, the map hides its details. */
   selectedScanned: boolean;
   /**
@@ -205,6 +210,18 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
         : null,
     jumps,
     selectedJump,
+    selectedRoute:
+      selectedJump && state.route && state.route.length >= 2
+        ? {
+            hops: state.route.length - 1,
+            next: {
+              id: state.route[1]!,
+              name: isScanned(state, findSystem(state.galaxy, state.route[1]!))
+                ? findSystem(state.galaxy, state.route[1]!).name
+                : 'Unknown system'
+            }
+          }
+        : null,
     selectedScanned: selectedJump !== null && isScanned(state, selectedJump.system),
     selectedPrices:
       selectedJump && state.known.has(selectedJump.system.id)

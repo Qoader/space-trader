@@ -89,6 +89,9 @@ pnpm test:e2e      # Playwright; also runs in CI
   star at the centre: zoomed out on a phone the tap slop reaches the innermost orbit, so
   `planetAt` lets a tap on a star win over any planet farther from the tap.
 - `flyToPlanet` is ignored in galaxy view.
+- Selecting a system plans a route (`state.route`, `planRoute`); jumping toward a farther
+  destination keeps it in `state.destination`, and arrival selects it again. A jump straight to
+  the destination clears it, so e2e tests that jump once still see the jump panel close.
 - E2E wheel and tap gestures aim at the middle of the canvas. Keep HUD sheets clear of it on a
   phone: a taller jump panel once swallowed the wheel events and broke the zoom test.
 - Canvas input uses DOM pointer events, not Pixi's (`src/render/gestures.ts`, unit-tested with

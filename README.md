@@ -58,6 +58,9 @@ Market booms come and go: word spreads that a system pays ×1.6–2.2 for one im
 a limited number of jumps. The map rings booming systems in the gas's colour, the HUD counts
 down each boom, and the market tags boosted gas. Up to two run at once; a new game starts with one.
 
+Select a system beyond jump range and the map plots the route with the fewest jumps; "Jump
+toward" takes the first hop, and the destination stays selected for the next one.
+
 Play it at <https://qoader.github.io/space-trader/>.
 
 ## Development
@@ -156,6 +159,8 @@ played out in the world.
 - `travel/caches.ts`: salvage caches: where they lie on each visit and what collecting one gives.
 - `travel/encounters.ts`: what the ship may meet on arrival (pirates, derelicts, storms,
   beacons), the odds, and how each choice plays out, including the rescue when the hull fails.
+- `travel/route.ts`: the fewest-jumps route to a far system (breadth-first over the systems in a
+  corridor), so the map can plot it and jump toward it hop by hop.
 - `travel/navigation.ts`: interstellar jumps (range, and how long a jump
   takes). `travel/flight.ts`: in-system motion: orbiting a planet and flying to another; the
   ship is always doing one or the other. `travel/exploration.ts`: fog of war: which systems the

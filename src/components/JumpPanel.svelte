@@ -49,14 +49,23 @@
         {RESOURCES[contract.resource].name} here · {contract.reward} cr · {contract.jumpsLeft} jumps left
       </p>
     {/each}
-    <button
-      class="primary"
-      disabled={!target.inRange}
-      onclick={() => controller.jumpTo(target.system.id)}
-    >
-      {#if !target.inRange}Out of range{:else}Jump to
-        {name}{/if}
-    </button>
+    {#if target.inRange}
+      <button class="primary" onclick={() => controller.jumpTo(target.system.id)}>
+        Jump to {name}
+      </button>
+    {:else if snapshot.selectedRoute}
+      <button
+        class="primary"
+        onclick={() => controller.jumpTo(snapshot.selectedRoute!.next.id)}
+        aria-label="Jump toward {name}: {snapshot.selectedRoute.hops} jumps, next {snapshot
+          .selectedRoute.next.name}"
+      >
+        Jump toward {name}
+        <small class="route-hops">{snapshot.selectedRoute.hops} jumps</small>
+      </button>
+    {:else}
+      <button class="primary" disabled>Out of range</button>
+    {/if}
     <button onclick={() => controller.selectSystem(null)}>Cancel</button>
   </section>
 {/if}

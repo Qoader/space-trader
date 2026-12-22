@@ -53,6 +53,13 @@ export type GameState = {
   docked: boolean;
   view: View;
   selectedSystemId: string | null;
+  /**
+   * The fewest-jumps route to the selected system, as system ids from the current one; null when
+   * nothing is selected or no route is found. Not saved.
+   */
+  route: string[] | null;
+  /** Where the captain is heading: re-selected after each hop of a route until reached. */
+  destination: string | null;
   /** Set from the jump command until arrival (`JUMP_SECONDS` of game time later). */
   jump: JumpInProgress | null;
   ship: Ship;
