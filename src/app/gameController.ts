@@ -48,6 +48,8 @@ import {
 } from '../domain/crew/crew';
 import {
   adjustReputation,
+  GIFT_GAIN,
+  giftCost,
   amnestyFee,
   HOSTILE_BELOW,
   meet,
@@ -574,6 +576,21 @@ export function createGameController({
           ...state.recruits,
           [planet.id]: recruitsAt(seed, planet.id, state.jumps, market.civilization.techLevel)
         };
+      say(null);
+    },
+    /** Sends a gift to the faction of the settlement the ship is docked at: standing rises. */
+    sendGift() {
+      const { market } = docked();
+      const faction = localFaction(state);
+      if (market.kind !== 'settlement' || !faction) return say('Nobody here to receive a gift.');
+      const cost = giftCost(
+        currentSystem(state).tier,
+        reputationWith(state.reputation, faction.id)
+      );
+      if (cost > state.ship.credits) return say('Not enough credits.');
+      state.ship = { ...state.ship, credits: state.ship.credits - cost };
+      shiftReputation(faction.id, GIFT_GAIN);
+      fx({ kind: 'gift', faction, cost });
       say(null);
     },
     /** Pays the fine that lifts a hostile faction's docking ban: the standing goes back to wary. */

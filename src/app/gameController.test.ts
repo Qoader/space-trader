@@ -601,6 +601,22 @@ describe('first contact', () => {
   });
 });
 
+describe('embassy', () => {
+  it('sells gifts that raise the standing, dearer the warmer it is', () => {
+    const controller = createGameController({ seed: 1 });
+    controller.state.ship = { ...controller.state.ship, credits: 100_000 };
+    controller.dock();
+    const embassy = controller.getSnapshot().embassy!;
+    expect(embassy.faction.id).toBe('r0_0');
+    const before = controller.state.reputation.r0_0!;
+    controller.sendGift();
+    expect(controller.state.reputation.r0_0).toBe(before + embassy.gift.gain);
+    expect(controller.state.ship.credits).toBe(100_000 - embassy.gift.cost);
+    expect(controller.getSnapshot().embassy!.gift.cost).toBeGreaterThan(embassy.gift.cost);
+    expect(controller.state.fx.some((e) => e.kind === 'gift')).toBe(true);
+  });
+});
+
 describe('border skirmishes in play', () => {
   it('fights the enemy raider for the ally, whose standing rises', () => {
     const controller = createGameController({ seed: 1 });

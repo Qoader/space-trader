@@ -2364,3 +2364,161 @@ button.danger {
     transform: rotate(360deg);
   }
 }
+/* The power a station answers to, as a ribbon under its name. */
+.station-banner {
+  --faction: var(--accent);
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  border-left: 3px solid var(--faction);
+  border-radius: 0 999px 999px 0;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--faction) 25%, transparent),
+    transparent 85%
+  );
+  font-size: 0.74rem;
+  animation: banner-unfurl 0.6s var(--ease-out);
+  transform-origin: left;
+}
+.station-banner-free {
+  --faction: #ff5a6a;
+  background:
+    repeating-linear-gradient(-45deg, #ff5a6a1c 0 8px, transparent 8px 16px),
+    linear-gradient(90deg, #ff5a6a22, transparent 85%);
+}
+@keyframes banner-unfurl {
+  from {
+    transform: scaleX(0.2);
+    opacity: 0;
+  }
+}
+.station header {
+  flex-wrap: wrap;
+}
+
+/* The embassy: a power's crest, its standing and its relations. */
+.embassy {
+  --faction: var(--accent);
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  text-align: center;
+}
+.embassy h3 {
+  margin: 0;
+  color: var(--faction);
+  letter-spacing: 0.06em;
+}
+.embassy-crest {
+  display: grid;
+  place-items: center;
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--faction) 45%, transparent),
+    transparent 70%
+  );
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--faction) 50%, transparent);
+  animation: crest-in 0.7s var(--ease-spring);
+}
+.embassy-flag {
+  font-size: 1.7rem;
+  color: var(--faction);
+  text-shadow: 0 0 12px var(--faction);
+  animation: crest-float 3.2s ease-in-out infinite;
+}
+.embassy-sub,
+.embassy-standing,
+.embassy-likes {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.embassy-standing strong {
+  color: var(--text);
+}
+.embassy-meter {
+  width: 100%;
+}
+.gift-button {
+  position: relative;
+  margin-top: 0.3rem;
+  overflow: visible;
+}
+.gift-button.gifted::before,
+.gift-button.gifted::after {
+  content: '✦';
+  position: absolute;
+  top: 0;
+  left: 30%;
+  color: var(--gold);
+  pointer-events: none;
+  animation: gift-spark 0.9s var(--ease-out) forwards;
+}
+.gift-button.gifted::after {
+  left: 65%;
+  animation-delay: 0.12s;
+}
+.embassy-relations {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+  margin: 0.3rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+}
+.embassy-relations li {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.5rem 0.15rem 0.15rem;
+  border: 1px solid color-mix(in srgb, var(--other) 45%, transparent);
+  border-radius: 999px;
+  animation: rise-in 0.35s var(--ease-spring) backwards;
+}
+.embassy-relations li:nth-child(2) {
+  animation-delay: 60ms;
+}
+.embassy-relations li:nth-child(3) {
+  animation-delay: 120ms;
+}
+.embassy-relations li:nth-child(4) {
+  animation-delay: 180ms;
+}
+@keyframes crest-in {
+  from {
+    transform: scale(0.3) rotate(-30deg);
+    opacity: 0;
+  }
+}
+@keyframes crest-float {
+  50% {
+    transform: translateY(-3px) scale(1.06);
+  }
+}
+@keyframes gift-spark {
+  0% {
+    transform: translateY(0) scale(0.6);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-34px) scale(1.4) rotate(90deg);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .embassy-flag,
+  .embassy-crest,
+  .gift-button::before,
+  .gift-button::after {
+    animation: none !important;
+  }
+}

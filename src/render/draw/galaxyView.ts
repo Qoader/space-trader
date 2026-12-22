@@ -20,6 +20,7 @@ import {
   factionOf,
   factionsNear,
   isIndependent,
+  relationBetween,
   type Faction
 } from '../../domain/politics/factions';
 import {
@@ -323,6 +324,55 @@ export function territoriesInView(
   return { territories, pending };
 }
 
+/**
+ * Wars and pacts between charted powers: a red dashed front with crossed swords between the
+ * capitals of factions at war, a green dotted thread between partners in a pact.
+ */
+function drawRelations(
+  g: Graphics,
+  state: GameState,
+  viewport: Viewport,
+  territories: MapTerritory[]
+) {
+  const charted = territories.filter((t) => t.charted).map((t) => t.shape);
+  for (let i = 0; i < charted.length; i++)
+    for (let j = i + 1; j < charted.length; j++) {
+      const a = charted[i]!;
+      const b = charted[j]!;
+      const relation = relationBetween(state.galaxy.seed, a.faction, b.faction);
+      if (relation === 'neutral') continue;
+      const p = worldToScreen(viewport, a.label);
+      const q = worldToScreen(viewport, b.label);
+      const length = Math.hypot(q.x - p.x, q.y - p.y);
+      if (length < 40) continue;
+      const war = relation === 'war';
+      const dash = war ? 9 : 3;
+      const gap = war ? 7 : 6;
+      for (let d = 20; d < length - 20; d += dash + gap) {
+        const t0 = d / length;
+        const t1 = Math.min(1, (d + dash) / length);
+        g.moveTo(p.x + (q.x - p.x) * t0, p.y + (q.y - p.y) * t0).lineTo(
+          p.x + (q.x - p.x) * t1,
+          p.y + (q.y - p.y) * t1
+        );
+      }
+      g.stroke({ color: war ? COLORS.hostile : COLORS.civilization, width: 1.2, alpha: 0.45 });
+      if (war) {
+        // Crossed swords at the middle of the front.
+        const m = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
+        g.moveTo(m.x - 5, m.y - 5)
+          .lineTo(m.x + 5, m.y + 5)
+          .moveTo(m.x + 5, m.y - 5)
+          .lineTo(m.x - 5, m.y + 5)
+          .stroke({ color: COLORS.hostile, width: 2, alpha: 0.8 });
+        g.circle(m.x, m.y, 8).stroke({ color: COLORS.hostile, width: 1, alpha: 0.4 });
+      } else {
+        const m = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
+        g.circle(m.x, m.y, 3).fill({ color: COLORS.civilization, alpha: 0.7 });
+      }
+    }
+}
+
 /** How a territory's border looks: its colour, or a warning when its faction bans the captain. */
 function borderStyle(state: GameState, faction: Faction) {
   const value = reputationWith(state.reputation, faction.id);
@@ -388,6 +438,7 @@ export function drawGalaxySystems(
   const systems = systemsNear(state.galaxy, centre, radius);
   const inView = territoriesInView(state, rect, systems, scanned);
   for (const territory of inView.territories) drawTerritory(g, state, viewport, territory);
+  drawRelations(g, state, viewport, inView.territories);
   for (const system of systems) {
     const { x, y } = system.position;
     if (x < rect.x0 || x > rect.x1 || y < rect.y0 || y > rect.y1) continue;

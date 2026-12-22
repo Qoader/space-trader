@@ -73,6 +73,8 @@
         return ['bad'];
       case 'contact':
         return ['rank'];
+      case 'gift':
+        return ['coin', 1];
       case 'warp':
         return ['rank'];
       case 'bounty':

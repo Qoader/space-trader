@@ -98,3 +98,13 @@ export function adjustReputation(
 /** Records a faction as met, at `value` if it is new. */
 export const meet = (reputation: Reputation, factionId: string, value = 0): Reputation =>
   factionId in reputation ? reputation : { ...reputation, [factionId]: value };
+
+/** Standing a gift buys. */
+export const GIFT_GAIN = 4;
+
+/**
+ * What a gift to a faction costs: dearer in richer space and the warmer the standing already is,
+ * so gifts open doors but never replace deeds.
+ */
+export const giftCost = (tier: number, reputation: number): number =>
+  Math.round((250 * 2.4 ** tier * (1 + Math.max(0, reputation) / 20)) / 10) * 10;

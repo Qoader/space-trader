@@ -17,9 +17,11 @@
   import { REPAIR_PRICE_PER_POINT } from '../domain/ship/shipyard';
 
   let { snapshot, controller }: { snapshot: GameSnapshot; controller: GameController } = $props();
-  let tab = $state<'market' | 'contracts' | 'crew' | 'invest' | 'shipyard' | 'appearance'>(
-    'market'
-  );
+  let tab = $state<
+    'market' | 'contracts' | 'crew' | 'invest' | 'embassy' | 'shipyard' | 'appearance'
+  >('market');
+  /** Bumped on each gift, to replay the gift's sparkle. */
+  let gifts = $state(0);
   const deliverable = $derived(snapshot.contracts.filter((c) => c.deliverable));
   /** Contracts for this system whose gas is not all aboard yet. */
   const shortHere = $derived(snapshot.contracts.filter((c) => c.here && !c.deliverable));
@@ -91,6 +93,20 @@
       </p>
     </div>
     <button onclick={() => controller.undock()}>Undock</button>
+    {#if snapshot.faction?.inhabited}
+      <span
+        class="station-banner standing-{snapshot.faction.standing.id}"
+        style:--faction={snapshot.faction.color}
+        aria-hidden="true"
+      >
+        <span class="faction-flag">{snapshot.faction.ethosIcon}</span>
+        {snapshot.faction.name} · <strong>{snapshot.faction.standing.name}</strong>
+      </span>
+    {:else if snapshot.space.kind === 'independent'}
+      <span class="station-banner station-banner-free" aria-hidden="true">
+        <span class="faction-flag">☠</span> Independent world · no law here
+      </span>
+    {/if}
   </header>
 
   <div class="tabs" role="tablist">
@@ -119,6 +135,11 @@
             {snapshot.recruits.length}
           </span>
         {/if}
+      </button>
+    {/if}
+    {#if snapshot.embassy}
+      <button role="tab" aria-selected={tab === 'embassy'} onclick={() => (tab = 'embassy')}>
+        Embassy
       </button>
     {/if}
     {#if snapshot.stake}
@@ -346,6 +367,55 @@
       {/if}
       {#if snapshot.income > 0}
         <p class="invest-total">All stakes: <strong>+{snapshot.income} cr</strong> per jump</p>
+      {/if}
+    </div>
+  {:else if tab === 'embassy' && snapshot.embassy}
+    {@const e = snapshot.embassy}
+    {@const f = e.faction}
+    <div class="embassy standing-{f.standing.id}" style:--faction={f.color}>
+      <div class="embassy-crest" aria-hidden="true">
+        <span class="embassy-flag">{f.ethosIcon}</span>
+      </div>
+      <h3>{f.name}</h3>
+      <p class="embassy-sub">{f.sizeName} · {f.planets} worlds · {f.ethosName}</p>
+      <div class="faction-meter embassy-meter" aria-hidden="true">
+        <span class="faction-meter-fill" style:--rep={(f.reputation + 100) / 200}></span>
+        {#each [-30, -10, 15, 45, 80] as mark (mark)}
+          <i style:--at={(mark + 100) / 200}></i>
+        {/each}
+      </div>
+      <p class="embassy-standing">
+        <strong>{f.standing.name}</strong> ({f.reputation > 0 ? '+' : ''}{f.reputation}){#if f.next}
+          · next: {f.next.name} at {f.next.min > 0 ? '+' : ''}{f.next.min}{/if}
+      </p>
+      <p class="embassy-likes">They admire captains who {f.likes.toLowerCase()}.</p>
+      {#if f.next?.id === 'allied'}
+        <p class="embassy-likes">Allies may buy refinery stakes, and fly with escorts.</p>
+      {/if}
+      {#key gifts}
+        <button
+          class="primary gift-button"
+          class:gifted={gifts > 0}
+          disabled={e.gift.cost > snapshot.ship.credits || f.reputation >= 100}
+          onclick={() => {
+            controller.sendGift();
+            gifts++;
+          }}
+        >
+          🎁 Send a gift · {e.gift.cost.toLocaleString('en-US')} cr
+          <small>standing +{e.gift.gain}</small>
+        </button>
+      {/key}
+      {#if e.relations.length > 0}
+        <ul class="embassy-relations">
+          {#each e.relations as r (r.name)}
+            <li style:--other={r.color}>
+              <span class="relation {r.relation}">{r.relation === 'war' ? '⚔ war' : '✦ pact'}</span>
+              {r.name}
+            </li>
+          {/each}
+        </ul>
+        <p class="embassy-likes">Pleasing them pleases their partners and angers their enemies.</p>
       {/if}
     </div>
   {:else if tab === 'crew'}

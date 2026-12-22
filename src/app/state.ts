@@ -57,6 +57,7 @@ export type FxEvent = { id: number } & (
   | { kind: 'territory'; faction: Faction | null; standing: Standing | null }
   | { kind: 'seized'; faction: Faction; holdings: Holding[]; value: number }
   | { kind: 'contact'; faction: Faction; credits: number }
+  | { kind: 'gift'; faction: Faction; cost: number }
   | { kind: 'battle'; outcome: BattleOutcome; foe: string; credits: number }
   | {
       kind: 'outpost';

@@ -81,6 +81,7 @@ import {
   ETHOS_INFO,
   firstContactReward,
   isCapital,
+  neighbours,
   factionOf,
   SIZE_INFO,
   findFaction,
@@ -92,6 +93,8 @@ import {
   amnestyFee,
   HOSTILE_BELOW,
   nextStanding,
+  GIFT_GAIN,
+  giftCost,
   reputationWith,
   standingFor,
   STANDINGS,
@@ -220,6 +223,15 @@ export type GameSnapshot = {
     | null;
   /** What kind of space the ship is in, and how likely an arrival here is to meet pirates. */
   space: SpaceView;
+  /**
+   * The embassy of the faction whose settlement the ship is docked at: its standing, what the next
+   * standing brings, what a gift costs, and how it stands with its neighbours.
+   */
+  embassy: {
+    faction: FactionView;
+    gift: { cost: number; gain: number };
+    relations: { name: string; color: string; relation: Relation }[];
+  } | null;
   /** What entering the selected system's territory would pay, if its power is not met yet. */
   selectedContact: { name: string; color: string; credits: number } | null;
   /** The same for the selected system, once scanned. */
@@ -337,6 +349,27 @@ function factionView(state: GameState, id: string): FactionView {
     next,
     fraction: next ? (reputation - standing.min) / (next.min - standing.min) : 1,
     hostile: reputation < HOSTILE_BELOW
+  };
+}
+
+function embassyView(
+  state: GameState,
+  docked: ReturnType<typeof dockedAt>
+): GameSnapshot['embassy'] {
+  if (docked?.market.kind !== 'settlement') return null;
+  const faction = localFaction(state);
+  if (!faction) return null;
+  const reputation = reputationWith(state.reputation, faction.id);
+  return {
+    faction: factionView(state, faction.id),
+    gift: { cost: giftCost(currentSystem(state).tier, reputation), gain: GIFT_GAIN },
+    relations: neighbours(state.galaxy, faction)
+      .filter((n) => n.relation !== 'neutral')
+      .map((n) => ({
+        name: n.faction.name,
+        color: cssColor(n.faction.color),
+        relation: n.relation
+      }))
   };
 }
 
@@ -557,6 +590,7 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
     selectedJump,
     faction: territoryView(state, system),
     space: spaceView(state, system),
+    embassy: embassyView(state, docked),
     selectedContact: selectedJump ? contactPreview(state, selectedJump.system) : null,
     selectedSpace:
       selectedJump && isScanned(state, selectedJump.system)
