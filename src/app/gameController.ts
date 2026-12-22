@@ -82,6 +82,7 @@ import { cachesFor, collectCache } from '../domain/travel/caches';
 import { boomEnded, rollBoom } from '../domain/trade/booms';
 import { planRoute } from '../domain/travel/route';
 import { anomalyAt } from '../domain/travel/anomalies';
+import { BOUNTY_SLOTS, bountyExpired, bountyOffered } from '../domain/travel/bounties';
 import {
   buildOutpost,
   collectOutpost,
@@ -321,6 +322,11 @@ export function createGameController({
     }
     state.offers = {};
     state.recruits = {};
+    state.bountyOffers = {};
+    for (const bounty of state.bounties.filter((b) => bountyExpired(b, state.jumps))) {
+      fx({ kind: 'bounty', change: 'expired', bounty });
+    }
+    state.bounties = state.bounties.filter((b) => !bountyExpired(b, state.jumps));
     payCrew();
     train('pilot', 12);
     if (discovered) train('scout', anomaly ? 90 : 30);
@@ -345,7 +351,14 @@ export function createGameController({
             mood < HOSTILE_BELOW ? 'hostile' : 'wary'
           )
         : null;
+    const wanted = state.bounties.find((b) => b.systemId === to.id);
     state.encounter =
+      (wanted && {
+        kind: 'wanted' as const,
+        bountyId: wanted.id,
+        target: wanted.target,
+        reward: wanted.reward
+      }) ??
       patrol ??
       (encounter?.kind === 'pirates'
         ? { ...encounter, escape: Math.min(0.95, encounter.escape + escapeBonus(rank())) }
@@ -541,6 +554,22 @@ export function createGameController({
         }));
         state.offers = { ...state.offers, [planet.id]: offers };
       }
+      const poster = localFaction(state);
+      if (market.kind === 'settlement' && poster && !state.bountyOffers[planet.id]) {
+        const bounty = bountyOffered(
+          galaxy,
+          currentSystem(state),
+          planet.id,
+          state.jumps,
+          state.ship,
+          {
+            id: poster.id,
+            name: poster.name,
+            militarist: poster.ethos === 'militarist'
+          }
+        );
+        state.bountyOffers = { ...state.bountyOffers, [planet.id]: bounty ? [bounty] : [] };
+      }
       if (market.kind === 'settlement' && !state.recruits[planet.id])
         state.recruits = {
           ...state.recruits,
@@ -714,6 +743,20 @@ export function createGameController({
       fx({ kind: 'outpost', change: 'collected', outpost: result.outpost, qty: result.qty });
       say(null);
     },
+    /** Takes on the bounty posted where the ship is docked. */
+    acceptBounty(id: string) {
+      const { planet } = docked();
+      const bounty = state.bountyOffers[planet.id]?.find((b) => b.id === id);
+      if (!bounty) return say('That bounty is no longer posted.');
+      if (state.bounties.length >= BOUNTY_SLOTS)
+        return say(`You can hunt at most ${BOUNTY_SLOTS} bounties at once.`);
+      state.bounties = [...state.bounties, bounty];
+      state.bountyOffers = {
+        ...state.bountyOffers,
+        [planet.id]: state.bountyOffers[planet.id]!.filter((b) => b.id !== id)
+      };
+      say(`Bounty accepted: ${bounty.target}, last seen at ${bounty.systemName}.`);
+    },
     /** Signs on a recruit waiting where the ship is docked, for their fee. One officer per role. */
     hire(id: string) {
       const { planet } = dockedCivilization();
@@ -782,6 +825,28 @@ export function createGameController({
     resolveEncounter(choice: EncounterChoice) {
       if (!state.encounter) return;
       const encounter = state.encounter;
+      if (encounter.kind === 'wanted') {
+        const bounty = state.bounties.find((b) => b.id === encounter.bountyId);
+        state.encounter = null;
+        if (choice === 'refuse' || !bounty) return say(`${encounter.target} slips away… for now.`);
+        const random = createRandom(hashSeed(seed, 'foe', state.jumps));
+        const foe = makeFoe(
+          random,
+          'pirates',
+          currentSystem(state).tier,
+          bounty.target,
+          bounty.menace
+        );
+        const crew = crewBonus(state.crew);
+        const battle = startBattle(state.ship, foe, {
+          bounty: bounty.reward,
+          escape: Math.min(0.95, 0.35 + 0.1 * state.ship.parts.engine + crew.escape),
+          factionId: bounty.factionId,
+          boost: { attack: crew.attack, shield: crew.shield, dodge: crew.escape / 2 }
+        });
+        state.battle = { ...battle, bountyId: bounty.id };
+        return say(null);
+      }
       if (choice === 'refuse' && (encounter.kind === 'pirates' || encounter.kind === 'patrol')) {
         // Refusing pirates or a patrol means a fight.
         const random = createRandom(hashSeed(seed, 'foe', state.jumps));
@@ -839,6 +904,14 @@ export function createGameController({
       if (!outcome) return say(null);
       const pirates = foe.kind === 'pirates';
       const militarist = findFaction(seed, factionId).ethos === 'militarist';
+      const wanted = result.battle.bountyId
+        ? state.bounties.find((b) => b.id === result.battle.bountyId)
+        : undefined;
+      if (wanted && outcome === 'won') {
+        state.bounties = state.bounties.filter((b) => b !== wanted);
+        fx({ kind: 'bounty', change: 'claimed', bounty: wanted });
+        progress({ stats: { bounties: 1 } });
+      }
       if (outcome === 'won' || outcome === 'routed') {
         const credits = outcome === 'won' ? bounty : Math.round(bounty / 2);
         state.ship = { ...state.ship, credits: state.ship.credits + credits };

@@ -47,6 +47,7 @@ export function drawGalaxyView(
   }
   drawBoomMarkers(scene, state, viewport, screen);
   drawContractMarkers(scene, state, viewport, screen);
+  drawBountyMarkers(scene, state, viewport, screen);
   drawShipMarker(shipLayer, state.ship.look, here);
 }
 
@@ -172,6 +173,22 @@ function drawContractMarkers(
       width: 1,
       alpha: 0.35 * (1 - pulse)
     });
+  }
+}
+
+/** Each bounty's hiding place: a red crosshair that tightens and widens. */
+function drawBountyMarkers(scene: Graphics, state: GameState, viewport: Viewport, screen: Screen) {
+  for (const bounty of state.bounties) {
+    const p = worldToScreen(viewport, findSystem(state.galaxy, bounty.systemId).position);
+    drawEdgePointer(scene, p, screen, COLORS.hostile, state.time);
+    const r = 11 + 3 * Math.sin(state.time * 3);
+    scene.circle(p.x, p.y, r).stroke({ color: COLORS.hostile, width: 1.5, alpha: 0.9 });
+    for (const a of [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2]) {
+      scene
+        .moveTo(p.x + Math.cos(a) * (r - 4), p.y + Math.sin(a) * (r - 4))
+        .lineTo(p.x + Math.cos(a) * (r + 5), p.y + Math.sin(a) * (r + 5))
+        .stroke({ color: COLORS.hostile, width: 2, alpha: 0.9 });
+    }
   }
 }
 

@@ -100,6 +100,12 @@ on the map with a dark violet halo. Diving into one drags the ship down a spiral
 horizon and flings it hundreds of light years around the galaxy into uncharted space, for some
 hull lost to tidal forces. The landing is always among systems your engine can jump between.
 
+Settlements post bounties, militarist factions most often: a named pirate captain hiding in a
+system a few jumps away. Hunt one (two at a time) and the map marks the hideout with a red
+crosshair; arriving there brings the captain out for a fight to the end against a tougher foe.
+A win pays the bounty, far more than ordinary pirates, and raises your standing with the faction
+that posted it. A bounty lapses after a number of jumps.
+
 Factions span the galaxy: every inhabited system answers to the power whose territory it lies
 in (a Combine, a Hegemony, a Concord…), and neighbouring factions are at war, bound by a pact or
 indifferent. Your standing with each runs from Hostile to Allied: profitable sales, deliveries,
@@ -215,6 +221,8 @@ played out in the world.
 - `travel/caches.ts`: salvage caches: where they lie on each visit and what collecting one gives.
 - `travel/combat.ts`: space battles: foes, the round (your action, the foe's answer), loot.
 - `travel/singularities.ts`: black holes: where they are, where a dive lands, what it costs.
+- `travel/bounties.ts`: wanted pirate captains: which settlement posts one, where they hide,
+  the reward and the deadline.
 - `travel/encounters.ts`: what the ship may meet on arrival (pirates, derelicts, storms,
   beacons), the odds, and how each choice plays out, including the rescue when the hull fails.
 - `travel/route.ts`: the fewest-jumps route to a far system (breadth-first over the systems in a

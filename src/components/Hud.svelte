@@ -191,6 +191,23 @@
       {/each}
     </ul>
   {/if}
+  {#if snapshot.bounties.length > 0}
+    <ul class="contract-chips" aria-label="Bounties">
+      {#each snapshot.bounties as bounty (bounty.id)}
+        <li
+          class="contract-chip bounty-chip"
+          class:here={bounty.here}
+          class:urgent={bounty.jumpsLeft <= 1}
+        >
+          <span aria-hidden="true">☠</span>
+          <span class="chip-text">
+            {bounty.target} → {bounty.here ? 'here!' : bounty.systemName}
+          </span>
+          <span class="chip-left">{bounty.jumpsLeft}j</span>
+        </li>
+      {/each}
+    </ul>
+  {/if}
   {#if snapshot.contracts.length > 0}
     <ul class="contract-chips" aria-label="Contracts">
       {#each snapshot.contracts as contract (contract.id)}

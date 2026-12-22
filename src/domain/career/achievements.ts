@@ -201,6 +201,22 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     done: (c) => c.outposts.some((level) => level >= 5)
   },
   {
+    id: 'bounty-1',
+    name: 'Dead or alive',
+    detail: 'Claim a bounty',
+    icon: '☠',
+    xp: 250,
+    done: (c) => c.stats.bounties >= 1
+  },
+  {
+    id: 'bounty-5',
+    name: 'Bounty hunter',
+    detail: 'Claim 5 bounties',
+    icon: '🎯',
+    xp: 800,
+    done: (c) => c.stats.bounties >= 5
+  },
+  {
     id: 'friend',
     name: 'Good standing',
     detail: 'Become friendly with a faction',

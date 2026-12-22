@@ -651,3 +651,41 @@ describe('outposts in play', () => {
     expect(Object.values(controller.state.ship.cargo).reduce((a, b) => a + (b ?? 0), 0)).toBe(6);
   });
 });
+
+describe('bounties in play', () => {
+  it('brings the wanted captain out on arrival and pays the bounty for a win', () => {
+    const controller = createGameController({ seed: 1, speedMultiplier: 20 });
+    controller.showGalaxy();
+    const target = controller.getSnapshot().jumps[0]!.system;
+    controller.state.bounties = [
+      {
+        id: 'b1',
+        target: 'Kaz the Ghost',
+        systemId: target.id,
+        systemName: target.name,
+        reward: 900,
+        factionId: controller.getSnapshot().faction.id,
+        factionName: 'Test',
+        deadline: 10,
+        menace: 1.3
+      }
+    ];
+    controller.jumpTo(target.id);
+    runFor(controller, JUMP_SECONDS + 0.5);
+    expect(controller.state.encounter?.kind).toBe('wanted');
+    controller.resolveEncounter('accept');
+    expect(controller.state.battle?.bountyId).toBe('b1');
+    controller.state.ship = {
+      ...controller.state.ship,
+      parts: { ...controller.state.ship.parts, weapons: 5, hull: 5 },
+      hull: 350
+    };
+    const credits = controller.state.ship.credits;
+    for (let i = 0; i < 40 && !controller.state.battle?.outcome; i++)
+      controller.battleAction('fire');
+    expect(controller.state.battle?.outcome).toBe('won');
+    expect(controller.state.ship.credits).toBeGreaterThanOrEqual(credits + 900);
+    expect(controller.state.bounties).toHaveLength(0);
+    expect(controller.state.career.stats.bounties).toBe(1);
+  });
+});

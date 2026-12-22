@@ -21,7 +21,8 @@ export type Encounter =
   | { kind: 'derelict'; resource: ResourceId; qty: number; risk: number }
   | { kind: 'storm'; damage: number }
   | { kind: 'beacon'; reward: number; risk: number }
-  | { kind: 'patrol'; factionId: string; factionName: string; fine: number };
+  | { kind: 'patrol'; factionId: string; factionName: string; fine: number }
+  | { kind: 'wanted'; bountyId: string; target: string; reward: number };
 
 export type EncounterChoice = 'accept' | 'refuse';
 
@@ -161,6 +162,8 @@ export function resolveEncounter(
   random: Random
 ): Result<Outcome> {
   switch (encounter.kind) {
+    case 'wanted':
+      return fail(choice === 'accept' ? 'Hunting a bounty means a fight.' : 'Let them go.');
     case 'patrol': {
       if (choice === 'refuse') return fail('Refusing a patrol means a fight.');
       if (ship.credits < encounter.fine) return fail('Not enough credits to pay the fine.');

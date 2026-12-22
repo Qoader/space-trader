@@ -2451,3 +2451,58 @@ button.danger {
 .fx-outpost .fx-text small {
   color: #ffc46b;
 }
+
+/* Bounties */
+.wanted-poster {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.4rem 0;
+  padding: 0.6rem;
+  border: 1px dashed #ff7a8a;
+  border-radius: 0.7rem;
+  background:
+    repeating-linear-gradient(135deg, #ff5a6a0d 0 8px, transparent 8px 16px),
+    linear-gradient(100deg, #3a1018cc, #0e1428cc);
+  animation: rise-in 0.4s var(--ease-spring);
+}
+.wanted-skull {
+  font-size: 1.8rem;
+  color: #ff7a8a;
+  text-shadow: 0 0 12px #ff5a6a;
+  animation: skull-bob 2s ease-in-out infinite;
+}
+@keyframes skull-bob {
+  50% {
+    transform: translateY(-3px) rotate(-6deg);
+  }
+}
+.wanted-body {
+  display: grid;
+  min-width: 0;
+}
+.wanted-body small {
+  color: #ff9aa6;
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.wanted-body span {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.tab-badge.wanted-badge {
+  background: var(--bad);
+}
+.bounty-chip {
+  border-color: #ff7a8a88;
+  color: #ffc2c8;
+}
+.jump-bounty {
+  color: #ff9aa6 !important;
+}
+.fx-skull {
+  color: #ff7a8a;
+  text-shadow: 0 0 12px #ff5a6a;
+}

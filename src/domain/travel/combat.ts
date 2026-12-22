@@ -23,6 +23,8 @@ export type Foe = {
   maxShield: number;
   attack: number;
   look: ShipLook;
+  /** A wanted captain fights to the end instead of fleeing. */
+  fearless?: boolean;
 };
 
 /** What happened in one round, in order, for the UI to play back. */
@@ -54,6 +56,8 @@ export type Battle = {
   outcome: BattleOutcome | null;
   /** What the win brought aboard, if anything. */
   loot: { resource: ResourceId; qty: number } | null;
+  /** The bounty this fight would claim, if the foe is a wanted captain. */
+  bountyId?: string;
   /** What the crew adds: attack, and dodge chance. Missing in battles saved before crews. */
   boost?: { attack: number; dodge: number };
 };
@@ -75,8 +79,14 @@ const PIRATE_LOOKS: ShipLook[] = [
 const PIRATE_NAMES = ['Red Talon', 'Void Jackal', 'Rust Widow', 'Grin Reaper', 'Black Comet'];
 
 /** A foe for a system of range tier `tier`; patrols hit harder and never flee. */
-export function makeFoe(random: Random, kind: FoeKind, tier: number, name?: string): Foe {
-  const k = kind === 'patrol' ? 1.25 : 1;
+export function makeFoe(
+  random: Random,
+  kind: FoeKind,
+  tier: number,
+  name?: string,
+  menace = 1
+): Foe {
+  const k = (kind === 'patrol' ? 1.25 : 1) * menace;
   const maxHull = Math.round((50 + 40 * tier) * k * random.range(0.85, 1.15));
   const maxShield = Math.round((10 + 12 * tier) * k);
   return {
@@ -87,6 +97,7 @@ export function makeFoe(random: Random, kind: FoeKind, tier: number, name?: stri
     shield: maxShield,
     maxShield,
     attack: Math.round((10 + 8 * tier) * k),
+    fearless: menace > 1,
     look:
       kind === 'patrol'
         ? { hull: 'saucer', paint: 'frost', accent: 'teal' }
@@ -185,7 +196,12 @@ export function battleRound(
 
   if (!outcome) {
     // The foe answers: pirates on their last legs may cut and run.
-    if (foe.kind === 'pirates' && foe.hull < foe.maxHull * 0.3 && random.chance(0.3)) {
+    if (
+      foe.kind === 'pirates' &&
+      !foe.fearless &&
+      foe.hull < foe.maxHull * 0.3 &&
+      random.chance(0.3)
+    ) {
       events.push({ who: 'foe', kind: 'flee', ok: true });
       outcome = 'routed';
     } else if (random.chance(0.78 - dodgeAt(ship.parts.engine) - (battle.boost?.dodge ?? 0))) {

@@ -76,6 +76,8 @@
         return ['herald'];
       case 'warp':
         return ['rank'];
+      case 'bounty':
+        return event.change === 'claimed' ? ['rank'] : ['bad'];
       case 'outpost':
         return event.change === 'built'
           ? ['contract']

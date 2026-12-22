@@ -50,6 +50,12 @@
     {:else if snapshot.selectedScanned && target.system.planets.some((p) => p.civilization || p.moons.some((m) => m.civilization))}
       <p class="jump-prices unknown">Inhabited · dock there to learn its prices</p>
     {/if}
+    {#each snapshot.bounties.filter((b) => b.systemId === target.system.id) as bounty (bounty.id)}
+      <p class="jump-bounty">
+        ☠ {bounty.target} hides here · {bounty.reward.toLocaleString('en-US')} cr · {bounty.jumpsLeft}
+        jumps left
+      </p>
+    {/each}
     {#if snapshot.selectedBlackHole}
       <p class="jump-anomaly">◉ Black hole: dive in to be flung far across the galaxy.</p>
     {/if}

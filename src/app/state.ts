@@ -19,6 +19,7 @@ import type { Boom } from '../domain/trade/booms';
 import type { Holding } from '../domain/economy/investments';
 import type { Anomaly } from '../domain/travel/anomalies';
 import type { Outpost } from '../domain/trade/outposts';
+import type { Bounty } from '../domain/travel/bounties';
 import type { Reputation, Standing } from '../domain/politics/reputation';
 import { factionOf, territoryOf, type Faction } from '../domain/politics/factions';
 import { reputationWith, standingFor } from '../domain/politics/reputation';
@@ -62,6 +63,7 @@ export type FxEvent = { id: number } & (
       outpost: Outpost;
       qty: number;
     }
+  | { kind: 'bounty'; change: 'claimed' | 'expired'; bounty: Bounty }
   | { kind: 'warp'; systemName: string; distance: number; damage: number; xp: number }
   | { kind: 'crew'; change: 'promoted' | 'hired' | 'left'; member: CrewMember }
   | { kind: 'stake'; holding: Holding }
@@ -114,6 +116,10 @@ export type GameState = {
   offers: Record<string, Contract[]>;
   /** Ids of the achievements earned. */
   achievements: Set<string>;
+  /** Bounties taken on. */
+  bounties: Bounty[];
+  /** The bounty each settlement of the current system posts, filled on first docking. */
+  bountyOffers: Record<string, Bounty[]>;
   /** Refinery outposts the captain has built. */
   outposts: Outpost[];
   /** Officers aboard, at most one per role. */

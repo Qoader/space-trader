@@ -20,14 +20,16 @@
     derelict: '⚙',
     storm: '⚡',
     beacon: '◉',
-    patrol: '⚑'
+    patrol: '⚑',
+    wanted: '☠'
   };
   const TITLES: Record<Encounter['kind'], string> = {
     pirates: 'Pirates!',
     derelict: 'Derelict freighter',
     storm: 'Ion storm',
     beacon: 'Distress beacon',
-    patrol: 'Faction patrol'
+    patrol: 'Faction patrol',
+    wanted: 'Wanted captain'
   };
 </script>
 
@@ -77,6 +79,18 @@
     <div class="encounter-actions">
       <button class="primary danger" onclick={() => controller.resolveEncounter('accept')}>
         Brace!
+      </button>
+    </div>
+  {:else if encounter.kind === 'wanted'}
+    <p>
+      Your sensors lock onto a familiar hull: <strong>{encounter.target}</strong>, the pirate with a {encounter.reward.toLocaleString(
+        'en-US'
+      )} cr price on their head. They will not run.
+    </p>
+    <div class="encounter-actions">
+      <button onclick={() => controller.resolveEncounter('refuse')}>Not now</button>
+      <button class="primary danger" onclick={() => controller.resolveEncounter('accept')}>
+        ⚔ Claim the bounty <small>{encounter.reward.toLocaleString('en-US')} cr</small>
       </button>
     </div>
   {:else if encounter.kind === 'patrol'}

@@ -27,6 +27,7 @@ import type { Boom } from '../domain/trade/booms';
 import { ACHIEVEMENTS } from '../domain/career/achievements';
 import { anomalyAt } from '../domain/travel/anomalies';
 import { blackHoleAt } from '../domain/travel/singularities';
+import { bountyJumpsLeft, type Bounty } from '../domain/travel/bounties';
 import {
   MAX_OUTPOST_LEVEL,
   outpostCost,
@@ -200,6 +201,10 @@ export type GameSnapshot = {
   selectedPrices: { colour: GasColour; sell: number }[] | null;
   /** For each gas aboard, the best price known in another system, if any. */
   bestKnown: Partial<Record<ResourceId, { sell: number; systemName: string }>>;
+  /** Bounties under way, with the jumps they have left and whether the target is here. */
+  bounties: (Bounty & { jumpsLeft: number; here: boolean })[];
+  /** The bounty posted where the ship is docked, if any. */
+  bountyOffers: (Bounty & { jumpsLeft: number })[];
   /** Every outpost the captain owns. */
   outposts: OutpostView[];
   /**
@@ -452,6 +457,15 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
           })).sort((a, b) => b.sell - a.sell)
         : null,
     bestKnown: bestKnownPrices(state),
+    bounties: state.bounties.map((b) => ({
+      ...b,
+      jumpsLeft: bountyJumpsLeft(b, state.jumps),
+      here: b.systemId === state.systemId
+    })),
+    bountyOffers: (docked ? (state.bountyOffers[docked.planet.id] ?? []) : []).map((b) => ({
+      ...b,
+      jumpsLeft: bountyJumpsLeft(b, state.jumps)
+    })),
     outposts: state.outposts.map((o) => outpostView(o, state.jumps)),
     site: siteFor(state),
     blackHole: blackHoleAt(state.galaxy.seed, system) !== null,

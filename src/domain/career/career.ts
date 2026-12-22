@@ -33,6 +33,8 @@ export type CareerStats = {
   victories: number;
   /** Dives into black holes. */
   warps: number;
+  /** Bounties claimed. */
+  bounties: number;
 };
 
 export const TRACK_IDS = ['trade', 'explore', 'frontier'] as const;
@@ -157,7 +159,8 @@ export function newCareer(): Career {
       rushes: 0,
       encounters: 0,
       victories: 0,
-      warps: 0
+      warps: 0,
+      bounties: 0
     },
     xp: 0,
     levels: { trade: 0, explore: 0, frontier: 0 }

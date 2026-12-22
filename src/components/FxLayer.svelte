@@ -205,6 +205,23 @@
           <span class="fx-reward">
             {event.change === 'promoted' ? `Lv ${event.member.level}` : ''}
           </span>
+        {:else if event.kind === 'bounty'}
+          {#if event.change === 'claimed'}
+            <span class="fx-burst" aria-hidden="true">
+              {#each SPARKS as spark, i (i)}
+                <i style:--x="{spark.x}px" style:--y="{spark.y}px" style:--h={(i * 13) % 50}></i>
+              {/each}
+            </span>
+          {/if}
+          <span class="fx-icon fx-skull" aria-hidden="true">☠</span>
+          <span class="fx-text">
+            <small>{event.change === 'claimed' ? 'Bounty claimed' : 'Bounty lapsed'}</small>
+            <strong>{event.bounty.target}</strong>
+            <em class="fx-detail">{event.bounty.factionName}</em>
+          </span>
+          <span class="fx-reward" class:lost={event.change === 'expired'}>
+            {event.change === 'claimed' ? '+' : '−'}{fmt(event.bounty.reward)}
+          </span>
         {:else if event.kind === 'outpost'}
           <span class="fx-icon fx-outpost-icon" aria-hidden="true">⚒</span>
           <span class="fx-text">

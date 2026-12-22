@@ -95,9 +95,13 @@
     {#if buysGas}
       <button role="tab" aria-selected={tab === 'contracts'} onclick={() => (tab = 'contracts')}>
         Contracts
-        {#if snapshot.offers.length > 0}
-          <span class="tab-badge" aria-label="{snapshot.offers.length} posted">
-            {snapshot.offers.length}
+        {#if snapshot.offers.length + snapshot.bountyOffers.length > 0}
+          <span
+            class="tab-badge"
+            class:wanted-badge={snapshot.bountyOffers.length > 0}
+            aria-label="{snapshot.offers.length + snapshot.bountyOffers.length} posted"
+          >
+            {snapshot.offers.length + snapshot.bountyOffers.length}
           </span>
         {/if}
       </button>
@@ -389,6 +393,24 @@
       </ul>
     {/if}
   {:else if tab === 'contracts'}
+    {#each snapshot.bountyOffers as bounty (bounty.id)}
+      <div class="wanted-poster">
+        <span class="wanted-skull" aria-hidden="true">☠</span>
+        <span class="wanted-body">
+          <small>Wanted by the {bounty.factionName}</small>
+          <strong>{bounty.target}</strong>
+          <span>Last seen at {bounty.systemName} · {bounty.jumpsLeft} jumps to catch them</span>
+        </span>
+        <button
+          class="primary danger"
+          disabled={snapshot.bounties.length >= 2}
+          onclick={() => controller.acceptBounty(bounty.id)}
+          aria-label="Hunt {bounty.target} for {bounty.reward} cr"
+        >
+          Hunt · {bounty.reward.toLocaleString('en-US')} cr
+        </button>
+      </div>
+    {/each}
     <h3 class="services-heading">Posted here</h3>
     {#if snapshot.offers.length === 0}
       <p class="services-empty">No contracts posted. Come back after your next jump.</p>

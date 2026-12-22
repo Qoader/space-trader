@@ -58,6 +58,8 @@ export function newGameState(galaxy: Galaxy): GameState {
     crew: [],
     recruits: {},
     outposts: [],
+    bounties: [],
+    bountyOffers: {},
     fx: [],
     message: null
   };
@@ -114,6 +116,8 @@ export function restoredState(galaxy: Galaxy, saved: SavedGame): GameState {
     crew: saved.crew,
     recruits: saved.recruits,
     outposts: saved.outposts,
+    bounties: saved.bounties,
+    bountyOffers: saved.bountyOffers,
     fx: [],
     message: null
   };
