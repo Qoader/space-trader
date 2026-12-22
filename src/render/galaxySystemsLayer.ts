@@ -26,7 +26,9 @@ export function createGalaxySystemsLayer() {
   let drawn: { viewport: Viewport; rect: WorldRect; fog: string } | null = null;
   /** What the drawing depends on besides the viewport: the fog and the known prices. */
   const version = (state: GameState) =>
-    `${fogVersion(state)}|${state.known.size}|${Object.entries(state.reputation)
+    `${fogVersion(state)}|${state.known.size}|${state.outposts.length}|${Object.entries(
+      state.reputation
+    )
       .filter(([, value]) => value < HOSTILE_BELOW)
       .map(([id]) => id)
       .join()}`;

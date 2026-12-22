@@ -28,6 +28,36 @@ import { ACHIEVEMENTS } from '../domain/career/achievements';
 import { anomalyAt } from '../domain/travel/anomalies';
 import { blackHoleAt } from '../domain/travel/singularities';
 import {
+  MAX_OUTPOST_LEVEL,
+  outpostCost,
+  outputPerJump,
+  resourceOf,
+  siteProblem,
+  storageOf,
+  storedAt,
+  type Outpost
+} from '../domain/trade/outposts';
+
+/** An outpost as the UI shows it. */
+export type OutpostView = Outpost & {
+  resource: ResourceId;
+  /** Units stored now, and the most it holds. */
+  stored: number;
+  storage: number;
+  output: number;
+  /** What the next level costs, or null at the top. */
+  upgrade: number | null;
+};
+
+const outpostView = (outpost: Outpost, jumps: number): OutpostView => ({
+  ...outpost,
+  resource: resourceOf(outpost),
+  stored: storedAt(outpost, jumps),
+  storage: storageOf(outpost.level),
+  output: outputPerJump(outpost.level),
+  upgrade: outpost.level < MAX_OUTPOST_LEVEL ? outpostCost(outpost.systemTier, outpost.level) : null
+});
+import {
   dividend,
   MAX_STAKE,
   stakeCost,
@@ -170,6 +200,13 @@ export type GameSnapshot = {
   selectedPrices: { colour: GasColour; sell: number }[] | null;
   /** For each gas aboard, the best price known in another system, if any. */
   bestKnown: Partial<Record<ResourceId, { sell: number; systemName: string }>>;
+  /** Every outpost the captain owns. */
+  outposts: OutpostView[];
+  /**
+   * The orbited planet as a building site (system view, not docked, no jump): the outpost on it,
+   * or what building one costs, or why it cannot be built; null where there is nothing to show.
+   */
+  site: { kind: 'outpost'; outpost: OutpostView } | { kind: 'free'; cost: number } | null;
   /** Whether the current system holds a black hole, and whether the ship is diving into it. */
   blackHole: boolean;
   warping: boolean;
@@ -267,6 +304,16 @@ function selectedFactionView(
     relation: relationBetween(state.galaxy.seed, local, faction),
     same: local.id === faction.id
   };
+}
+
+function siteFor(state: GameState): GameSnapshot['site'] {
+  const planet = orbitingPlanet(state);
+  if (!planet || state.jump || state.view !== 'system') return null;
+  const outpost = state.outposts.find((o) => o.planetId === planet.id);
+  if (outpost) return { kind: 'outpost', outpost: outpostView(outpost, state.jumps) };
+  const system = currentSystem(state);
+  if (siteProblem(system, planet, state.outposts) !== null) return null;
+  return { kind: 'free', cost: outpostCost(system.tier, 0) };
 }
 
 function careerSnapshot(state: GameState): GameSnapshot['career'] {
@@ -405,6 +452,8 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
           })).sort((a, b) => b.sell - a.sell)
         : null,
     bestKnown: bestKnownPrices(state),
+    outposts: state.outposts.map((o) => outpostView(o, state.jumps)),
+    site: siteFor(state),
     blackHole: blackHoleAt(state.galaxy.seed, system) !== null,
     warping: state.jump?.warp === true,
     selectedBlackHole:

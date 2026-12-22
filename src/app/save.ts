@@ -8,6 +8,7 @@ import { TRACK_IDS, type Career } from '../domain/career/career';
 import type { Contract } from '../domain/trade/contracts';
 import type { Encounter } from '../domain/travel/encounters';
 import type { Battle } from '../domain/travel/combat';
+import { MAX_OUTPOST_LEVEL, type Outpost } from '../domain/trade/outposts';
 import { MAX_LEVEL, ROLE_IDS, type CrewMember, type Recruit } from '../domain/crew/crew';
 
 import type { Streak } from '../domain/career/streak';
@@ -17,7 +18,7 @@ import { MAX_STAKE, type Holding } from '../domain/economy/investments';
 import { RESOURCE_IDS } from '../domain/economy/resources';
 
 /** Bump when `SavedGame` or anything it holds (e.g. `Ship`) changes shape. */
-export const SAVE_VERSION = 20;
+export const SAVE_VERSION = 21;
 
 /**
  * Upgrades a save from the version it names to the next, adding what that version introduced
@@ -42,6 +43,9 @@ const MIGRATIONS: Record<number, (save: Record<string, unknown>) => void> = {
   19: (save) => {
     const career = save.career as { stats?: Record<string, number> } | undefined;
     if (career?.stats) career.stats.warps = 0;
+  },
+  20: (save) => {
+    save.outposts = [];
   }
 };
 
@@ -86,6 +90,7 @@ export type SavedGame = {
   battle: Battle | null;
   crew: CrewMember[];
   recruits: Record<string, Recruit[]>;
+  outposts: Outpost[];
 };
 
 export function saveGame(state: GameState): SavedGame {
@@ -117,7 +122,8 @@ export function saveGame(state: GameState): SavedGame {
     reputation: state.reputation,
     battle: state.battle,
     crew: state.crew,
-    recruits: state.recruits
+    recruits: state.recruits,
+    outposts: state.outposts
   };
 }
 
@@ -140,6 +146,15 @@ const isCrew = (value: unknown): value is CrewMember[] =>
       isNumber(m.xp) &&
       isNumber(m.hue)
   );
+
+const isOutpost = (value: unknown): value is Outpost =>
+  isRecord(value) &&
+  ['planetId', 'planetName', 'systemId', 'systemName'].every((k) => typeof value[k] === 'string') &&
+  ['red', 'green', 'blue'].includes(value.colour as string) &&
+  ['systemTier', 'stored', 'asOf'].every((k) => isNumber(value[k])) &&
+  Number.isInteger(value.level) &&
+  (value.level as number) >= 1 &&
+  (value.level as number) <= MAX_OUTPOST_LEVEL;
 
 const isGrade = (value: unknown): value is number =>
   Number.isInteger(value) && (value as number) >= 0 && (value as number) <= MAX_GRADE;
@@ -311,6 +326,8 @@ export function parseSave(text: string | null): SavedGame | null {
     isBattle(value.battle) &&
     isCrew(value.crew) &&
     isRecord(value.recruits) &&
-    Object.values(value.recruits).every(isCrew);
+    Object.values(value.recruits).every(isCrew) &&
+    Array.isArray(value.outposts) &&
+    value.outposts.every(isOutpost);
   return valid ? (value as SavedGame) : null;
 }

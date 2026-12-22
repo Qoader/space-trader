@@ -18,6 +18,8 @@ export type AchievementContext = {
   reputations: number[];
   /** Levels of the crew aboard. */
   crew: number[];
+  /** Levels of the captain's outposts. */
+  outposts: number[];
 };
 
 export type Achievement = {
@@ -173,6 +175,30 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     icon: '◉',
     xp: 300,
     done: (c) => c.stats.warps >= 1
+  },
+  {
+    id: 'outpost',
+    name: 'Homesteader',
+    detail: 'Build a refinery outpost',
+    icon: '⚒',
+    xp: 200,
+    done: (c) => c.outposts.length >= 1
+  },
+  {
+    id: 'outposts-3',
+    name: 'Industrialist',
+    detail: 'Own 3 outposts',
+    icon: '🏗',
+    xp: 500,
+    done: (c) => c.outposts.length >= 3
+  },
+  {
+    id: 'outpost-max',
+    name: 'Megastructure',
+    detail: 'Build an outpost to level 5',
+    icon: '🛰',
+    xp: 700,
+    done: (c) => c.outposts.some((level) => level >= 5)
   },
   {
     id: 'friend',

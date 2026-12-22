@@ -18,6 +18,7 @@ import type { Cache } from '../domain/travel/caches';
 import type { Boom } from '../domain/trade/booms';
 import type { Holding } from '../domain/economy/investments';
 import type { Anomaly } from '../domain/travel/anomalies';
+import type { Outpost } from '../domain/trade/outposts';
 import type { Reputation, Standing } from '../domain/politics/reputation';
 import { factionOf, territoryOf, type Faction } from '../domain/politics/factions';
 import { reputationWith, standingFor } from '../domain/politics/reputation';
@@ -55,6 +56,12 @@ export type FxEvent = { id: number } & (
   | { kind: 'standing'; faction: Faction; standing: Standing; up: boolean }
   | { kind: 'territory'; faction: Faction; standing: Standing }
   | { kind: 'battle'; outcome: BattleOutcome; foe: string; credits: number }
+  | {
+      kind: 'outpost';
+      change: 'built' | 'upgraded' | 'collected' | 'full';
+      outpost: Outpost;
+      qty: number;
+    }
   | { kind: 'warp'; systemName: string; distance: number; damage: number; xp: number }
   | { kind: 'crew'; change: 'promoted' | 'hired' | 'left'; member: CrewMember }
   | { kind: 'stake'; holding: Holding }
@@ -107,6 +114,8 @@ export type GameState = {
   offers: Record<string, Contract[]>;
   /** Ids of the achievements earned. */
   achievements: Set<string>;
+  /** Refinery outposts the captain has built. */
+  outposts: Outpost[];
   /** Officers aboard, at most one per role. */
   crew: CrewMember[];
   /** Recruits waiting at the current system's settlements, by planet, filled on first docking. */

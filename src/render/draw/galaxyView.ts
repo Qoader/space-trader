@@ -202,6 +202,8 @@ export function drawGalaxySystems(
       g.circle(p.x, p.y, 2).fill({ color: COLORS.unscanned, alpha: 0.45 });
       continue;
     }
+    if (state.outposts.some((o) => o.systemId === system.id))
+      g.rect(p.x - 11, p.y + 5, 5, 5).fill(COLORS.outpost);
     if (blackHoleAt(state.galaxy.seed, system)) {
       // A black hole: a dark core in a violet halo, beside the star.
       const x = p.x + 9;

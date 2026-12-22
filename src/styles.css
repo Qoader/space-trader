@@ -2367,3 +2367,87 @@ button.danger {
     icon-pop 0.6s var(--ease-spring) calc(var(--delay) + 0.1s) backwards,
     spin 3s linear infinite;
 }
+
+/* Outposts */
+.build-button {
+  border-color: #ffb347;
+  color: #ffd39a;
+  background: linear-gradient(100deg, #3a2410ee, #0e1428ee);
+  animation: rise-in 0.35s var(--ease-spring);
+}
+.outpost-panel {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  width: min(100%, 26rem);
+  padding: 0.5rem 0.6rem;
+  border: 1px solid #ffb34788;
+  border-radius: 0.8rem;
+  background: linear-gradient(100deg, #2e1d0cee, var(--panel));
+  pointer-events: auto;
+  animation: rise-in 0.35s var(--ease-spring);
+}
+.outpost-badge {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 0.6rem;
+  background: #ffb34722;
+  color: #ffc46b;
+  font-size: 1.2rem;
+  animation: hammer 2.4s ease-in-out infinite;
+}
+@keyframes hammer {
+  0%,
+  80%,
+  100% {
+    transform: rotate(0);
+  }
+  85% {
+    transform: rotate(-18deg);
+  }
+  92% {
+    transform: rotate(10deg);
+  }
+}
+.outpost-info {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.outpost-info small {
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+.outpost-store {
+  height: 5px;
+  border-radius: 3px;
+  background: #ffffff14;
+  overflow: hidden;
+}
+.outpost-store > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #c97a1e, #ffc46b);
+  transform: scaleX(var(--fill));
+  transform-origin: left;
+  transition: transform 0.6s var(--ease-out);
+}
+.outpost-actions {
+  display: grid;
+  gap: 0.25rem;
+}
+.outpost-actions button {
+  padding: 0.3rem 0.6rem;
+  font-size: 0.75rem;
+}
+.fx-banner.fx-outpost {
+  border-color: #ffb347;
+  background: linear-gradient(100deg, #2e1d0cf2, #0e1428f2);
+}
+.fx-outpost-icon,
+.fx-outpost .fx-text small {
+  color: #ffc46b;
+}

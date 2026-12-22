@@ -205,6 +205,23 @@
           <span class="fx-reward">
             {event.change === 'promoted' ? `Lv ${event.member.level}` : ''}
           </span>
+        {:else if event.kind === 'outpost'}
+          <span class="fx-icon fx-outpost-icon" aria-hidden="true">⚒</span>
+          <span class="fx-text">
+            <small>
+              {event.change === 'built'
+                ? 'Outpost raised'
+                : event.change === 'upgraded'
+                  ? `Outpost level ${event.outpost.level}`
+                  : event.change === 'collected'
+                    ? 'Outpost collected'
+                    : 'Outpost store full'}
+            </small>
+            <strong>{event.outpost.planetName} · {event.outpost.systemName}</strong>
+          </span>
+          <span class="fx-reward">
+            {event.change === 'collected' ? `+${event.qty}` : event.change === 'full' ? '⏏' : ''}
+          </span>
         {:else if event.kind === 'warp'}
           <span class="fx-burst" aria-hidden="true">
             {#each SPARKS as spark, i (i)}

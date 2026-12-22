@@ -76,6 +76,11 @@ pnpm test:e2e      # Playwright; also runs in CI
 - Crew wages are paid on every arrival (`payCrew`), so unit tests that jump with a crew aboard
   lose credits; recruits are posted per settlement and visit (`hashSeed(seed, 'crew', planetId,
 jumps)`) like contracts, and cleared on arrival. Seeds 3, 4, 10, 11 start with two recruits.
+- Outposts produce lazily: `storedAt(outpost, jumps)` adds output since `asOf` up to the store's
+  size, so changing `state.jumps` in a unit test is enough to fill one. Building is allowed only in
+  systems with no civilization (refineries may stand there, but not on the same body).
+- Unit tests that change `controller.state` directly must publish (e.g. `dismissMessage()`)
+  before reading `getSnapshot()`, which is cached between commands.
 - Salvage caches (`state.caches`) are rolled per system and visit, never at the arrival body (nor
   at the start planet of a new game), and collected when a flight arrives at their body. A unit
   or e2e test that flies somewhere may therefore gain credits, gas or experience on the way.

@@ -230,6 +230,48 @@
   {#if snapshot.view === 'system' && snapshot.warping}
     <p class="warp-note" role="status">Crossing the event horizon…</p>
   {:else if snapshot.view === 'system'}
+    {#if snapshot.site?.kind === 'outpost' && !snapshot.docked}
+      {@const o = snapshot.site.outpost}
+      {@const info = RESOURCES[o.resource]}
+      <div class="outpost-panel" aria-label="Your outpost">
+        <span class="outpost-badge" aria-hidden="true">⚒</span>
+        <span class="outpost-info">
+          <strong>Outpost · level {o.level}</strong>
+          <small>
+            <span class="gas-dot gas-{info.colour}" aria-hidden="true"></span>
+            {info.name} · +{o.output}/jump
+          </small>
+          <span class="outpost-store" aria-label="{o.stored} of {o.storage} stored">
+            <span style:--fill={o.stored / o.storage}></span>
+          </span>
+        </span>
+        <span class="outpost-actions">
+          <button
+            class="primary"
+            disabled={o.stored === 0}
+            onclick={() => controller.collectOutpost()}
+          >
+            Collect {o.stored}
+          </button>
+          {#if o.upgrade !== null}
+            <button
+              disabled={snapshot.ship.credits < o.upgrade}
+              onclick={() => controller.upgradeOutpost()}
+            >
+              Upgrade · {o.upgrade.toLocaleString('en-US')}
+            </button>
+          {/if}
+        </span>
+      </div>
+    {:else if snapshot.site?.kind === 'free' && !snapshot.docked}
+      <button
+        class="build-button"
+        disabled={snapshot.ship.credits < snapshot.site.cost}
+        onclick={() => controller.buildOutpost()}
+      >
+        ⚒ Build outpost · {snapshot.site.cost.toLocaleString('en-US')} cr
+      </button>
+    {/if}
     {#if snapshot.blackHole}
       <button class="primary dive-button" onclick={() => controller.diveBlackHole()}>
         <span class="dive-swirl" aria-hidden="true"></span> Dive into the black hole
@@ -263,6 +305,7 @@
     holdings={snapshot.holdings}
     factions={snapshot.factions}
     crew={snapshot.crew}
+    outposts={snapshot.outposts}
     wages={snapshot.wages}
     income={snapshot.income}
     achievements={snapshot.achievements}

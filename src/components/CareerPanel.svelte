@@ -10,6 +10,7 @@
     holdings,
     factions,
     crew,
+    outposts,
     wages,
     income,
     achievements,
@@ -20,6 +21,7 @@
     holdings: GameSnapshot['holdings'];
     factions: GameSnapshot['factions'];
     crew: GameSnapshot['crew'];
+    outposts: GameSnapshot['outposts'];
     wages: number;
     achievements: GameSnapshot['achievements'];
     income: number;
@@ -149,6 +151,29 @@
               · {faction.ethosName}: {faction.likes.toLowerCase()}
             </small>
           </div>
+        </li>
+      {/each}
+    </ul>
+  {/if}
+
+  {#if outposts.length > 0}
+    <h3>Outposts · {outposts.length}</h3>
+    <ul class="portfolio">
+      {#each outposts as outpost (outpost.planetId)}
+        <li>
+          <span>
+            {outpost.planetName}
+            <small>
+              {outpost.systemName} · {outpost.stored}/{outpost.storage}
+              <span class="gas-dot gas-{outpost.colour}" aria-hidden="true"></span>
+              T{outpost.resource.slice(-1)}
+            </small>
+          </span>
+          <span class="stake-pips" aria-label="Level {outpost.level}">
+            {#each Array.from({ length: 5 }, (_, i) => i) as i (i)}
+              <i class:owned={i < outpost.level}></i>
+            {/each}
+          </span>
         </li>
       {/each}
     </ul>

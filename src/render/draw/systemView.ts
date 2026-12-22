@@ -2,6 +2,7 @@ import type { Graphics } from 'pixi.js';
 import { planetPosition, type Planet } from '../../domain/world/bodies';
 import { createRandom } from '../../core/random';
 import { STAR_TYPE_INFO, starsAt, type Belt } from '../../domain/world/stars';
+import { systemBodies } from '../../domain/world/system';
 import { currentSystem, type GameState } from '../../app/state';
 import { COLORS, PLANET_COLORS } from '../palette';
 import { worldToScreen, type Viewport } from '../viewport';
@@ -49,6 +50,11 @@ export function drawSystemView(scene: Graphics, state: GameState, viewport: View
     drawBody(scene, planet, state.time, viewport, 4);
   }
   for (const cache of state.caches) drawCache(scene, state, cache.planetId, viewport);
+  for (const outpost of state.outposts) {
+    if (outpost.systemId !== system.id) continue;
+    const body = systemBodies(system).find((b) => b.id === outpost.planetId);
+    if (body) drawOutpost(scene, state, body, viewport, outpost.level);
+  }
   const hole = blackHoleAt(state.galaxy.seed, system);
   if (hole) drawBlackHole(scene, state, hole.position, hole.radius, viewport);
   if (state.contracts.some((c) => c.toSystemId === system.id)) {
@@ -92,6 +98,34 @@ function drawBlackHole(
     scene
       .rect(p.x - 4000, p.y - 4000, 8000, 8000)
       .fill({ color: 0xffffff, alpha: Math.min(1, flash * flash) });
+  }
+}
+
+/** The captain's outpost: an amber hexagon riding beside its body, ringed by turning spokes. */
+function drawOutpost(
+  scene: Graphics,
+  state: GameState,
+  body: Planet,
+  viewport: Viewport,
+  level: number
+) {
+  const p = worldToScreen(viewport, planetPosition(body, state.time));
+  const x = p.x + 10;
+  const y = p.y - 10;
+  const r = 4 + level * 0.4;
+  const hex: number[] = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+    hex.push(x + Math.cos(a) * r, y + Math.sin(a) * r);
+  }
+  scene.poly(hex).fill(COLORS.outpost).stroke({ color: 0x000000, width: 1, alpha: 0.5 });
+  const spin = state.time * 1.5;
+  for (let i = 0; i < level; i++) {
+    const a = spin + (i / level) * Math.PI * 2;
+    scene
+      .moveTo(x + Math.cos(a) * (r + 2), y + Math.sin(a) * (r + 2))
+      .lineTo(x + Math.cos(a) * (r + 5), y + Math.sin(a) * (r + 5))
+      .stroke({ color: COLORS.outpost, width: 1.5, alpha: 0.8 });
   }
 }
 

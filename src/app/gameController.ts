@@ -82,6 +82,14 @@ import { cachesFor, collectCache } from '../domain/travel/caches';
 import { boomEnded, rollBoom } from '../domain/trade/booms';
 import { planRoute } from '../domain/travel/route';
 import { anomalyAt } from '../domain/travel/anomalies';
+import {
+  buildOutpost,
+  collectOutpost,
+  storageOf,
+  storedAt,
+  upgradeOutpost,
+  type Outpost
+} from '../domain/trade/outposts';
 import { newAchievements } from '../domain/career/achievements';
 import { MAX_STAKE, stakeCost, totalDividends } from '../domain/economy/investments';
 import { shipStats } from '../domain/ship/ship';
@@ -150,7 +158,8 @@ export function createGameController({
       topStake: Math.max(0, ...state.holdings.map((h) => h.level)),
       credits: state.ship.credits,
       reputations: Object.values(state.reputation),
-      crew: state.crew.map((m) => m.level)
+      crew: state.crew.map((m) => m.level),
+      outposts: state.outposts.map((o) => o.level)
     });
     if (earned.length === 0) return;
     for (const achievement of earned) {
@@ -305,6 +314,11 @@ export function createGameController({
     });
     state.jumps++;
     state.stocks = restockSystem(to, seed, state.jumps);
+    for (const outpost of state.outposts) {
+      const cap = storageOf(outpost.level);
+      if (storedAt(outpost, state.jumps - 1) < cap && storedAt(outpost, state.jumps) >= cap)
+        fx({ kind: 'outpost', change: 'full', outpost, qty: cap });
+    }
     state.offers = {};
     state.recruits = {};
     payCrew();
@@ -387,6 +401,17 @@ export function createGameController({
   function weathered(before: number) {
     const lost = before - state.ship.hull;
     if (lost > 0) train('engineer', lost);
+  }
+
+  /** The captain's outpost on the planet the ship orbits, if any. */
+  function outpostHere(): Outpost | null {
+    const planet = orbitingPlanet(state);
+    if (!planet || state.jump) return null;
+    return state.outposts.find((o) => o.planetId === planet.id) ?? null;
+  }
+
+  function replaceOutpost(outpost: Outpost) {
+    state.outposts = state.outposts.map((o) => (o.planetId === outpost.planetId ? outpost : o));
   }
 
   function flyTo(target: FlightTarget) {
@@ -647,6 +672,47 @@ export function createGameController({
       fx({ kind: 'stake', holding });
       progress({ xp: Math.round(cost / 4) });
       say(`Stake in ${planet.name} raised to ${holding.level}.`);
+    },
+    /** Builds a refinery outpost on the planet the ship orbits. */
+    buildOutpost() {
+      const planet = orbitingPlanet(state);
+      if (!planet || state.jump || state.battle || state.encounter) return;
+      const result = buildOutpost(
+        state.ship,
+        currentSystem(state),
+        planet,
+        state.outposts,
+        state.jumps
+      );
+      if (!result.ok) return say(result.reason);
+      state.ship = result.ship;
+      state.outposts = [...state.outposts, result.outpost];
+      fx({ kind: 'outpost', change: 'built', outpost: result.outpost, qty: 0 });
+      progress({ xp: 120 });
+      say(`Outpost raised on ${planet.name}.`);
+    },
+    /** Upgrades the outpost on the planet the ship orbits. */
+    upgradeOutpost() {
+      const outpost = outpostHere();
+      if (!outpost) return;
+      const result = upgradeOutpost(state.ship, outpost, state.jumps);
+      if (!result.ok) return say(result.reason);
+      state.ship = result.ship;
+      replaceOutpost(result.outpost);
+      fx({ kind: 'outpost', change: 'upgraded', outpost: result.outpost, qty: 0 });
+      progress({ xp: 80 * result.outpost.level });
+      say(null);
+    },
+    /** Loads the gas the outpost on the orbited planet has stored. */
+    collectOutpost() {
+      const outpost = outpostHere();
+      if (!outpost) return;
+      const result = collectOutpost(state.ship, outpost, state.jumps);
+      if (!result.ok) return say(result.reason);
+      state.ship = result.ship;
+      replaceOutpost(result.outpost);
+      fx({ kind: 'outpost', change: 'collected', outpost: result.outpost, qty: result.qty });
+      say(null);
     },
     /** Signs on a recruit waiting where the ship is docked, for their fee. One officer per role. */
     hire(id: string) {

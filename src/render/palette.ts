@@ -33,6 +33,8 @@ export const COLORS = {
   /** Black holes: the accretion disk's hot inner and cool outer edge. */
   diskHot: 0xffc46b,
   diskCool: 0x9a5bff,
+  /** The captain's outposts. */
+  outpost: 0xffb347,
   /** Systems of factions that ban the captain. */
   hostile: 0xff5a6a
 };

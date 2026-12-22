@@ -76,6 +76,14 @@
         return ['herald'];
       case 'warp':
         return ['rank'];
+      case 'outpost':
+        return event.change === 'built'
+          ? ['contract']
+          : event.change === 'upgraded'
+            ? ['goal']
+            : event.change === 'collected'
+              ? ['cache']
+              : ['good'];
       case 'crew':
         return event.change === 'promoted'
           ? ['goal']

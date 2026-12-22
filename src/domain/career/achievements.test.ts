@@ -10,6 +10,7 @@ const context = (patch: Partial<AchievementContext> = {}): AchievementContext =>
   credits: 0,
   reputations: [],
   crew: [],
+  outposts: [],
   ...patch
 });
 
