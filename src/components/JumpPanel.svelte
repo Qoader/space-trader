@@ -48,6 +48,13 @@
         <span class="relation war">pirates {Math.round(space.piracy * 100)}%</span>
       </p>
     {/if}
+    {#if snapshot.selectedContact}
+      {@const c = snapshot.selectedContact}
+      <p class="contact-preview" style:--faction={c.color}>
+        <span class="contact-spark" aria-hidden="true">✶</span>
+        First contact with the {c.name}: <strong>+{c.credits.toLocaleString('en-US')} cr</strong>
+      </p>
+    {/if}
     {#if snapshot.selectedPrices}
       <p class="jump-prices" aria-label="Known prices">
         Pays

@@ -2334,3 +2334,33 @@ button.danger {
     opacity: 0;
   }
 }
+.contact-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0.2rem 0;
+  padding: 0.25rem 0.55rem;
+  border-radius: 0.5rem;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--faction) 22%, transparent),
+    transparent
+  );
+  font-size: 0.78rem;
+  animation: rise-in 0.35s var(--ease-spring);
+}
+.contact-preview strong {
+  color: var(--gold);
+}
+.contact-spark {
+  display: inline-block;
+  color: var(--faction);
+  text-shadow: 0 0 8px var(--faction);
+  animation: spark-spin 3s linear infinite;
+}
+@keyframes spark-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

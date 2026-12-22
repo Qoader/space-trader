@@ -589,6 +589,10 @@ describe('first contact', () => {
       .jumps.find(
         (j) => j.inRange && territoryOf(controller.state.galaxy, j.system)?.id === 'r0_0'
       )!;
+    controller.selectSystem(option.system.id);
+    expect(controller.getSnapshot().selectedContact).toMatchObject({
+      credits: firstContactReward(option.system.tier)
+    });
     controller.jumpTo(option.system.id);
     runFor(controller, JUMP_SECONDS + 0.1);
     const contact = controller.state.fx.find((e) => e.kind === 'contact');

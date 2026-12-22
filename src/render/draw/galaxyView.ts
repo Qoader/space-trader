@@ -22,7 +22,11 @@ import {
   isIndependent,
   type Faction
 } from '../../domain/politics/factions';
-import { cachedTerritoryShape, type TerritoryShape } from '../../domain/politics/territory';
+import {
+  cachedTerritoryShape,
+  territoryOf,
+  type TerritoryShape
+} from '../../domain/politics/territory';
 import { FRONTIER_REACH } from '../../domain/world/regions';
 import { HOSTILE_BELOW, reputationWith, standingFor } from '../../domain/politics/reputation';
 import { worldToScreen, type Viewport } from '../viewport';
@@ -60,9 +64,30 @@ export function drawGalaxyView(
     scene.circle(t.x, t.y, 9).stroke({ color: COLORS.selection, width: 2 });
   }
   drawHomeBorder(scene, state, viewport);
+  drawSelectedTerritory(scene, state, viewport);
   drawContractMarkers(scene, state, viewport, screen);
   drawBountyMarkers(scene, state, viewport, screen);
   drawShipMarker(shipLayer, state.ship.look, here);
+}
+
+/**
+ * The territory of the selected system, picked out: its border breathes in its faction's colour,
+ * so a tap on one star shows the whole power it belongs to.
+ */
+function drawSelectedTerritory(scene: Graphics, state: GameState, viewport: Viewport) {
+  if (!state.selectedSystemId) return;
+  const faction = territoryOf(state.galaxy, findSystem(state.galaxy, state.selectedSystemId));
+  if (!faction || faction.id === localTerritory(state)?.id) return;
+  const shape = cachedTerritoryShape(state.galaxy, faction);
+  if (!shape) return;
+  const border = shape.border;
+  const k = viewport.scale;
+  const breath = 0.5 + 0.5 * Math.sin(state.time * 3.5);
+  for (let i = 0; i < border.length; i += 4)
+    scene
+      .moveTo(viewport.centerX + border[i]! * k, viewport.centerY + border[i + 1]! * k)
+      .lineTo(viewport.centerX + border[i + 2]! * k, viewport.centerY + border[i + 3]! * k);
+  scene.stroke({ color: faction.color, width: 3 + 3 * breath, alpha: 0.12 + 0.2 * breath });
 }
 
 /**

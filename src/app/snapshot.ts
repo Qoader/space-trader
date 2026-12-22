@@ -79,6 +79,7 @@ import {
 import {
   claimOf,
   ETHOS_INFO,
+  firstContactReward,
   isCapital,
   factionOf,
   SIZE_INFO,
@@ -96,7 +97,7 @@ import {
   STANDINGS,
   type Standing
 } from '../domain/politics/reputation';
-import { spaceOf, type Space } from '../domain/politics/territory';
+import { spaceOf, territoryOf, type Space } from '../domain/politics/territory';
 import { ENCOUNTER_CHANCE, PIRATE_SHARE } from '../domain/travel/encounters';
 
 /** A crew member as the UI shows them. */
@@ -219,6 +220,8 @@ export type GameSnapshot = {
     | null;
   /** What kind of space the ship is in, and how likely an arrival here is to meet pirates. */
   space: SpaceView;
+  /** What entering the selected system's territory would pay, if its power is not met yet. */
+  selectedContact: { name: string; color: string; credits: number } | null;
   /** The same for the selected system, once scanned. */
   selectedSpace: SpaceView | null;
   /** The selected system's faction (scanned, inhabited systems only) and how it stands with the local one. */
@@ -334,6 +337,17 @@ function factionView(state: GameState, id: string): FactionView {
     next,
     fraction: next ? (reputation - standing.min) / (next.min - standing.min) : 1,
     hostile: reputation < HOSTILE_BELOW
+  };
+}
+
+function contactPreview(state: GameState, system: StarSystem): GameSnapshot['selectedContact'] {
+  if (!isScanned(state, system)) return null;
+  const faction = territoryOf(state.galaxy, system);
+  if (!faction || state.contacts.has(faction.id)) return null;
+  return {
+    name: faction.name,
+    color: cssColor(faction.color),
+    credits: firstContactReward(system.tier)
   };
 }
 
@@ -543,6 +557,7 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
     selectedJump,
     faction: territoryView(state, system),
     space: spaceView(state, system),
+    selectedContact: selectedJump ? contactPreview(state, selectedJump.system) : null,
     selectedSpace:
       selectedJump && isScanned(state, selectedJump.system)
         ? spaceView(state, selectedJump.system)
