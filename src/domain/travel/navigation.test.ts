@@ -14,6 +14,7 @@ const system = (id: string, x: number): StarSystem => ({
   belts: [],
   tier: 0,
   planets: [],
+  twinId: null,
   economy: {
     demand: { red: 'produces', green: 'neutral', blue: 'consumes' },
     basePrice: { red: 7, green: 11, blue: 17 }

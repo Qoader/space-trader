@@ -61,7 +61,8 @@ describe('generateGalaxy', () => {
     expect(new Set(systems.map((s) => s.id)).size).toBe(systems.length);
     const planetIds = new Set<string>();
     for (const system of systems) {
-      expect(system.planets.length).toBeGreaterThanOrEqual(2);
+      // A black hole's only body is the hole itself.
+      expect(system.planets.length).toBeGreaterThanOrEqual(system.starType === 'blackHole' ? 1 : 2);
       system.planets.forEach((planet, i) => {
         planetIds.add(planet.id);
         const previous = system.planets[i - 1];
@@ -188,7 +189,9 @@ describe('starColorFor', () => {
       const { r, g, b } = channels(c);
       return r > g && r > b ? 'red' : g > b ? 'green' : 'blue';
     };
-    const systems = systemsNear(generateGalaxy(1), origin, 300);
+    const systems = systemsNear(generateGalaxy(1), origin, 300).filter(
+      (s) => s.starType !== 'blackHole'
+    );
     for (const system of systems) {
       expect(dominant(system.starColor)).toBe(producedColour(system.economy));
     }

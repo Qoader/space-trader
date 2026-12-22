@@ -6,7 +6,8 @@ export const PLANET_COLORS: Record<PlanetKind, number> = {
   desert: 0xd9a55b,
   ice: 0xcfe8f5,
   lava: 0xe2542f,
-  gas: 0xc59ad6
+  gas: 0xc59ad6,
+  singularity: 0x000000
 };
 
 /** Each gas colour, as drawn on the map. */

@@ -315,10 +315,10 @@
             <small>Through the singularity · {fmt(event.distance)} ly</small>
             <strong>{event.systemName}</strong>
             <em class="fx-detail">
-              Uncharted space{event.damage > 0 ? ` · tidal forces cost ${event.damage} hull` : ''}
+              Out of its twin{event.damage > 0 ? ` · tidal forces cost ${event.damage} hull` : ''}
             </em>
           </span>
-          <span class="fx-reward xp">+{event.xp} xp</span>
+          {#if event.xp > 0}<span class="fx-reward xp">+{event.xp} xp</span>{/if}
         {:else if event.kind === 'territory'}
           <span
             class="fx-icon fx-flag"

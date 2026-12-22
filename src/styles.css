@@ -2310,6 +2310,11 @@ button.danger {
     rise-in 0.35s var(--ease-spring),
     dive-glow 2.2s ease-in-out infinite;
 }
+.dive-twin {
+  color: #c99bff;
+  font-size: 0.72rem;
+  font-weight: normal;
+}
 .dive-swirl {
   width: 1.1rem;
   height: 1.1rem;

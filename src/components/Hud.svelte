@@ -300,6 +300,11 @@
     {#if snapshot.blackHole}
       <button class="primary dive-button" onclick={() => controller.diveBlackHole()}>
         <span class="dive-swirl" aria-hidden="true"></span> Dive into the black hole
+        <small class="dive-twin">
+          {snapshot.blackHole.twinName ?? 'Unknown twin'} · {snapshot.blackHole.distance.toLocaleString(
+            'en-US'
+          )} ly
+        </small>
       </button>
     {/if}
     {#if snapshot.orbiting?.civilization && snapshot.faction.amnesty !== null && !snapshot.docked}

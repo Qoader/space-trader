@@ -95,10 +95,13 @@ levels) raise its output, its storage and the tier it refines, up to what the re
 map marks systems with your outposts with an amber square, and a banner tells you when a store
 fills up.
 
-Black holes lurk in about one empty system in sixteen (never near the start); sensors mark them
-on the map with a dark violet halo. Diving into one drags the ship down a spiral into the event
-horizon and flings it hundreds of light years around the galaxy into uncharted space, for some
-hull lost to tidal forces. The landing is always among systems your engine can jump between.
+Black holes are systems of their own: nothing but the hole, which the ship orbits on arrival.
+Sensors mark them on the map as a dark core in a violet halo. They come in twins, 280–400 ly
+apart (never in the start sector): diving into one drags the ship down a spiral into the event
+horizon and out of its twin, and diving into the twin brings it back, so a dive never strands the
+ship, whatever region it lands in. Each dive costs some hull to tidal forces; the first one out
+into a system never visited pays experience. Once you have been through both twins, the map
+joins them with a violet thread.
 
 While a captain is new (and whenever an outpost fills up or a delivery waits), a hint chip under
 the goals names the next useful step. Every payout throws a shower of coins into the credits
@@ -208,7 +211,8 @@ played out in the world.
     binary pairs and where their stars are at a given time.
   - Internal to `world/`: `starfield.ts` (where stars are: the continuous starfield grown cell
     by cell, range tiers; see [the plan](docs/procedural-generation.md)),
-    `systemGeneration.ts` (what a system holds), `names.ts`, `starColor.ts`.
+    `systemGeneration.ts` (what a system holds, star or black hole), `blackHoles.ts` (which
+    stars are black holes, and their twins), `names.ts`, `starColor.ts`.
 - `trade/market.ts`: the `Market` on a body (a settlement or a refinery), the per-planet
   stocks rebuilt on each arrival, its prices and the quotes it shows. `trade/trading.ts`: buying and selling gas. `trade/booms.ts`: market booms (where they start, their bonus and end). `trade/contracts.ts`: delivery contracts (which a settlement posts on each visit,
   their rewards, deadlines and delivery).
@@ -224,7 +228,7 @@ played out in the world.
   rewards, ranks and their sale bonus. Depends on no other slice: the controller feeds it.
 - `travel/caches.ts`: salvage caches: where they lie on each visit and what collecting one gives.
 - `travel/combat.ts`: space battles: foes, the round (your action, the foe's answer), loot.
-- `travel/singularities.ts`: black holes: where they are, where a dive lands, what it costs.
+- `travel/singularities.ts`: diving into black holes: how long it takes, what it costs.
 - `travel/bounties.ts`: wanted pirate captains: which settlement posts one, where they hide,
   the reward and the deadline.
 - `travel/encounters.ts`: what the ship may meet on arrival (pirates, derelicts, storms,

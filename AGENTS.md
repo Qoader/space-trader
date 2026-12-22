@@ -122,10 +122,19 @@ jumps)`) like contracts, and cleared on arrival. Seeds 3, 4, 10, 11 start with t
   system in jump range on the galaxy map, or a planet the ship does not orbit. The HUD has no
   planet or system lists and no "Galaxy map" button: tests tap `data-target` and zoom out with
   the wheel.
-- A black-hole dive is a jump with `warp: true`: it plays in the system view (the ship spirals in,
-  then the screen whites out) for `WARP_SECONDS`, not on the galaxy map, and arrives through the
-  same `arrive`. `warpTarget` only lands on systems of a tier the engine reaches (`tierReach`).
-  In Pixi, start each `arc` with a `moveTo`, or it is joined to the previous point by a line.
+- A black hole is a system (`starType: 'blackHole'`) whose only body is the hole itself, a
+  `Planet` of kind `singularity` at the centre (`orbitRadius` 0), so orbiting, arrival
+  (`outermostPlanet`) and saves work unchanged. Code that assumes a star with planets (orbit
+  zones, star colour after the produced gas, "at least two planets") must skip black holes.
+  `system.twinId` names its twin, which leads back (`world/blackHoles.ts`: pairs within 3×3
+  blocks of sectors, so a twin is found from its own block). Tests find one by filtering
+  `systemsNear(galaxy, origin, 500)` on that star type.
+- A black-hole dive is a jump with `warp: true` to `twinId`: it plays in the system view (the
+  ship spirals in, then the screen whites out) for `WARP_SECONDS`, not on the galaxy map, and
+  arrives through the same `arrive`. In Pixi, start each `arc` with a `moveTo`, or it is joined
+  to the previous point by a line.
+- `FX_KEPT` (12) is small: an arrival far from home can queue a dozen events (goals, ranks), so a
+  unit test that looks for one in `state.fx` should clear it just before.
 - A jump is not instant: `jumpTo` returns at once, but the ship arrives
   `JUMP_SECONDS` of game time later (unit tests `tick` past it). The galaxy map stays open
   throughout and after arrival; selecting systems, "Back to system" and zoom are ignored

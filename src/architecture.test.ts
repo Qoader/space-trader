@@ -56,7 +56,8 @@ const INTERNAL = [
   'src/domain/world/starfield.ts',
   'src/domain/world/systemGeneration.ts',
   'src/domain/world/names.ts',
-  'src/domain/world/starColor.ts'
+  'src/domain/world/starColor.ts',
+  'src/domain/world/blackHoles.ts'
 ];
 
 /** Packages any test may import, whatever its layer. */

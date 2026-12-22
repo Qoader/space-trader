@@ -54,6 +54,7 @@ export function siteProblem(
   planet: Planet,
   outposts: Outpost[]
 ): string | null {
+  if (planet.kind === 'singularity') return 'Nothing can be built on a black hole.';
   if (systemBodies(system).some((b) => b.civilization))
     return 'Settled systems do not allow outposts.';
   if (planet.refinery) return 'A refinery already stands here.';

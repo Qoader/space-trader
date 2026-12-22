@@ -1,14 +1,14 @@
 import type { Graphics } from 'pixi.js';
 import { scannedNear } from '../../domain/travel/exploration';
 import { findSystem, systemsNear } from '../../domain/world/galaxy';
-import { systemBodies } from '../../domain/world/system';
+import { systemBodies, type StarSystem } from '../../domain/world/system';
 import { shipStats } from '../../domain/ship/ship';
 import { JUMP_CHARGE_SECONDS, JUMP_TRAVEL_SECONDS } from '../../domain/travel/navigation';
 import { currentSystem, type GameState, type JumpInProgress } from '../../app/state';
 import { COLORS, GAS_COLORS } from '../palette';
 import { GAS_COLOURS } from '../../domain/economy/resources';
 import { anomalyAt } from '../../domain/travel/anomalies';
-import { blackHoleAt } from '../../domain/travel/singularities';
+import { isBlackHole } from '../../domain/travel/singularities';
 import { factionAt } from '../../domain/politics/factions';
 import { HOSTILE_BELOW, reputationWith } from '../../domain/politics/reputation';
 import { worldToScreen, type Viewport } from '../viewport';
@@ -201,6 +201,21 @@ export type WorldRect = { x0: number; y0: number; x1: number; y1: number };
  * Scanned systems are ringed if they have civilizations, and marked with a small diamond if they
  * have a refinery. Systems whose prices are known carry a chevron in the colour they pay most for.
  */
+/**
+ * A black hole: a dark core in a violet halo with a hot ring. Once the captain has been through
+ * both twins, a faint violet thread joins them.
+ */
+function drawBlackHoleMark(g: Graphics, state: GameState, viewport: Viewport, system: StarSystem) {
+  const p = worldToScreen(viewport, system.position);
+  if (system.twinId && state.visited.has(system.id) && state.visited.has(system.twinId)) {
+    const q = worldToScreen(viewport, findSystem(state.galaxy, system.twinId).position);
+    g.moveTo(p.x, p.y).lineTo(q.x, q.y).stroke({ color: COLORS.diskCool, width: 1, alpha: 0.3 });
+  }
+  g.circle(p.x, p.y, 8).fill({ color: COLORS.diskCool, alpha: 0.2 });
+  g.circle(p.x, p.y, 5).stroke({ color: COLORS.diskHot, width: 1.5, alpha: 0.9 });
+  g.circle(p.x, p.y, 3.5).fill(0x000000);
+}
+
 export function drawGalaxySystems(
   g: Graphics,
   state: GameState,
@@ -221,13 +236,9 @@ export function drawGalaxySystems(
     }
     if (state.outposts.some((o) => o.systemId === system.id))
       g.rect(p.x - 11, p.y + 5, 5, 5).fill(COLORS.outpost);
-    if (blackHoleAt(state.galaxy.seed, system)) {
-      // A black hole: a dark core in a violet halo, beside the star.
-      const x = p.x + 9;
-      const y = p.y + 7;
-      g.circle(x, y, 7).fill({ color: COLORS.diskCool, alpha: 0.18 });
-      g.circle(x, y, 4.5).stroke({ color: COLORS.diskHot, width: 1.5, alpha: 0.9 });
-      g.circle(x, y, 3).fill(0x000000);
+    if (isBlackHole(system)) {
+      drawBlackHoleMark(g, state, viewport, system);
+      continue;
     }
     g.circle(p.x, p.y, 3.5).fill(system.starColor);
     if (systemBodies(system).some((body) => body.civilization)) {

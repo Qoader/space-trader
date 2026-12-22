@@ -2,9 +2,13 @@ import type { PlanetKind } from './bodies';
 import type { Random } from '../../core/random';
 import type { Vec2 } from '../../core/vector';
 
-/** The kind of star at the heart of a system. Its hue still shows the gas the system produces. */
+/** The kinds of star systems are generated around. Their hue shows the gas the system produces. */
 export const STAR_TYPES = ['redDwarf', 'yellow', 'blueGiant', 'whiteDwarf'] as const;
-export type StarType = (typeof STAR_TYPES)[number];
+/**
+ * What lies at the heart of a system: a star, or a black hole (never drawn by `pickStarType`:
+ * black holes are placed in twins by `blackHoles.ts`, and their system holds nothing else).
+ */
+export type StarType = (typeof STAR_TYPES)[number] | 'blackHole';
 
 export type StarTypeInfo = {
   name: string;
@@ -64,6 +68,16 @@ export const STAR_TYPE_INFO: Record<StarType, StarTypeInfo> = {
     firstOrbit: [45, 60],
     spacing: [35, 50],
     habitable: [40, 85]
+  },
+  blackHole: {
+    name: 'Black hole',
+    weight: 0,
+    radius: [13, 13],
+    glow: 4,
+    planets: [0, 0],
+    firstOrbit: [0, 0],
+    spacing: [0, 0],
+    habitable: [0, 0]
   }
 };
 
@@ -135,7 +149,8 @@ export const REFINERY_KIND_WEIGHT: Record<PlanetKind, number> = {
   desert: 1,
   ice: 1,
   lava: 1,
-  gas: 4
+  gas: 4,
+  singularity: 0
 };
 
 /** Picks a key of `weights` with probability proportional to its weight. */

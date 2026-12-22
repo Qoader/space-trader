@@ -21,7 +21,8 @@
     <h2>{name}</h2>
     <p>
       {target.distance.toFixed(1)} ly{#if snapshot.selectedScanned}
-        · {starLabel(target.system)} · {target.system.planets.length} planets{/if}
+        · {starLabel(target.system)}{#if !snapshot.selectedBlackHole}
+          · {target.system.planets.length} planets{/if}{/if}
     </p>
     {#if snapshot.selectedFaction}
       {@const f = snapshot.selectedFaction}
@@ -57,7 +58,12 @@
       </p>
     {/each}
     {#if snapshot.selectedBlackHole}
-      <p class="jump-anomaly">◉ Black hole: dive in to be flung far across the galaxy.</p>
+      {@const hole = snapshot.selectedBlackHole}
+      <p class="jump-anomaly">
+        ◉ Its twin lies {hole.distance.toLocaleString('en-US')} ly away{hole.twinName
+          ? `: ${hole.twinName}`
+          : ''}. Dive in to cross, dive again to return.
+      </p>
     {/if}
     {#if snapshot.selectedAnomaly}
       <p class="jump-anomaly">✺ Sensor echo: an unclaimed anomaly. Be the first to visit.</p>

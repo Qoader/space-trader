@@ -1,6 +1,6 @@
 import { Application, Container, Graphics } from 'pixi.js';
 import { systemOuterRadius } from '../domain/world/system';
-import { blackHoleAt } from '../domain/travel/singularities';
+import { isBlackHole } from '../domain/travel/singularities';
 import { planetPosition } from '../domain/world/bodies';
 import type { GameController } from '../app/gameController';
 import { currentSystem } from '../app/state';
@@ -22,6 +22,8 @@ const MAX_FRAME_SECONDS = 0.1;
 const FADE_SECONDS = 0.25;
 /** World units shown beyond the outermost orbit in the system view. */
 const SYSTEM_VIEW_MARGIN = 70;
+/** How far a black hole's view reaches before the margin, in system units. */
+const BLACK_HOLE_VIEW_RADIUS = 60;
 /** Light years the galaxy map shows around the current system, fitted to the screen. */
 const GALAXY_MAP_RADIUS = 110;
 /** Light years the galaxy map may be panned away from the system it opened on. */
@@ -106,9 +108,10 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
     if (view === 'system') {
       return {
         ...screen,
+        // A black hole has a single body at the centre: frame its accretion disk instead.
         worldRadius:
-          (blackHoleAt(state.galaxy.seed, currentSystem(state))
-            ? systemOuterRadius(currentSystem(state)) + 60
+          (isBlackHole(currentSystem(state))
+            ? BLACK_HOLE_VIEW_RADIUS
             : systemOuterRadius(currentSystem(state))) + SYSTEM_VIEW_MARGIN
       };
     }

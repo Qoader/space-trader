@@ -3,7 +3,8 @@ import { createRandom, hashSeed } from '../../core/random';
 import { distance, type Vec2 } from '../../core/vector';
 import type { Planet } from './bodies';
 import { createStarfield, sectorsNear, sectorStars, TIER_WIDTH, type Starfield } from './starfield';
-import { generateSystem } from './systemGeneration';
+import { generateBlackHole, generateSystem } from './systemGeneration';
+import { sectorBlackHole } from './blackHoles';
 import type { StarSystem } from './system';
 
 /**
@@ -18,7 +19,7 @@ export type Galaxy = Starfield & { sectors: Map<string, StarSystem[]> };
  * discarded, since their ids would point into a different galaxy. `generation.test.ts` records
  * what each version builds.
  */
-export const GENERATOR_VERSION = 9;
+export const GENERATOR_VERSION = 10;
 
 /** Sectors kept in the cache; older ones are rebuilt when needed again. */
 const SECTOR_CACHE_LIMIT = 256;
@@ -62,13 +63,13 @@ export function findSystem(galaxy: Galaxy, id: string): StarSystem {
 /** Builds a sector's systems from the seed alone. */
 function buildSector(galaxy: Galaxy, cx: number, cy: number): StarSystem[] {
   const stars = sectorStars(galaxy, cx, cy);
-  return stars.map((s, i) =>
-    generateSystem(
-      createRandom(hashSeed(galaxy.seed, 'system', s.id)),
-      s,
-      cx === 0 && cy === 0 && i === 0
-    )
-  );
+  const hole = sectorBlackHole(galaxy, cx, cy);
+  return stars.map((s, i) => {
+    const random = createRandom(hashSeed(galaxy.seed, 'system', s.id));
+    return s.id === hole?.starId
+      ? generateBlackHole(random, s, hole.twinId)
+      : generateSystem(random, s, cx === 0 && cy === 0 && i === 0);
+  });
 }
 
 /**

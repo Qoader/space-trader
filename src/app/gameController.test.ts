@@ -612,22 +612,45 @@ describe('crew in play', () => {
 });
 
 describe('black holes in play', () => {
-  it('dives into a black hole and arrives far away', async () => {
-    const { blackHoleAt } = await import('../domain/travel/singularities');
+  it('dives into a black hole, comes out of its twin, and dives back', () => {
     const controller = createGameController({ seed: 1, speedMultiplier: 20 });
-    const hole = systemsNear(controller.state.galaxy, { x: 0, y: 0 }, 200).find((s) =>
-      blackHoleAt(1, s)
+    const hole = systemsNear(controller.state.galaxy, { x: 0, y: 0 }, 500).find(
+      (s) => s.starType === 'blackHole'
     )!;
-    const planet = outermostPlanet(hole);
+    const singularity = outermostPlanet(hole);
+    expect(singularity.kind).toBe('singularity');
     controller.state.systemId = hole.id;
-    controller.state.mode = { kind: 'orbiting', planetId: planet.id, phase: 0 };
+    controller.state.visited.add(hole.id);
+    controller.state.mode = { kind: 'orbiting', planetId: singularity.id, phase: 0 };
+    controller.dismissMessage();
+    expect(controller.getSnapshot().site).toBeNull();
     controller.diveBlackHole();
     expect(controller.getSnapshot().warping).toBe(true);
     runFor(controller, 3);
-    expect(controller.state.systemId).not.toBe(hole.id);
+    expect(controller.state.systemId).toBe(hole.twinId);
     expect(controller.state.jump).toBeNull();
+    expect(controller.state.mode).toMatchObject({
+      kind: 'orbiting',
+      planetId: outermostPlanet(currentSystem(controller.state)).id
+    });
     expect(controller.state.career.stats.warps).toBe(1);
-    expect(distance(currentSystem(controller.state).position, hole.position)).toBeGreaterThan(60);
+    expect(distance(currentSystem(controller.state).position, hole.position)).toBeGreaterThan(140);
+    expect(controller.getSnapshot().blackHole?.twinName).toBe(hole.name);
+
+    const warpXp = () => controller.state.fx.filter((e) => e.kind === 'warp').at(-1);
+    controller.state.fx = [];
+    controller.diveBlackHole();
+    runFor(controller, 3);
+    expect(controller.state.systemId).toBe(hole.id);
+    expect(controller.state.career.stats.warps).toBe(2);
+    // Back to a system already visited: the dive pays no experience again.
+    expect(warpXp()).toMatchObject({ xp: 0 });
+  });
+
+  it('cannot dive where there is no black hole', () => {
+    const controller = createGameController({ seed: 1, speedMultiplier: 20 });
+    controller.diveBlackHole();
+    expect(controller.state.jump).toBeNull();
   });
 });
 

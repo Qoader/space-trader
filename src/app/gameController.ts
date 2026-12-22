@@ -11,7 +11,7 @@ import { findSystem, generateGalaxy } from '../domain/world/galaxy';
 import { planetPosition } from '../domain/world/bodies';
 import { marketAt, restockSystem } from '../domain/trade/market';
 import { JUMP_SECONDS, jump } from '../domain/travel/navigation';
-import { blackHoleAt, diveDamage, WARP_SECONDS, warpTarget } from '../domain/travel/singularities';
+import { diveDamage, isBlackHole, WARP_SECONDS, WARP_XP } from '../domain/travel/singularities';
 import { RESOURCES, type ResourceId } from '../domain/economy/resources';
 import { newGameState, restoredState } from './newGame';
 import { saveGame, type SavedGame } from './save';
@@ -266,7 +266,8 @@ export function createGameController({
     if (warped) {
       const damage = diveDamage(state.ship, state.jumps, seed);
       state.ship = { ...state.ship, hull: state.ship.hull - damage };
-      const xp = 150;
+      // Only the first dive to each side pays: a pair of twins is not an experience mill.
+      const xp = state.visited.has(to.id) ? 0 : WARP_XP;
       fx({
         kind: 'warp',
         systemName: to.name,
@@ -459,18 +460,17 @@ export function createGameController({
       const system = currentSystem(state);
       if (mode.kind === 'orbiting') {
         const pose = orbitPose(findPlanet(system, mode.planetId), state.time, mode.phase);
-        const hole = state.jump?.warp ? blackHoleAt(seed, system) : null;
-        if (state.jump && hole) {
-          // Dragged in: the ship spirals down onto the event horizon.
+        if (state.jump?.warp && isBlackHole(system)) {
+          // Dragged in: the ship spirals down from its orbit onto the hole at the centre.
           const t = Math.min(1, (state.time - state.jump.startedAt) / WARP_SECONDS);
           const pull = t * t * (3 - 2 * t);
           const turn = pull * Math.PI * 5;
-          const dx = pose.position.x - hole.position.x;
-          const dy = pose.position.y - hole.position.y;
+          const dx = pose.position.x;
+          const dy = pose.position.y;
           const k = 1 - pull;
           const position = {
-            x: hole.position.x + (dx * Math.cos(turn) - dy * Math.sin(turn)) * k,
-            y: hole.position.y + (dx * Math.sin(turn) + dy * Math.cos(turn)) * k
+            x: (dx * Math.cos(turn) - dy * Math.sin(turn)) * k,
+            y: (dx * Math.sin(turn) + dy * Math.cos(turn)) * k
           };
           setPose({ position, heading: Math.atan2(dy, dx) + turn + Math.PI / 2 });
           return;
@@ -497,22 +497,15 @@ export function createGameController({
     /** The ship is always orbiting a planet or flying to one: there is no flying to a point. */
     flyToPlanet: (planetId: string) => flyTo({ kind: 'planet', planetId }),
 
-    /** Dives into the current system's black hole: a long warp to a distant, uncharted region. */
+    /** Dives into the black hole the ship orbits: it comes out of the hole's twin, far away. */
     diveBlackHole() {
       if (state.view !== 'system' || state.jump || state.encounter || state.battle) return;
       const system = currentSystem(state);
-      if (!blackHoleAt(seed, system)) return;
-      const to = warpTarget(galaxy, system, state.ship.parts.engine, state.jumps);
-      if (to.id === system.id) return say('The singularity is quiet. Nothing pulls you in.');
-      // A flight is abandoned: the ship is dragged from wherever it orbits.
-      if (state.mode.kind === 'flying') {
-        const planet = findPlanet(system, state.mode.target.planetId);
-        state.mode = { kind: 'orbiting', planetId: planet.id, phase: 0 };
-      }
+      if (!isBlackHole(system) || !system.twinId || state.mode.kind !== 'orbiting') return;
       state.docked = false;
       state.jump = {
         fromSystemId: system.id,
-        toSystemId: to.id,
+        toSystemId: system.twinId,
         startedAt: state.time,
         warp: true
       };

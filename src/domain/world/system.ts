@@ -23,6 +23,11 @@ export type StarSystem = {
   belts: Belt[];
   /** Gas offer and demand, shared by every planet of the system. */
   economy: SystemEconomy;
+  /**
+   * For a black hole (`starType: 'blackHole'`), the id of its twin, where a dive comes out;
+   * null for a star. A black hole's only body is itself (a `singularity`), which the ship orbits.
+   */
+  twinId: string | null;
 };
 
 /** Every planet and moon of a system, each planet followed by its moons. */

@@ -2,7 +2,16 @@ import type { Civilization } from '../economy/civilizations';
 import type { Refinery } from '../economy/refineries';
 import type { Vec2 } from '../../core/vector';
 
-export const PLANET_KINDS = ['rocky', 'ocean', 'desert', 'ice', 'lava', 'gas'] as const;
+/** `singularity` is the black hole of a black-hole system: the ship orbits it like a planet. */
+export const PLANET_KINDS = [
+  'rocky',
+  'ocean',
+  'desert',
+  'ice',
+  'lava',
+  'gas',
+  'singularity'
+] as const;
 export type PlanetKind = (typeof PLANET_KINDS)[number];
 
 /** A circular orbit around the system's centre, or around a planet for a moon. */

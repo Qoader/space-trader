@@ -91,7 +91,7 @@ core      core/                               no game knowledge
 | root     | everything                | `svelte`  |
 
 Some modules are private to their folder: `world/starfield.ts`, `world/systemGeneration.ts`,
-`world/names.ts` and `world/starColor.ts`. The rest of the game reaches the world through
+`world/blackHoles.ts`, `world/names.ts` and `world/starColor.ts`. The rest of the game reaches the world through
 `galaxy.ts`, `system.ts`, `bodies.ts` and `stars.ts`.
 
 ## What changed

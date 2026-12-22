@@ -15,7 +15,9 @@ import {
 } from './stars';
 import { distance } from '../../core/vector';
 
-const systems: StarSystem[] = systemsNear(generateGalaxy(12), { x: 0, y: 0 }, 600);
+const systems: StarSystem[] = systemsNear(generateGalaxy(12), { x: 0, y: 0 }, 600).filter(
+  (s) => s.starType !== 'blackHole'
+);
 
 describe('star systems', () => {
   it('come in every star type, each within its sizes and planet counts', () => {

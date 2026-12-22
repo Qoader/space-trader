@@ -261,6 +261,51 @@ export function generateSystem(
     },
     planets,
     belts,
-    economy
+    economy,
+    twinId: null
+  };
+}
+
+/** The tint of a black hole on the galaxy map: the glow of its accretion disk. */
+const BLACK_HOLE_COLOR = 0x9a5bff;
+
+/**
+ * A black hole system: nothing but the hole, one body at the centre that the ship orbits (and
+ * that jumps arrive at), leading to its twin `twinId`. No civilization, refinery or belt.
+ */
+export function generateBlackHole(
+  random: Random,
+  { id, position, tier }: StarSite,
+  twinId: string
+): StarSystem {
+  const name = starName(random);
+  const radius = STAR_TYPE_INFO.blackHole.radius[0];
+  const hole: Planet = {
+    id: `${id}-p0`,
+    name,
+    kind: 'singularity',
+    radius,
+    orbitRadius: 0,
+    orbitPeriod: 60,
+    orbitPhase: 0,
+    civilization: null,
+    refinery: null,
+    parentId: null,
+    parentOrbit: null,
+    moons: []
+  };
+  return {
+    id,
+    name,
+    position,
+    tier,
+    starType: 'blackHole',
+    starColor: BLACK_HOLE_COLOR,
+    starRadius: radius,
+    companion: null,
+    planets: [hole],
+    belts: [],
+    economy: generateEconomy(random),
+    twinId
   };
 }

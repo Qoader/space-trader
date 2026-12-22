@@ -7,7 +7,8 @@ import { jumpOption, jumpOptions, type JumpOption } from '../domain/travel/navig
 import { hullsOffered, stationServices, type StationServices } from '../domain/ship/shipyard';
 import { shipStats, type Ship, type ShipStats } from '../domain/ship/ship';
 import { findSystem } from '../domain/world/galaxy';
-import { systemBodies } from '../domain/world/system';
+import { systemBodies, type StarSystem } from '../domain/world/system';
+import { distance } from '../core/vector';
 import {
   contractSlots,
   currentGoal,
@@ -26,7 +27,7 @@ import { priceFor } from '../domain/economy/economy';
 import type { Boom } from '../domain/trade/booms';
 import { ACHIEVEMENTS } from '../domain/career/achievements';
 import { anomalyAt } from '../domain/travel/anomalies';
-import { blackHoleAt } from '../domain/travel/singularities';
+import { isBlackHole } from '../domain/travel/singularities';
 import { bountyJumpsLeft, type Bounty } from '../domain/travel/bounties';
 import {
   MAX_OUTPOST_LEVEL,
@@ -215,10 +216,10 @@ export type GameSnapshot = {
    */
   site: { kind: 'outpost'; outpost: OutpostView } | { kind: 'free'; cost: number } | null;
   /** Whether the current system holds a black hole, and whether the ship is diving into it. */
-  blackHole: boolean;
+  blackHole: BlackHoleView | null;
   warping: boolean;
   /** Whether the sensors see a black hole in the selected system. */
-  selectedBlackHole: boolean;
+  selectedBlackHole: BlackHoleView | null;
   /** Name of the system a jump under way is heading to. */
   jumpingTo: string | null;
   career: {
@@ -419,6 +420,21 @@ function bestKnownPrices(state: GameState): GameSnapshot['bestKnown'] {
   return best;
 }
 
+/**
+ * A black hole and where it leads: its twin's distance, and its name once the captain has been
+ * there (until then the far side is unknown).
+ */
+export type BlackHoleView = { twinName: string | null; distance: number };
+
+function blackHoleView(state: GameState, system: StarSystem): BlackHoleView | null {
+  if (!isBlackHole(system) || !system.twinId) return null;
+  const twin = findSystem(state.galaxy, system.twinId);
+  return {
+    twinName: state.visited.has(twin.id) ? twin.name : null,
+    distance: Math.round(distance(system.position, twin.position))
+  };
+}
+
 export function buildSnapshot(state: GameState, version: number): GameSnapshot {
   const system = currentSystem(state);
   const career = careerSnapshot(state);
@@ -515,12 +531,12 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
     hint: hintFor(state),
     outposts: state.outposts.map((o) => outpostView(o, state.jumps)),
     site: siteFor(state),
-    blackHole: blackHoleAt(state.galaxy.seed, system) !== null,
+    blackHole: blackHoleView(state, system),
     warping: state.jump?.warp === true,
     selectedBlackHole:
-      selectedJump !== null &&
-      isScanned(state, selectedJump.system) &&
-      blackHoleAt(state.galaxy.seed, selectedJump.system) !== null,
+      selectedJump && isScanned(state, selectedJump.system)
+        ? blackHoleView(state, selectedJump.system)
+        : null,
     jumpingTo:
       state.jump && !state.jump.warp ? findSystem(state.galaxy, state.jump.toSystemId).name : null,
     career,

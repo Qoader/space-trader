@@ -6,7 +6,7 @@ import { systemBodies } from '../../domain/world/system';
 import { currentSystem, type GameState } from '../../app/state';
 import { COLORS, PLANET_COLORS } from '../palette';
 import { worldToScreen, type Viewport } from '../viewport';
-import { blackHoleAt, WARP_SECONDS } from '../../domain/travel/singularities';
+import { isBlackHole, WARP_SECONDS } from '../../domain/travel/singularities';
 import { mixColor } from '../../core/color';
 
 /** Mean distance between neighbouring rocks of a belt, in system units. */
@@ -21,6 +21,11 @@ export function drawSystemView(scene: Graphics, state: GameState, viewport: View
   const s = viewport.scale;
   const centre = worldToScreen(viewport, { x: 0, y: 0 });
   scene.clear();
+  if (isBlackHole(system)) {
+    // Nothing but the hole: the ship orbits it at the centre.
+    drawBlackHole(scene, state, centre, system.starRadius, viewport);
+    return;
+  }
   const glow = STAR_TYPE_INFO[system.starType].glow;
   const stars = starsAt(
     { radius: system.starRadius, color: system.starColor },
@@ -55,8 +60,6 @@ export function drawSystemView(scene: Graphics, state: GameState, viewport: View
     const body = systemBodies(system).find((b) => b.id === outpost.planetId);
     if (body) drawOutpost(scene, state, body, viewport, outpost.level);
   }
-  const hole = blackHoleAt(state.galaxy.seed, system);
-  if (hole) drawBlackHole(scene, state, hole.position, hole.radius, viewport);
   if (state.contracts.some((c) => c.toSystemId === system.id)) {
     drawDeliveryMarkers(scene, state, viewport);
   }
@@ -69,11 +72,10 @@ export function drawSystemView(scene: Graphics, state: GameState, viewport: View
 function drawBlackHole(
   scene: Graphics,
   state: GameState,
-  position: { x: number; y: number },
+  p: { x: number; y: number },
   radius: number,
   viewport: Viewport
 ) {
-  const p = worldToScreen(viewport, position);
   const warp = state.jump?.warp
     ? Math.min(1, (state.time - state.jump.startedAt) / WARP_SECONDS)
     : 0;
