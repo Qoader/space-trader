@@ -12,6 +12,7 @@ import { drawSystemView } from './draw/systemView';
 import { attachGestures, createGestureRecognizer } from './gestures';
 import { planetAt, systemAt } from './hitTest';
 import { COLORS } from './palette';
+import { createParticles } from './particles';
 import { screenToWorld, worldToScreen, type Viewport } from './viewport';
 
 export type GameRuntime = { destroy: () => void };
@@ -41,9 +42,61 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
   const scene = new Graphics();
   const systems = createGalaxySystemsLayer();
   const shipLayer = new Graphics();
+  const particleLayer = new Graphics();
+  const particles = createParticles();
   /** The map itself, faded in after a view switch; the starfield stays put. */
   const content = new Container();
-  content.addChild(scene, systems.layer, shipLayer);
+  content.addChild(scene, systems.layer, particleLayer, shipLayer);
+  // Events already queued when the view opens were celebrated before.
+  let lastFx = state.fx.at(-1)?.id ?? 0;
+  let lastSystemId = state.systemId;
+
+  /** Bursts for the events the controller queued since the last frame. */
+  function emitForEvents(scale: number) {
+    const at = state.shipPosition;
+    const px = (n: number) => n / scale;
+    if (state.systemId !== lastSystemId) {
+      lastSystemId = state.systemId;
+      particles.clear();
+      particles.burst(at, {
+        count: 36,
+        colors: [COLORS.shipEngine, 0xffffff],
+        speed: px(160),
+        life: 0.9
+      });
+    }
+    for (const event of state.fx) {
+      if (event.id <= lastFx) continue;
+      if (event.kind === 'cache')
+        particles.burst(at, {
+          count: 30,
+          colors: [COLORS.cache, 0xffffff],
+          speed: px(140),
+          life: 1
+        });
+      else if (event.kind === 'sale' && event.profit > 0)
+        particles.burst(at, { count: 14, colors: [0xffd36e, 0xfff3c4], speed: px(90), life: 0.8 });
+      else if (event.kind === 'goal' || event.kind === 'contract')
+        particles.burst(at, {
+          count: 40,
+          colors: [0xffd36e, 0x7cf2b0, 0xff7ad9, 0x58c4ff],
+          speed: px(200),
+          life: 1.2,
+          size: 3
+        });
+      else if (event.kind === 'rank')
+        particles.burst(at, {
+          count: 80,
+          colors: [0xffd36e, 0xffffff],
+          speed: px(260),
+          life: 1.6,
+          size: 3.5
+        });
+      else if (event.kind === 'notice' && event.tone === 'bad')
+        particles.burst(at, { count: 24, colors: [0xff7a8a, 0xffb36b], speed: px(150), life: 0.7 });
+    }
+    lastFx = Math.max(lastFx, state.fx.at(-1)?.id ?? 0);
+  }
   const root = new Container();
   root.addChild(stars, content);
 
@@ -119,9 +172,17 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
         width: app.screen.width,
         height: app.screen.height
       });
+      particleLayer.clear();
+      // Events on the map are celebrated by the HUD alone.
+      lastFx = Math.max(lastFx, state.fx.at(-1)?.id ?? 0);
     } else {
       systems.hide();
       drawSystemView(scene, state, viewport);
+      emitForEvents(viewport.scale);
+      if (state.mode.kind === 'flying')
+        particles.exhaust(state.shipPosition, state.shipHeading, COLORS.shipEngine, viewport.scale);
+      particles.update(dt);
+      particles.draw(particleLayer, viewport);
       drawShip(shipLayer, state, viewport);
     }
   };

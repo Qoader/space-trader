@@ -192,6 +192,8 @@ Rendering (`src/render/`):
   by Pixi (`draw/ship.ts`) and as SVG by the shipyard preview (`components/ShipPreview.svelte`).
 - `galaxySystemsLayer.ts`: the galaxy map's systems, drawn around the screen and moved on pan
   instead of being rebuilt each frame.
+- `particles.ts`: decorative particles of the system view (engine exhaust, bursts for caches,
+  profitable sales, goals, ranks, bad outcomes and arrivals), in world coordinates.
 - `viewport.ts`: pure world ↔ screen mapping. `palette.ts`: colours.
 
 Platform (`src/platform/`): `sound.ts` synthesizes the sound effects with WebAudio (no audio
