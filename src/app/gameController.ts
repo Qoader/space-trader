@@ -11,7 +11,7 @@ import { findSystem, generateGalaxy } from '../domain/world/galaxy';
 import { planetPosition } from '../domain/world/bodies';
 import { marketAt, restockSystem } from '../domain/trade/market';
 import { JUMP_SECONDS, jump } from '../domain/travel/navigation';
-import { diveDamage, isBlackHole, WARP_SECONDS, WARP_XP } from '../domain/travel/singularities';
+import { diveDamage, isBlackHole, WARP_SECONDS } from '../domain/travel/singularities';
 import { RESOURCES, type ResourceId } from '../domain/economy/resources';
 import { newGameState, restoredState } from './newGame';
 import { saveGame, type SavedGame } from './save';
@@ -48,20 +48,10 @@ import {
   standingFor
 } from '../domain/politics/reputation';
 import { buy, sell } from '../domain/trade/trading';
-import {
-  advanceCareer,
-  boomSlots,
-  contractBonus,
-  contractSlots,
-  escapeBonus,
-  NEW_SYSTEM_XP,
-  rankFor,
-  type CareerProgress
-} from '../domain/career/career';
+import { advanceCareer, type CareerProgress } from '../domain/career/career';
 import { distance } from '../core/vector';
-import { streakBonus, streakOnArrival, streakOnSale } from '../domain/career/streak';
 import type { FxEvent } from './state';
-import { contractsOffered, deliver, isExpired } from '../domain/trade/contracts';
+import { CONTRACT_SLOTS, contractsOffered, deliver, isExpired } from '../domain/trade/contracts';
 import {
   encounterOnArrival,
   patrolOnArrival,
@@ -79,7 +69,6 @@ import {
 } from '../domain/travel/combat';
 import { createRandom, hashSeed } from '../core/random';
 import { cachesFor, collectCache } from '../domain/travel/caches';
-import { boomEnded, rollBoom } from '../domain/trade/booms';
 import { planRoute } from '../domain/travel/route';
 import { anomalyAt } from '../domain/travel/anomalies';
 import { BOUNTY_SLOTS, bountyExpired, bountyOffered } from '../domain/travel/bounties';
@@ -150,11 +139,10 @@ export function createGameController({
     checkAchievements();
   }
 
-  /** Awards any achievement just earned; each pays experience, which may promote in turn. */
+  /** Notes any achievement just earned. */
   function checkAchievements() {
     const earned = newAchievements(state.achievements, {
       stats: state.career.stats,
-      streak: state.streak.count,
       stakes: state.holdings.length,
       topStake: Math.max(0, ...state.holdings.map((h) => h.level)),
       credits: state.ship.credits,
@@ -165,15 +153,10 @@ export function createGameController({
     if (earned.length === 0) return;
     for (const achievement of earned) {
       state.achievements.add(achievement.id);
-      const { name, detail, icon, xp } = achievement;
-      fx({ kind: 'achievement', name, detail, icon, xp });
+      const { name, detail, icon } = achievement;
+      fx({ kind: 'achievement', name, detail, icon });
     }
-    progress({ xp: earned.reduce((sum, a) => sum + a.xp, 0) });
   }
-
-  /** What sales of `resource` pay on top of the market price: rank, streak and any boom here. */
-  const rank = () => rankFor(state.career.xp);
-  const bonus = (resource: ResourceId) => saleBonusFor(state, resource);
 
   /**
    * Changes the standing with a faction (and, by spillover, its neighbours); a standing crossed
@@ -191,14 +174,6 @@ export function createGameController({
     const own = result.changes.find((c) => c.faction.id === factionId);
     if (result.changes.length > 0) checkAchievements();
     return own ? own.to - own.from : 0;
-  }
-
-  /** A profitable sale or delivery: the streak may grow. */
-  function countSale() {
-    const result = streakOnSale(state.streak, state.systemId);
-    state.streak = result.streak;
-    if (result.grew && result.streak.count >= 2)
-      fx({ kind: 'streak', count: result.streak.count, bonus: streakBonus(result.streak) });
   }
 
   /** Crew of `role` learn from what just happened; level-ups are celebrated. */
@@ -266,23 +241,19 @@ export function createGameController({
     if (warped) {
       const damage = diveDamage(state.ship, state.jumps, seed);
       state.ship = { ...state.ship, hull: state.ship.hull - damage };
-      // Only the first dive to each side pays: a pair of twins is not an experience mill.
-      const xp = state.visited.has(to.id) ? 0 : WARP_XP;
       fx({
         kind: 'warp',
         systemName: to.name,
         distance: Math.round(distance(from.position, to.position)),
-        damage,
-        xp
+        damage
       });
-      progress({ stats: { warps: 1 }, xp });
+      progress({ warps: 1 });
     }
     state.systemId = to.id;
     const discovered = !state.visited.has(to.id);
     state.visited.add(to.id);
     const explore = 1 + crewBonus(state.crew).explore;
-    const discoveryXp = Math.round(NEW_SYSTEM_XP * explore);
-    if (discovered) fx({ kind: 'discovery', systemName: to.name, xp: discoveryXp });
+    if (discovered) fx({ kind: 'discovery', systemName: to.name });
     const territory = territoryOf(seed, to);
     state.reputation = meet(state.reputation, territory.id);
     if (territory.id !== fromTerritory.id)
@@ -292,7 +263,9 @@ export function createGameController({
         standing: standingFor(reputationWith(state.reputation, territory.id))
       });
     if (discovered && territory.ethos === 'scholarly') shiftReputation(territory.id, 2);
-    const anomaly = discovered ? anomalyAt(seed, to) : null;
+    const found = discovered ? anomalyAt(seed, to) : null;
+    // The scout's eye gets more out of a find.
+    const anomaly = found && { ...found, credits: Math.round(found.credits * explore) };
     if (anomaly) {
       state.ship = { ...state.ship, credits: state.ship.credits + anomaly.credits };
       fx({ kind: 'anomaly', anomaly, systemName: to.name });
@@ -303,16 +276,10 @@ export function createGameController({
       fx({ kind: 'dividend', amount: dividends });
     }
     progress({
-      stats: {
-        profit: dividends,
-        anomalies: anomaly ? 1 : 0,
-        visited: discovered ? 1 : 0,
-        farthest: Math.round(distance(to.position, { x: 0, y: 0 }))
-      },
-      xp:
-        (discovered ? discoveryXp : 0) +
-        Math.round(dividends / 2) +
-        Math.round((anomaly?.xp ?? 0) * explore)
+      profit: dividends,
+      anomalies: anomaly ? 1 : 0,
+      visited: discovered ? 1 : 0,
+      farthest: Math.round(distance(to.position, { x: 0, y: 0 }))
     });
     state.jumps++;
     state.stocks = restockSystem(to, seed, state.jumps);
@@ -331,9 +298,6 @@ export function createGameController({
     payCrew();
     train('pilot', 12);
     if (discovered) train('scout', anomaly ? 90 : 30);
-    const cooled = streakOnArrival(state.streak);
-    state.streak = cooled.streak;
-    if (cooled.broke >= 2) fx({ kind: 'streak-lost', count: cooled.broke });
     for (const contract of state.contracts.filter((c) => isExpired(c, state.jumps))) {
       fx({ kind: 'expired', contract });
       const client = territoryOf(seed, findSystem(galaxy, contract.toSystemId));
@@ -361,24 +325,8 @@ export function createGameController({
         reward: wanted.reward
       }) ??
       patrol ??
-      (encounter?.kind === 'pirates'
-        ? { ...encounter, escape: Math.min(0.95, encounter.escape + escapeBonus(rank())) }
-        : encounter);
+      encounter;
     state.caches = cachesFor(seed, to, state.jumps, state.ship);
-    state.booms = state.booms.filter((b) => !boomEnded(b, state.jumps));
-    const boom = rollBoom(
-      galaxy,
-      to,
-      state.ship,
-      state.jumps,
-      state.booms,
-      false,
-      boomSlots(rank())
-    );
-    if (boom) {
-      state.booms = [...state.booms, boom];
-      fx({ kind: 'boom', boom });
-    }
     const planet = outermostPlanet(to);
     const p = planetPosition(planet, state.time);
     const phase = orbitPhaseAt(Math.atan2(p.y, p.x), state.time);
@@ -486,10 +434,17 @@ export function createGameController({
       const cache = state.caches.find((c) => c.planetId === planetId);
       if (cache) {
         state.caches = state.caches.filter((c) => c !== cache);
-        const collected = collectCache(state.ship, cache);
+        // The scout's eye gets more out of a pod of credits.
+        const found =
+          cache.kind === 'credits'
+            ? {
+                ...cache,
+                amount: Math.round(cache.amount * (1 + crewBonus(state.crew).explore))
+              }
+            : cache;
+        const collected = collectCache(state.ship, found);
         state.ship = collected.ship;
-        fx({ kind: 'cache', cache, got: collected.got });
-        progress({ xp: collected.xp });
+        fx({ kind: 'cache', cache: found, got: collected.got });
       }
       say(`Orbiting ${findPlanet(system, planetId).name}.`);
     },
@@ -531,7 +486,6 @@ export function createGameController({
       if (market.kind === 'settlement' && !state.known.has(state.systemId))
         state.known = new Set([...state.known, state.systemId]);
       if (market.kind === 'settlement' && !state.offers[planet.id]) {
-        const extra = 1 + contractBonus(rank());
         const offers = contractsOffered(
           galaxy,
           currentSystem(state),
@@ -542,8 +496,7 @@ export function createGameController({
           state.jumps
         ).map((c) => ({
           ...c,
-          reward:
-            Math.round((c.reward * (extra + (localStanding(state)?.contractBonus ?? 0))) / 5) * 5
+          reward: Math.round((c.reward * (1 + (localStanding(state)?.contractBonus ?? 0))) / 5) * 5
         }));
         state.offers = { ...state.offers, [planet.id]: offers };
       }
@@ -635,7 +588,7 @@ export function createGameController({
         currentSystem(state).economy,
         resource,
         qty,
-        bonus(resource)
+        saleBonusFor(state)
       );
       if (!result.ok) return say(result.reason);
       state.ship = result.ship;
@@ -647,8 +600,7 @@ export function createGameController({
           : 0;
       fx({ kind: 'sale', resource, qty, profit: result.profit, rep });
       if (result.profit > 0) train('trader', Math.min(150, Math.max(3, result.profit / 5)));
-      if (result.profit > 0) countSale();
-      progress({ stats: { profit, sales: 1, bestSale: profit }, xp: profit });
+      progress({ profit, sales: 1, bestSale: profit });
       say(`Sold ${qty} ${RESOURCES[resource].name}.`);
     },
     repair: () =>
@@ -664,7 +616,7 @@ export function createGameController({
       const faction = localFaction(state);
       if (faction) shiftReputation(faction.id, 2);
       state.ship = result.ship;
-      progress({ stats: { parts: 1 }, xp: Math.round(offer.price / 4) });
+      progress({ parts: 1 });
       say(`${offer.name} fitted.`);
     },
     /** Changes the hull shape or paint, for a price, at the shipyard the ship is docked at. */
@@ -692,7 +644,7 @@ export function createGameController({
       state.ship = { ...state.ship, credits: state.ship.credits - cost };
       state.holdings = [...state.holdings.filter((h) => h.planetId !== planet.id), holding];
       fx({ kind: 'stake', holding });
-      progress({ xp: Math.round(cost / 4) });
+      checkAchievements();
       say(`Stake in ${planet.name} raised to ${holding.level}.`);
     },
     /** Builds a refinery outpost on the planet the ship orbits. */
@@ -710,7 +662,7 @@ export function createGameController({
       state.ship = result.ship;
       state.outposts = [...state.outposts, result.outpost];
       fx({ kind: 'outpost', change: 'built', outpost: result.outpost, qty: 0 });
-      progress({ xp: 120 });
+      checkAchievements();
       say(`Outpost raised on ${planet.name}.`);
     },
     /** Upgrades the outpost on the planet the ship orbits. */
@@ -722,7 +674,7 @@ export function createGameController({
       state.ship = result.ship;
       replaceOutpost(result.outpost);
       fx({ kind: 'outpost', change: 'upgraded', outpost: result.outpost, qty: 0 });
-      progress({ xp: 80 * result.outpost.level });
+      checkAchievements();
       say(null);
     },
     /** Loads the gas the outpost on the orbited planet has stored. */
@@ -782,9 +734,8 @@ export function createGameController({
       const { planet } = docked();
       const offer = state.offers[planet.id]?.find((c) => c.id === id);
       if (!offer) return say('That contract is no longer posted.');
-      const slots = contractSlots(rank());
-      if (state.contracts.length >= slots)
-        return say(`You can run at most ${slots} contracts at once.`);
+      if (state.contracts.length >= CONTRACT_SLOTS)
+        return say(`You can run at most ${CONTRACT_SLOTS} contracts at once.`);
       state.contracts = [...state.contracts, offer];
       state.offers = {
         ...state.offers,
@@ -807,11 +758,7 @@ export function createGameController({
       const client = localFaction(state);
       if (client) shiftReputation(client.id, client.ethos === 'zealot' ? 8 : 4);
       fx({ kind: 'contract', contract, profit });
-      countSale();
-      progress({
-        stats: { contracts: 1, rushes: contract.rush ? 1 : 0, profit },
-        xp: profit + 50 * contract.hops
-      });
+      progress({ contracts: 1, rushes: contract.rush ? 1 : 0, profit });
       say(`Contract fulfilled: ${contract.reward} cr.`);
     },
     /** Answers the encounter met on arrival: accept (pay, salvage, answer) or refuse (run, leave). */
@@ -853,9 +800,7 @@ export function createGameController({
         );
         state.battle = startBattle(state.ship, foe, {
           bounty: pirates ? encounter.bounty : Math.round(encounter.fine * 0.8),
-          escape: pirates
-            ? encounter.escape
-            : Math.min(0.9, 0.3 + 0.08 * state.ship.parts.engine + escapeBonus(rank())),
+          escape: pirates ? encounter.escape : Math.min(0.9, 0.3 + 0.08 * state.ship.parts.engine),
           factionId: pirates ? localTerritory(state).id : encounter.factionId,
           boost: {
             attack: crewBonus(state.crew).attack,
@@ -880,8 +825,8 @@ export function createGameController({
       state.encounter = null;
       fx({ kind: 'notice', tone: result.tone, title: result.title, detail: result.detail });
       if (met.kind === 'patrol') shiftReputation(met.factionId, 6);
-      progress({ stats: { encounters: result.rescued ? 0 : 1 }, xp: result.xp });
-      say(null);
+      progress({ encounters: result.rescued ? 0 : 1 });
+      say(`${result.title}: ${result.detail}`);
     },
     /** Plays one round of the battle under way. */
     battleAction(action: BattleAction) {
@@ -903,7 +848,7 @@ export function createGameController({
       if (wanted && outcome === 'won') {
         state.bounties = state.bounties.filter((b) => b !== wanted);
         fx({ kind: 'bounty', change: 'claimed', bounty: wanted });
-        progress({ stats: { bounties: 1 } });
+        progress({ bounties: 1 });
       }
       if (outcome === 'won' || outcome === 'routed') {
         const credits = outcome === 'won' ? bounty : Math.round(bounty / 2);
@@ -913,19 +858,15 @@ export function createGameController({
         const rep = pirates ? (militarist ? 8 : 4) : -8;
         shiftReputation(factionId, outcome === 'won' ? rep : rep / 2);
         train('gunner', outcome === 'won' ? 60 : 30);
-        progress({
-          stats: { encounters: 1, victories: 1 },
-          xp: Math.round(credits / 2) + (outcome === 'won' ? 40 : 15)
-        });
+        progress({ encounters: 1, victories: 1 });
       } else if (outcome === 'lost') {
         state.ship = rescue(state.ship);
         fx({ kind: 'battle', outcome, foe: foe.name, credits: 0 });
         fx({ kind: 'notice', tone: 'bad', title: 'Shot down', detail: RESCUE_DETAIL });
-        progress({ xp: 10 });
       } else {
         fx({ kind: 'battle', outcome, foe: foe.name, credits: 0 });
         train('pilot', 40);
-        progress({ stats: { encounters: 1 }, xp: 10 });
+        progress({ encounters: 1 });
       }
       say(result.battle.loot ? `Loot: ${lootLabel(result.battle.loot)}.` : null);
     },

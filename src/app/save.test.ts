@@ -134,4 +134,22 @@ describe('save migrations', () => {
     expect(migrated).toMatchObject({ saveVersion: SAVE_VERSION, reputation: {}, battle: null });
     expect(migrated?.ship.parts.weapons).toBe(0);
   });
+
+  it('drops experience, the streak, booms and nav-data caches from a version 22 save', () => {
+    const saved = createGameController({ seed: 5 }).save() as Record<string, unknown>;
+    const old = {
+      ...saved,
+      saveVersion: 22,
+      career: { ...(saved.career as object), xp: 300 },
+      streak: { count: 2, heat: 3, lastSystemId: null },
+      booms: [],
+      caches: [{ planetId: 'p', kind: 'data', xp: 40 }]
+    };
+    const migrated = parseSave(JSON.stringify(old));
+    expect(migrated).not.toBeNull();
+    expect(migrated).not.toHaveProperty('streak');
+    expect(migrated).not.toHaveProperty('booms');
+    expect(migrated?.career).not.toHaveProperty('xp');
+    expect(migrated?.caches).toEqual([]);
+  });
 });

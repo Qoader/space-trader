@@ -52,7 +52,7 @@ export type CrewBonus = {
   repair: number;
   /** Added to escape chances, and to dodging in battle (half). */
   escape: number;
-  /** Multiplies experience from new systems and anomalies. */
+  /** Added to the credits of anomalies and salvage caches found. */
   explore: number;
 };
 
@@ -83,7 +83,7 @@ export function roleEffect(role: RoleId, level: number): string {
     case 'trader':
       return `Sales +${Math.round(one.saleBonus * 100)}%`;
     case 'scout':
-      return `+${Math.round(one.explore * 100)}% exploration xp`;
+      return `+${Math.round(one.explore * 100)}% anomaly and salvage credits`;
   }
 }
 

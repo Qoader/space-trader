@@ -87,14 +87,6 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
           life: 1.2,
           size: 3
         });
-      else if (event.kind === 'rank')
-        particles.burst(at, {
-          count: 80,
-          colors: [0xffd36e, 0xffffff],
-          speed: px(260),
-          life: 1.6,
-          size: 3.5
-        });
       else if (event.kind === 'notice' && event.tone === 'bad')
         particles.burst(at, { count: 24, colors: [0xff7a8a, 0xffb36b], speed: px(150), life: 0.7 });
     }

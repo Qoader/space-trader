@@ -248,7 +248,7 @@ describe('refineries', () => {
 });
 
 describe('career', () => {
-  it('counts a new system, charts it and pays its experience', () => {
+  it('counts a new system and charts it', () => {
     const controller = createGameController({ seed: 1 });
     controller.showGalaxy();
     const option = controller.getSnapshot().jumps.find((j) => j.inRange)!;
@@ -257,7 +257,6 @@ describe('career', () => {
     const { career, fx } = controller.getSnapshot();
     expect(career.stats.visited).toBe(2);
     expect(career.stats.farthest).toBeGreaterThan(0);
-    expect(career.xp).toBeGreaterThan(0);
     expect(fx.find((e) => e.kind === 'discovery')).toMatchObject({
       systemName: option.system.name
     });
@@ -281,7 +280,7 @@ describe('career', () => {
     expect(ship.credits).toBeGreaterThan(credits + career.stats.profit);
   });
 
-  it('awards achievements once, for their experience', () => {
+  it('awards achievements once', () => {
     const controller = createGameController({ seed: 1 });
     controller.dock();
     const gas = producedGas(controller);
@@ -358,20 +357,18 @@ describe('encounters', () => {
   });
 });
 
-describe('trade streak', () => {
-  it('grows on a profitable sale and raises the price of the next one', () => {
+describe('fixed prices', () => {
+  it('pays the same for an import however many profitable sales came before', () => {
     const controller = createGameController({ seed: 1 });
     controller.dock();
-    const gas = producedGas(controller);
+    const { economy } = controller.getSnapshot().system;
+    const gas: ResourceId = `${GAS_COLOURS.find((c) => economy.demand[c] !== 'produces')!}1`;
     controller.state.ship = { ...controller.state.ship, cargo: { [gas]: 10 }, paid: { [gas]: 1 } };
-    const before = controller.getSnapshot().quotes.find((q) => q.resource === gas)!.sell!;
-    controller.sell(gas, 1);
-    const snapshot = controller.getSnapshot();
-    expect(snapshot.career.streak.count).toBe(1);
-    expect(snapshot.career.streak.countedHere).toBe(true);
-    // Bonuses apply to imports only: the produced colour never sells above its base price.
-    expect(snapshot.quotes.find((q) => q.resource === gas)!.sell!).toBe(before);
-    expect(snapshot.career.totalBonus).toBeGreaterThan(0);
+    controller.dismissMessage();
+    const price = () => controller.getSnapshot().quotes.find((q) => q.resource === gas)!.sell!;
+    const before = price();
+    for (let i = 0; i < 5; i++) controller.sell(gas, 1);
+    expect(price()).toBe(before);
   });
 });
 
@@ -415,15 +412,6 @@ describe('trade intel', () => {
     expect(controller.getSnapshot().bestKnown[gas]?.systemName).toBe(
       findSystem(controller.state.galaxy, home).name
     );
-  });
-});
-
-describe('market booms', () => {
-  it('starts a new game with a boom, which raises sale prices of its colour there', () => {
-    const controller = createGameController({ seed: 1 });
-    const [boom] = controller.state.booms;
-    expect(boom).toBeDefined();
-    expect(controller.getSnapshot().booms[0]!.jumpsLeft).toBeGreaterThan(0);
   });
 });
 
@@ -637,14 +625,12 @@ describe('black holes in play', () => {
     expect(distance(currentSystem(controller.state).position, hole.position)).toBeGreaterThan(140);
     expect(controller.getSnapshot().blackHole?.twinName).toBe(hole.name);
 
-    const warpXp = () => controller.state.fx.filter((e) => e.kind === 'warp').at(-1);
     controller.state.fx = [];
     controller.diveBlackHole();
     runFor(controller, 3);
     expect(controller.state.systemId).toBe(hole.id);
     expect(controller.state.career.stats.warps).toBe(2);
-    // Back to a system already visited: the dive pays no experience again.
-    expect(warpXp()).toMatchObject({ xp: 0 });
+    expect(controller.state.fx.some((e) => e.kind === 'warp')).toBe(true);
   });
 
   it('cannot dive where there is no black hole', () => {

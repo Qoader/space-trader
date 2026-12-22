@@ -83,24 +83,6 @@
         </span>
       </button>
     {/key}
-    {#if snapshot.career.streak.count > 0}
-      {@const streak = snapshot.career.streak}
-      {#key streak.count}
-        <span
-          class="streak"
-          class:cold={streak.heat <= 1 && !streak.countedHere}
-          title="Trade streak: sales pay +{Math.round(streak.bonus * 100)}%"
-        >
-          <span class="streak-flame" aria-hidden="true">🔥</span>×{streak.count}
-          <span class="streak-bonus">+{Math.round(streak.bonus * 100)}%</span>
-          <span class="streak-heat" aria-label="{streak.heat} jumps before it cools">
-            {#each Array.from({ length: streak.maxHeat }, (_, i) => i) as i (i)}
-              <i class:lit={i < streak.heat}></i>
-            {/each}
-          </span>
-        </span>
-      {/key}
-    {/if}
     <span class="seed">Galaxy <span data-testid="seed">{snapshot.seed}</span></span>
     <button
       class="mute"
@@ -133,20 +115,13 @@
       <dt>Cargo</dt>
       <dd data-testid="cargo">{cargo}/{snapshot.stats.cargoCapacity}</dd>
     </div>
-    <div class="rank-cell">
-      {#key snapshot.career.rank.index}
-        <button
-          class="rank-badge"
-          aria-label="Career: {snapshot.career.rank.title}"
-          onclick={() => (careerOpen = true)}
-        >
-          <span class="label"><span aria-hidden="true">★</span> Rank</span>
-          <span class="value" data-testid="rank">{snapshot.career.rank.title}</span>
-          <span class="rank-bar" aria-hidden="true">
-            <span style:--fill={snapshot.career.rankFraction}></span>
-          </span>
-        </button>
-      {/key}
+    <div class="career-cell">
+      <button class="career-badge" aria-label="Career" onclick={() => (careerOpen = true)}>
+        <span class="label"><span aria-hidden="true">★</span> Career</span>
+        <span class="value">
+          {snapshot.achievements.filter((a) => a.done).length}/{snapshot.achievements.length}
+        </span>
+      </button>
     </div>
   </dl>
   <ul class="goals" aria-label="Goals">
@@ -184,20 +159,6 @@
         to the sparkle
       </p>
     {/key}
-  {/if}
-  {#if snapshot.booms.length > 0}
-    <ul class="boom-chips" aria-label="Market booms">
-      {#each snapshot.booms as boom (boom.id)}
-        <li class="boom-chip" class:here={boom.here}>
-          <span class="boom-icon" aria-hidden="true">📈</span>
-          <span class="gas-dot gas-{boom.colour}" aria-hidden="true"></span>
-          <span class="chip-text">
-            ×{boom.factor} at {boom.here ? 'this system!' : boom.systemName}
-          </span>
-          <span class="chip-left">{boom.jumpsLeft}j</span>
-        </li>
-      {/each}
-    </ul>
   {/if}
   {#if snapshot.bounties.length > 0}
     <ul class="contract-chips" aria-label="Bounties">

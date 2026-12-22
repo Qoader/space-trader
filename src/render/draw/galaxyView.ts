@@ -45,7 +45,6 @@ export function drawGalaxyView(
         .stroke({ color: COLORS.selection, width: 1.5, alpha: 0.8 });
     scene.circle(t.x, t.y, 9).stroke({ color: COLORS.selection, width: 2 });
   }
-  drawBoomMarkers(scene, state, viewport, screen);
   drawContractMarkers(scene, state, viewport, screen);
   drawBountyMarkers(scene, state, viewport, screen);
   drawShipMarker(shipLayer, state.ship.look, here);
@@ -117,20 +116,6 @@ function drawEdgePointer(scene: Graphics, p: Vec2, screen: Screen, color: number
     tip.y - Math.sin(angle + a) * r
   ];
   scene.poly([tip.x, tip.y, ...back(0.5, 14), ...back(-0.5, 14)]).fill({ color, alpha: 0.9 });
-}
-
-/** Each booming system: rising rings in the colour of the gas it is hungry for. */
-function drawBoomMarkers(scene: Graphics, state: GameState, viewport: Viewport, screen: Screen) {
-  for (const boom of state.booms) {
-    const p = worldToScreen(viewport, findSystem(state.galaxy, boom.systemId).position);
-    const color = GAS_COLORS[boom.colour];
-    drawEdgePointer(scene, p, screen, color, state.time);
-    for (const offset of [0, 0.5]) {
-      const t = (state.time * 0.7 + offset) % 1;
-      scene.circle(p.x, p.y, 8 + 18 * t).stroke({ color, width: 2, alpha: 0.7 * (1 - t) });
-    }
-    scene.poly([p.x - 5, p.y - 13, p.x, p.y - 19, p.x + 5, p.y - 13]).fill({ color, alpha: 0.95 });
-  }
 }
 
 /**

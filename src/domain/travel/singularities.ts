@@ -11,8 +11,6 @@ import { PLATING_ABSORB, shipStats, type Ship } from '../ship/ship';
 
 /** How long a dive takes, in seconds of game time. */
 export const WARP_SECONDS = 2.6;
-/** Experience for the first dive that comes out in a system never visited. */
-export const WARP_XP = 150;
 
 export const isBlackHole = (system: StarSystem): boolean => system.starType === 'blackHole';
 

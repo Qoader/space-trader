@@ -5,7 +5,7 @@
   import Hud from './components/Hud.svelte';
   import StationDialog from './components/StationDialog.svelte';
   import JumpPanel from './components/JumpPanel.svelte';
-  import FxLayer from './components/FxLayer.svelte';
+  import CoinShower from './components/CoinShower.svelte';
   import EncounterDialog from './components/EncounterDialog.svelte';
   import BattleDialog from './components/BattleDialog.svelte';
   import { createSound, type SoundName } from './platform/sound';
@@ -56,12 +56,6 @@
         return [event.tone === 'bad' ? 'bad' : 'good'];
       case 'expired':
         return ['bad'];
-      case 'streak':
-        return ['streak', event.count];
-      case 'streak-lost':
-        return ['cooled'];
-      case 'boom':
-        return ['discovery'];
       case 'achievement':
         return ['goal'];
       case 'anomaly':
@@ -172,6 +166,6 @@
     />
   {/if}
   {#key session}
-    <FxLayer fx={snapshot.fx} />
+    <CoinShower fx={snapshot.fx} />
   {/key}
 </main>

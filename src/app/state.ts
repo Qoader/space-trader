@@ -7,15 +7,13 @@ import type { Ship } from '../domain/ship/ship';
 import { partKey, partsOffered, type PartOffer } from '../domain/ship/shipyard';
 import type { Civilization } from '../domain/economy/civilizations';
 import type { Vec2 } from '../core/vector';
-import type { Career, Goal, Rank } from '../domain/career/career';
+import type { Career, Goal } from '../domain/career/career';
 import type { ResourceId } from '../domain/economy/resources';
 import type { Contract } from '../domain/trade/contracts';
 import type { Encounter } from '../domain/travel/encounters';
 import type { Battle, BattleOutcome } from '../domain/travel/combat';
 import { crewBonus, type CrewMember, type Recruit } from '../domain/crew/crew';
-import type { Streak } from '../domain/career/streak';
 import type { Cache } from '../domain/travel/caches';
-import type { Boom } from '../domain/trade/booms';
 import type { Holding } from '../domain/economy/investments';
 import type { Anomaly } from '../domain/travel/anomalies';
 import type { Outpost } from '../domain/trade/outposts';
@@ -23,10 +21,6 @@ import type { Bounty } from '../domain/travel/bounties';
 import type { Reputation, Standing } from '../domain/politics/reputation';
 import { factionOf, territoryOf, type Faction } from '../domain/politics/factions';
 import { reputationWith, standingFor } from '../domain/politics/reputation';
-import { RESOURCES } from '../domain/economy/resources';
-import { rankFor, saleBonus } from '../domain/career/career';
-import { streakBonus } from '../domain/career/streak';
-import { boomBonus } from '../domain/trade/booms';
 
 export type View = 'system' | 'galaxy';
 
@@ -40,18 +34,17 @@ export type JumpInProgress = {
 };
 
 /**
- * Something the UI celebrates once: a sale's profit, a goal reached, a rank gained. Not saved;
- * ids only grow, so the UI plays each event it has not seen yet.
+ * Something the UI plays once (a sound, particles, coins): a sale's profit, a goal reached. Not
+ * saved; ids only grow, so the UI plays each event it has not seen yet.
  */
 export type FxEvent = { id: number } & (
   | { kind: 'sale'; resource: ResourceId; qty: number; profit: number; rep?: number }
   | { kind: 'goal'; goal: Goal }
-  | { kind: 'rank'; rank: Rank; bonus: number; perk: string | null }
-  | { kind: 'discovery'; systemName: string; xp: number }
+  | { kind: 'discovery'; systemName: string }
   | { kind: 'contract'; contract: Contract; profit: number }
   | { kind: 'expired'; contract: Contract }
   | { kind: 'jump' }
-  | { kind: 'achievement'; name: string; detail: string; icon: string; xp: number }
+  | { kind: 'achievement'; name: string; detail: string; icon: string }
   | { kind: 'anomaly'; anomaly: Anomaly; systemName: string }
   | { kind: 'dividend'; amount: number }
   | { kind: 'standing'; faction: Faction; standing: Standing; up: boolean }
@@ -64,13 +57,10 @@ export type FxEvent = { id: number } & (
       qty: number;
     }
   | { kind: 'bounty'; change: 'claimed' | 'expired'; bounty: Bounty }
-  | { kind: 'warp'; systemName: string; distance: number; damage: number; xp: number }
+  | { kind: 'warp'; systemName: string; distance: number; damage: number }
   | { kind: 'crew'; change: 'promoted' | 'hired' | 'left'; member: CrewMember }
   | { kind: 'stake'; holding: Holding }
-  | { kind: 'boom'; boom: Boom }
   | { kind: 'cache'; cache: Cache; got: number }
-  | { kind: 'streak'; count: number; bonus: number }
-  | { kind: 'streak-lost'; count: number }
   | { kind: 'notice'; tone: 'good' | 'bad' | 'neutral'; title: string; detail: string }
 );
 
@@ -109,7 +99,6 @@ export type GameState = {
   /** Shipyard parts bought so far (`partKey`): each was a single unit, so it is never on sale again. */
   soldParts: Set<string>;
   career: Career;
-  streak: Streak;
   /** Delivery contracts under way. */
   contracts: Contract[];
   /** Contracts posted at the current system's settlements, by planet, filled on first docking. */
@@ -130,8 +119,6 @@ export type GameState = {
   reputation: Reputation;
   /** Stakes in refineries: each pays a dividend on every jump. */
   holdings: Holding[];
-  /** Market booms running across the galaxy. */
-  booms: Boom[];
   /** Salvage caches left in the current system; flying to one's body collects it. */
   caches: Cache[];
   /** What the ship met on arrival, awaiting the captain's choice; blocks docking and jumping. */
@@ -187,13 +174,6 @@ export function localStanding(state: GameState) {
   return faction ? standingFor(reputationWith(state.reputation, faction.id)) : null;
 }
 
-/**
- * What sales of `resource` here pay on top of the market price: rank, streak, the standing with
- * the local faction, and any boom in this system.
- */
-export const saleBonusFor = (state: GameState, resource: ResourceId): number =>
-  saleBonus(rankFor(state.career.xp)) +
-  streakBonus(state.streak) +
-  (localStanding(state)?.saleBonus ?? 0) +
-  crewBonus(state.crew).saleBonus +
-  boomBonus(state.booms, state.systemId, RESOURCES[resource].colour);
+/** What sales here pay on top of the market price: the standing with the local faction, and the crew. */
+export const saleBonusFor = (state: GameState): number =>
+  (localStanding(state)?.saleBonus ?? 0) + crewBonus(state.crew).saleBonus;

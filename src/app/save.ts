@@ -12,14 +12,12 @@ import { MAX_OUTPOST_LEVEL, type Outpost } from '../domain/trade/outposts';
 import type { Bounty } from '../domain/travel/bounties';
 import { MAX_LEVEL, ROLE_IDS, type CrewMember, type Recruit } from '../domain/crew/crew';
 
-import type { Streak } from '../domain/career/streak';
 import type { Cache } from '../domain/travel/caches';
-import type { Boom } from '../domain/trade/booms';
 import { MAX_STAKE, type Holding } from '../domain/economy/investments';
 import { RESOURCE_IDS } from '../domain/economy/resources';
 
 /** Bump when `SavedGame` or anything it holds (e.g. `Ship`) changes shape. */
-export const SAVE_VERSION = 22;
+export const SAVE_VERSION = 23;
 
 /**
  * Upgrades a save from the version it names to the next, adding what that version introduced
@@ -53,6 +51,15 @@ const MIGRATIONS: Record<number, (save: Record<string, unknown>) => void> = {
     save.bountyOffers = {};
     const career = save.career as { stats?: Record<string, number> } | undefined;
     if (career?.stats) career.stats.bounties = 0;
+  },
+  22: (save) => {
+    // Experience, ranks, the trade streak, market booms and nav-data caches were removed.
+    const career = save.career as Record<string, unknown> | undefined;
+    if (career) delete career.xp;
+    delete save.streak;
+    delete save.booms;
+    if (Array.isArray(save.caches))
+      save.caches = save.caches.filter((c) => (c as { kind?: unknown }).kind !== 'data');
   }
 };
 
@@ -85,12 +92,10 @@ export type SavedGame = {
   stocks: SystemStocks;
   soldParts: string[];
   career: Career;
-  streak: Streak;
   contracts: Contract[];
   offers: Record<string, Contract[]>;
   encounter: Encounter | null;
   caches: Cache[];
-  booms: Boom[];
   holdings: Holding[];
   achievements: string[];
   reputation: Record<string, number>;
@@ -120,12 +125,10 @@ export function saveGame(state: GameState): SavedGame {
     stocks: state.stocks,
     soldParts: [...state.soldParts],
     career: state.career,
-    streak: state.streak,
     contracts: state.contracts,
     offers: state.offers,
     encounter: state.encounter,
     caches: state.caches,
-    booms: state.booms,
     holdings: state.holdings,
     achievements: [...state.achievements],
     reputation: state.reputation,
@@ -214,7 +217,7 @@ function isMode(value: unknown): value is ShipMode {
 }
 
 function isCareer(value: unknown): value is Career {
-  if (!isRecord(value) || !isNumber(value.xp)) return false;
+  if (!isRecord(value)) return false;
   const { stats, levels } = value;
   return (
     isRecord(stats) &&
@@ -268,22 +271,9 @@ const isBattle = (value: unknown): value is Battle | null =>
 const isEncounter = (value: unknown): value is Encounter | null =>
   value === null || (isRecord(value) && ENCOUNTER_KINDS.includes(value.kind));
 
-const isStreak = (value: unknown): value is Streak =>
-  isRecord(value) &&
-  isNumber(value.count) &&
-  isNumber(value.heat) &&
-  (value.lastSystemId === null || typeof value.lastSystemId === 'string');
-
-const CACHE_KINDS: readonly unknown[] = ['credits', 'gas', 'data'];
+const CACHE_KINDS: readonly unknown[] = ['credits', 'gas'];
 const isCache = (value: unknown): value is Cache =>
   isRecord(value) && typeof value.planetId === 'string' && CACHE_KINDS.includes(value.kind);
-
-const isBoom = (value: unknown): value is Boom =>
-  isRecord(value) &&
-  ['id', 'systemId', 'systemName'].every((key) => typeof value[key] === 'string') &&
-  ['red', 'green', 'blue'].includes(value.colour as string) &&
-  isNumber(value.factor) &&
-  isNumber(value.expires);
 
 const isStringArray = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string');
@@ -339,15 +329,12 @@ export function parseSave(text: string | null): SavedGame | null {
     Array.isArray(value.soldParts) &&
     value.soldParts.every((key) => typeof key === 'string') &&
     isCareer(value.career) &&
-    isStreak(value.streak) &&
     isContracts(value.contracts) &&
     isRecord(value.offers) &&
     Object.values(value.offers).every(isContracts) &&
     isEncounter(value.encounter) &&
     Array.isArray(value.caches) &&
     value.caches.every(isCache) &&
-    Array.isArray(value.booms) &&
-    value.booms.every(isBoom) &&
     Array.isArray(value.holdings) &&
     value.holdings.every(isHolding) &&
     isStringArray(value.achievements) &&

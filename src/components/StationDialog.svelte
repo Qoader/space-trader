@@ -177,25 +177,7 @@
 
   <p class="wallet">
     Credits <strong data-testid="station-credits">{snapshot.ship.credits}</strong>
-    {#if buysGas && snapshot.career.totalBonus > 0}
-      <span class="bonus-chip" title="Your rank and trade streak raise what sales pay">
-        +{Math.round(snapshot.career.totalBonus * 100)}% on sales
-        {#if snapshot.career.saleBonus > 0}<small>
-            ★{Math.round(snapshot.career.saleBonus * 100)}
-          </small>{/if}
-        {#if snapshot.career.streak.bonus > 0}<small>
-            🔥{Math.round(snapshot.career.streak.bonus * 100)}
-          </small>{/if}
-      </span>
-    {/if}
   </p>
-  {#if tab === 'market' && buysGas && !snapshot.career.streak.countedHere}
-    <p class="streak-hint">
-      🔥 {snapshot.career.streak.count > 0
-        ? `Sell at a profit here to grow your streak to ×${snapshot.career.streak.count + 1}`
-        : 'Sell at a profit to start a trade streak'}
-    </p>
-  {/if}
 
   {#if tab === 'market'}
     <div class="quantity" role="group" aria-label="Trade quantity">
@@ -225,7 +207,6 @@
           {@const toBuy = buyQty(quote.stock, quote.buy)}
           {@const toSell = sellQty(held)}
           {@const best = snapshot.bestKnown[quote.resource]}
-          {@const boom = snapshot.booms.find((b) => b.here && b.colour === info.colour)}
           {@const margin = paid !== undefined && quote.sell !== null ? quote.sell - paid : null}
           <tr
             data-testid="market-{quote.resource}"
@@ -234,9 +215,6 @@
           >
             <td>
               <span class="gas-dot gas-{info.colour}" aria-hidden="true"></span>{info.name}
-              {#if boom && quote.sell !== null}<span class="boom-tag">
-                  BOOM ×{boom.factor}
-                </span>{/if}
             </td>
             <td data-testid="stock-{quote.resource}">{quote.stock}</td>
             <td>

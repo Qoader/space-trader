@@ -5,9 +5,7 @@ import { marketAt, restockSystem } from '../domain/trade/market';
 import { createShip } from '../domain/ship/ship';
 import type { SavedGame } from './save';
 import { newCareer } from '../domain/career/career';
-import { newStreak } from '../domain/career/streak';
 import { cachesFor } from '../domain/travel/caches';
-import { rollBoom } from '../domain/trade/booms';
 import type { GameState } from './state';
 import { territoryOf } from '../domain/politics/factions';
 import { HOME_REPUTATION } from '../domain/politics/reputation';
@@ -22,7 +20,6 @@ export function newGameState(galaxy: Galaxy): GameState {
   const start = startingPlanet(galaxy);
   const startPose = orbitPose(start.planet, 0);
   const ship = createShip();
-  const boom = rollBoom(galaxy, start.system, ship, 0, [], true);
   return {
     galaxy,
     time: 0,
@@ -43,10 +40,8 @@ export function newGameState(galaxy: Galaxy): GameState {
     stocks: restockSystem(start.system, galaxy.seed, 0),
     soldParts: new Set(),
     career: newCareer(),
-    streak: newStreak(),
     contracts: [],
     offers: {},
-    booms: boom ? [boom] : [],
     holdings: [],
     achievements: new Set(),
     reputation: { [territoryOf(galaxy.seed, start.system).id]: HOME_REPUTATION },
@@ -103,10 +98,8 @@ export function restoredState(galaxy: Galaxy, saved: SavedGame): GameState {
     stocks: saved.stocks,
     soldParts: new Set(saved.soldParts),
     career: saved.career,
-    streak: saved.streak,
     contracts: saved.contracts,
     offers: saved.offers,
-    booms: saved.booms,
     holdings: saved.holdings,
     achievements: new Set(saved.achievements),
     reputation: saved.reputation,

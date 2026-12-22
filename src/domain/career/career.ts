@@ -1,11 +1,10 @@
 /**
- * The captain's career: lifetime stats, three goal tracks and a rank.
+ * The captain's career: lifetime stats and three goal tracks.
  *
- * Goals nest. Every sale, jump and purchase moves a stat (micro loop); each track's next goal is
- * a few of those away (session loop) and pays credits and experience the moment it is reached,
- * at once revealing the next, larger goal of that track; experience climbs the ranks (macro
- * loop), and each rank raises what every sale pays. The three tracks run on staggered horizons,
- * so one is nearly always about to complete.
+ * Goals nest. Every sale, jump and purchase moves a stat; each track's next goal is a few of
+ * those away and pays credits the moment it is reached, at once revealing the next, larger goal
+ * of that track. The three tracks run on staggered horizons, so one is nearly always about to
+ * complete.
  */
 
 export type CareerStats = {
@@ -42,8 +41,6 @@ export type TrackId = (typeof TRACK_IDS)[number];
 
 export type Career = {
   stats: CareerStats;
-  /** Experience: climbs the ranks. */
-  xp: number;
   /** Goals completed on each track; the next goal is the one at this index. */
   levels: Record<TrackId, number>;
 };
@@ -104,47 +101,6 @@ export const TRACKS: Record<TrackId, Track> = {
   }
 };
 
-export type Rank = { index: number; title: string; xp: number };
-
-const RANK_TITLES = [
-  'Drifter',
-  'Hauler',
-  'Runner',
-  'Trader',
-  'Merchant',
-  'Broker',
-  'Factor',
-  'Magnate',
-  'Tycoon',
-  'Baron',
-  'Mogul',
-  'Star Lord'
-];
-
-/** Experience each rank needs: the first rank is free, each needs about 2.5× the last. */
-export const RANKS: readonly Rank[] = RANK_TITLES.map((title, index) => ({
-  index,
-  title,
-  xp: index === 0 ? 0 : roundNice(250 * 2.5 ** (index - 1))
-}));
-
-/** Each rank adds this much to what every sale pays. */
-export const SALE_BONUS_PER_RANK = 0.02;
-/** Experience for setting foot in a system for the first time. */
-export const NEW_SYSTEM_XP = 60;
-
-export function rankFor(xp: number): Rank {
-  let rank = RANKS[0]!;
-  for (const r of RANKS) if (xp >= r.xp) rank = r;
-  return rank;
-}
-
-/** The rank after `rank`, or null at the top. */
-export const nextRank = (rank: Rank): Rank | null => RANKS[rank.index + 1] ?? null;
-
-/** What sales pay on top of the market price at a rank. */
-export const saleBonus = (rank: Rank): number => rank.index * SALE_BONUS_PER_RANK;
-
 export function newCareer(): Career {
   return {
     stats: {
@@ -162,7 +118,6 @@ export function newCareer(): Career {
       warps: 0,
       bounties: 0
     },
-    xp: 0,
     levels: { trade: 0, explore: 0, frontier: 0 }
   };
 }
@@ -201,33 +156,25 @@ export function currentGoal(career: Career, id: TrackId): Goal {
   };
 }
 
-export type CareerEvent =
-  { kind: 'goal'; goal: Goal } | { kind: 'rank'; rank: Rank; bonus: number; perk: string | null };
+export type CareerEvent = { kind: 'goal'; goal: Goal };
 
-/** What happened along the way: experience earned outside goals and stats moved. */
-export type CareerProgress = {
-  /** Added to the stats; `farthest` and `bestSale` keep the larger value instead. */
-  stats?: Partial<CareerStats>;
-  xp?: number;
-};
+/** Stats moved: added to the stats; `farthest` and `bestSale` keep the larger value instead. */
+export type CareerProgress = Partial<CareerStats>;
 
 /**
- * Applies progress, then completes every goal it reached, in turn, and notes any rank gained.
- * Returns the new career, the credits its goals pay and the events to celebrate.
+ * Applies progress, then completes every goal it reached, in turn. Returns the new career, the
+ * credits its goals pay and the events to celebrate.
  */
 export function advanceCareer(
   career: Career,
   progress: CareerProgress
 ): { career: Career; credits: number; events: CareerEvent[] } {
   const stats = { ...career.stats };
-  for (const [key, value] of Object.entries(progress.stats ?? {}) as [
-    keyof CareerStats,
-    number
-  ][]) {
+  for (const [key, value] of Object.entries(progress) as [keyof CareerStats, number][]) {
     stats[key] =
       key === 'farthest' || key === 'bestSale' ? Math.max(stats[key], value) : stats[key] + value;
   }
-  let next: Career = { stats, xp: career.xp + (progress.xp ?? 0), levels: { ...career.levels } };
+  let next: Career = { stats, levels: { ...career.levels } };
   const events: CareerEvent[] = [];
   let credits = 0;
   for (const id of TRACK_IDS) {
@@ -236,41 +183,8 @@ export function advanceCareer(
       if (stats[TRACKS[id].stat] < goal.target) break;
       events.push({ kind: 'goal', goal: { ...goal, progress: goal.target, fraction: 1 } });
       credits += goal.reward;
-      next = {
-        ...next,
-        xp: next.xp + goal.reward,
-        levels: { ...next.levels, [id]: goal.level + 1 }
-      };
+      next = { ...next, levels: { ...next.levels, [id]: goal.level + 1 } };
     }
-  }
-  const before = rankFor(career.xp);
-  const after = rankFor(next.xp);
-  for (let i = before.index + 1; i <= after.index; i++) {
-    const rank = RANKS[i]!;
-    events.push({ kind: 'rank', rank, bonus: saleBonus(rank), perk: RANK_PERKS[i] ?? null });
   }
   return { career: next, credits, events };
 }
-
-/** What each rank unlocks beyond its sale bonus, by rank index. */
-export const RANK_PERKS: Readonly<Record<number, string>> = {
-  2: 'Run 4 contracts at once',
-  3: 'Contracts pay +15%',
-  4: 'Pirates: +10% escape chance',
-  5: 'Track 3 market booms',
-  6: 'Run 5 contracts at once',
-  7: 'Contracts pay +30%',
-  8: 'Pirates: +20% escape chance'
-};
-
-/** Contracts that may run at once at a rank. */
-export const contractSlots = (rank: Rank): number =>
-  3 + (rank.index >= 2 ? 1 : 0) + (rank.index >= 6 ? 1 : 0);
-/** What contracts pay on top of their posted reward at a rank. */
-export const contractBonus = (rank: Rank): number =>
-  rank.index >= 7 ? 0.3 : rank.index >= 3 ? 0.15 : 0;
-/** What a rank adds to the chance of outrunning pirates. */
-export const escapeBonus = (rank: Rank): number =>
-  rank.index >= 8 ? 0.2 : rank.index >= 4 ? 0.1 : 0;
-/** Market booms tracked at once at a rank. */
-export const boomSlots = (rank: Rank): number => (rank.index >= 5 ? 3 : 2);

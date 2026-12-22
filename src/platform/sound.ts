@@ -12,7 +12,6 @@ export type SoundName =
   | 'contract'
   | 'good'
   | 'bad'
-  | 'streak'
   | 'cooled'
   | 'jump'
   | 'dock'
@@ -152,10 +151,6 @@ export function createSound(store: Pick<Storage, 'getItem' | 'setItem'> | null):
     bad: (a) => {
       tone(a, 90, 0, 0.45, { type: 'sawtooth', volume: 0.25, slideTo: 40 });
       noise(a, 0, 0.4, { from: 1500, to: 200, volume: 0.35 });
-    },
-    streak: (a, n) => {
-      noise(a, 0, 0.35, { from: 300, to: 3000, volume: 0.12, q: 2 });
-      tone(a, note(7 + Math.min(n, 10) * 2), 0.15, 0.3, { type: 'triangle', volume: 0.25 });
     },
     cooled: (a) => noise(a, 0, 0.6, { from: 2500, to: 300, volume: 0.12 }),
     jump: (a) => {

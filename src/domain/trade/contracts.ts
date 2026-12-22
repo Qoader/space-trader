@@ -40,6 +40,8 @@ export type Contract = {
 /** Share of postings that are rush jobs, and what they pay over a normal contract. */
 const RUSH_CHANCE = 0.25;
 export const RUSH_FACTOR = 1.6;
+/** Contracts that may run at once. */
+export const CONTRACT_SLOTS = 3;
 
 /** How far away, in jump ranges, a destination may lie. */
 const REACH_IN_JUMPS = 3;

@@ -3,10 +3,10 @@ import type { StarSystem } from '../world/system';
 
 /**
  * Anomalies: rare finds, about one system in ten. Sensors pick up a faint echo from any scanned
- * system that holds one, so the map shows where to look; the first visit claims it for credits
- * and experience, richer farther out. Fixed per system by the galaxy's seed.
+ * system that holds one, so the map shows where to look; the first visit claims it for credits,
+ * richer farther out. Fixed per system by the galaxy's seed.
  */
-export type Anomaly = { kind: AnomalyKind; credits: number; xp: number };
+export type Anomaly = { kind: AnomalyKind; credits: number };
 
 export type AnomalyKind = 'relic' | 'pulsar' | 'archive' | 'wrecks';
 
@@ -28,7 +28,6 @@ export function anomalyAt(seed: number, system: StarSystem): Anomaly | null {
   const scale = 3 ** system.tier;
   return {
     kind: random.pick(KINDS),
-    credits: Math.round((random.range(150, 400) * scale) / 10) * 10,
-    xp: random.int(80, 200)
+    credits: Math.round((random.range(150, 400) * scale) / 10) * 10
   };
 }

@@ -2,7 +2,6 @@
   import type { GameSnapshot } from '../app/snapshot';
   import CrewCard from './CrewCard.svelte';
   import { ROLE_IDS } from '../domain/crew/crew';
-  import { RANK_PERKS, RANKS, SALE_BONUS_PER_RANK } from '../domain/career/career';
 
   let {
     career,
@@ -60,31 +59,10 @@
   <header>
     <div>
       <p class="career-kicker">Captain's career · galaxy {seed}</p>
-      <h2 id="career-title">
-        <span class="career-star" aria-hidden="true">★</span>{career.rank.title}
-      </h2>
+      <h2 id="career-title">Career</h2>
     </div>
     <button onclick={onClose}>Close</button>
   </header>
-
-  <div class="career-rank">
-    <div class="rank-track" aria-hidden="true">
-      <span style:--fill={career.rankFraction}></span>
-    </div>
-    <p>
-      {#if career.next}
-        {fmt(career.xp)} / {fmt(career.next.xp)} xp to <strong>{career.next.title}</strong>
-      {:else}
-        Top rank reached: {fmt(career.xp)} xp
-      {/if}
-    </p>
-    <p class="perk">
-      Sales pay <strong>+{Math.round(career.saleBonus * 100)}%</strong>
-      {#if career.next}· next rank +{Math.round(
-          (career.saleBonus + SALE_BONUS_PER_RANK) * 100
-        )}%{/if}
-    </p>
-  </div>
 
   <h3>Goals</h3>
   <ul class="career-goals">
@@ -102,20 +80,6 @@
       </li>
     {/each}
   </ul>
-
-  <h3>Ranks</h3>
-  <ol class="rank-ladder">
-    {#each RANKS as rank (rank.index)}
-      <li
-        class:done={rank.index < career.rank.index}
-        class:current={rank.index === career.rank.index}
-      >
-        <span>{rank.title}</span>
-        <small>{fmt(rank.xp)} xp · +{Math.round(rank.index * SALE_BONUS_PER_RANK * 100)}%</small>
-        {#if RANK_PERKS[rank.index]}<small class="perk-line">✦ {RANK_PERKS[rank.index]}</small>{/if}
-      </li>
-    {/each}
-  </ol>
 
   <h3>Crew · {crew.length}/{ROLE_IDS.length}{wages > 0 ? ` · ${wages} cr per jump` : ''}</h3>
   {#if crew.length > 0}

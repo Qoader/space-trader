@@ -102,8 +102,6 @@ export type Outcome = {
   tone: 'good' | 'bad' | 'neutral';
   title: string;
   detail: string;
-  /** Experience earned. */
-  xp: number;
   /** True when the hull gave out and the ship had to be rescued. */
   rescued: boolean;
 };
@@ -173,7 +171,6 @@ export function resolveEncounter(
         tone: 'neutral',
         title: 'Fine paid',
         detail: `The ${encounter.factionName} patrol took ${encounter.fine} cr and logged your compliance.`,
-        xp: 0,
         rescued: false
       };
     }
@@ -186,7 +183,6 @@ export function resolveEncounter(
           tone: 'neutral',
           title: 'Paid off the pirates',
           detail: `They took ${encounter.demand} cr and let you pass.`,
-          xp: 0,
           rescued: false
         };
       }
@@ -200,7 +196,6 @@ export function resolveEncounter(
           tone: 'neutral',
           title: 'Left the derelict',
           detail: 'Some wrecks are best left alone.',
-          xp: 0,
           rescued: false
         };
       const qty = Math.min(encounter.qty, freeCargo(ship));
@@ -227,7 +222,6 @@ export function resolveEncounter(
           detail: after.rescued
             ? RESCUE_DETAIL
             : `${qty > 0 ? `Salvaged ${qty} ${name}, but` : 'Nothing salvaged, and'} the blast cost ${hit} hull.`,
-          xp: 15,
           rescued: after.rescued
         };
       }
@@ -238,7 +232,6 @@ export function resolveEncounter(
         title: qty > 0 ? 'Salvage recovered' : 'Hold full',
         detail:
           qty > 0 ? `${qty} ${name} hauled aboard for free.` : 'No room aboard for the salvage.',
-        xp: qty > 0 ? 25 : 0,
         rescued: false
       };
     }
@@ -251,7 +244,6 @@ export function resolveEncounter(
         tone: 'bad',
         title: 'Ion storm',
         detail: after.rescued ? RESCUE_DETAIL : `Lightning arced across the hull: ${hit} damage.`,
-        xp: 5,
         rescued: after.rescued
       };
     }
@@ -263,7 +255,6 @@ export function resolveEncounter(
           tone: 'neutral',
           title: 'Beacon ignored',
           detail: 'You fly on. The signal fades behind you.',
-          xp: 0,
           rescued: false
         };
       if (random.chance(encounter.risk)) {
@@ -277,7 +268,6 @@ export function resolveEncounter(
           detail: after.rescued
             ? RESCUE_DETAIL
             : `Raiders hid behind the beacon: ${hit} hull damage.`,
-          xp: 20,
           rescued: after.rescued
         };
       }
@@ -287,7 +277,6 @@ export function resolveEncounter(
         tone: 'good',
         title: 'Crew rescued',
         detail: `The grateful crew paid ${encounter.reward} cr.`,
-        xp: Math.round(encounter.reward / 2),
         rescued: false
       };
     }

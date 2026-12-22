@@ -55,10 +55,13 @@ pnpm test:e2e      # Playwright; also runs in CI
 
 - The HUD credits figure rolls toward its value (a tween): e2e tests read the exact figure from
   the visually hidden `data-testid="credits"`, never from the rolling text.
-- The controller queues one-off UI events in `state.fx` (sale, goal, rank, discovery); the
-  snapshot carries them and `FxLayer` plays those with an id it has not seen. They are not saved.
-- `FxLayer` is a manual popover so it can draw above the modal station dialog (top layer); it is
-  shown again on each event to stay above dialogs opened since. Screenshots on the dev VM take
+- The controller queues one-off UI events in `state.fx` (sale, goal, discovery); the snapshot
+  carries them, and sounds (`App.svelte`), particles (`gameRuntime.ts`) and `CoinShower` play
+  those with an id they have not seen. They are not saved. There are no notification popups
+  (removed on purpose, with experience, ranks, the trade streak and market booms): don't add
+  banners back for new events; tell an outcome the player must know through `say()`.
+- `CoinShower` is a manual popover so it can draw above the modal station dialog (top layer); it
+  is shown again on each payout to stay above dialogs opened since. Screenshots on the dev VM take
   hundreds of milliseconds, so a capture "250 ms" after an event may catch a fade already late.
 - Contracts are posted per settlement and visit (`hashSeed(seed, 'contracts', planetId, jumps)`),
   computed once on docking into `state.offers` (never in the snapshot: `systemsNear` is costly)
@@ -83,10 +86,10 @@ jumps)`) like contracts, and cleared on arrival. Seeds 3, 4, 10, 11 start with t
   before reading `getSnapshot()`, which is cached between commands.
 - Salvage caches (`state.caches`) are rolled per system and visit, never at the arrival body (nor
   at the start planet of a new game), and collected when a flight arrives at their body. A unit
-  or e2e test that flies somewhere may therefore gain credits, gas or experience on the way.
+  or e2e test that flies somewhere may therefore gain credits or gas on the way.
 - Career goals pay credits as they complete (`advanceCareer`), so a sale's credits in unit
-  tests may exceed the sale price. A rank raises sale prices (`saleBonus`, passed to
-  `marketPrice`/`sell`): seed-1 tests start at rank 0, so prices are unchanged there.
+  tests may exceed the sale price. Only faction standing and a trader aboard raise sale prices
+  (`saleBonusFor`, passed to `marketPrice`/`sell`); a fresh seed-1 game has neither.
 
 - The player starts **orbiting** a planet whose civilization has a shipyard (`startingPlanet`),
   so "Dock" is available immediately.
@@ -133,7 +136,7 @@ jumps)`) like contracts, and cleared on arrival. Seeds 3, 4, 10, 11 start with t
   ship spirals in, then the screen whites out) for `WARP_SECONDS`, not on the galaxy map, and
   arrives through the same `arrive`. In Pixi, start each `arc` with a `moveTo`, or it is joined
   to the previous point by a line.
-- `FX_KEPT` (12) is small: an arrival far from home can queue a dozen events (goals, ranks), so a
+- `FX_KEPT` (12) is small: an arrival far from home can queue a dozen events (goals, standings), so a
   unit test that looks for one in `state.fx` should clear it just before.
 - A jump is not instant: `jumpTo` returns at once, but the ship arrives
   `JUMP_SECONDS` of game time later (unit tests `tick` past it). The galaxy map stays open

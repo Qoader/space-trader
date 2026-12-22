@@ -9,22 +9,10 @@ import { shipStats, type Ship, type ShipStats } from '../domain/ship/ship';
 import { findSystem } from '../domain/world/galaxy';
 import { systemBodies, type StarSystem } from '../domain/world/system';
 import { distance } from '../core/vector';
-import {
-  contractSlots,
-  currentGoal,
-  nextRank,
-  rankFor,
-  saleBonus,
-  TRACK_IDS,
-  type CareerStats,
-  type Goal,
-  type Rank
-} from '../domain/career/career';
+import { currentGoal, TRACK_IDS, type CareerStats, type Goal } from '../domain/career/career';
 import { cargoOf } from '../domain/ship/ship';
-import { jumpsLeft, type Contract } from '../domain/trade/contracts';
-import { STREAK_HEAT, streakBonus, type Streak } from '../domain/career/streak';
+import { CONTRACT_SLOTS, jumpsLeft, type Contract } from '../domain/trade/contracts';
 import { priceFor } from '../domain/economy/economy';
-import type { Boom } from '../domain/trade/booms';
 import { ACHIEVEMENTS } from '../domain/career/achievements';
 import { anomalyAt } from '../domain/travel/anomalies';
 import { isBlackHole } from '../domain/travel/singularities';
@@ -223,18 +211,7 @@ export type GameSnapshot = {
   /** Name of the system a jump under way is heading to. */
   jumpingTo: string | null;
   career: {
-    rank: Rank;
-    next: Rank | null;
-    xp: number;
-    /** Progress from this rank to the next, 0 to 1 (1 at the top). */
-    rankFraction: number;
-    /** What the rank adds to sale prices, e.g. 0.04. */
-    saleBonus: number;
-    /** The trade streak, what it adds to sale prices, and whether this system counted yet. */
-    streak: Streak & { bonus: number; maxHeat: number; countedHere: boolean };
-    /** Rank and streak together: what every sale pays on top of the market price. */
-    totalBonus: number;
-    /** Contracts that may run at once at this rank. */
+    /** Contracts that may run at once. */
     contractSlots: number;
     goals: Goal[];
     stats: CareerStats;
@@ -259,8 +236,6 @@ export type GameSnapshot = {
    * what the next level costs and what each pays per jump; `cost` is null at the top level.
    */
   stake: { level: number; max: number; cost: number | null; pays: number; next: number } | null;
-  /** Market booms running, soonest to end first, with the jumps they have left. */
-  booms: (Boom & { jumpsLeft: number; here: boolean })[];
   /** Salvage caches left in this system. */
   caches: GameState['caches'];
   /** The encounter awaiting a choice, if any. */
@@ -314,6 +289,9 @@ function selectedFactionView(
   };
 }
 
+/** Lifetime profit past which the captain is no longer new, and gets no trading hints. */
+const NEW_CAPTAIN_PROFIT = 600;
+
 /**
  * The next step: what a waiting outpost or contract asks for, or, while the captain is new, the
  * trade loop itself (find gas, buy it, jump, sell it dearer).
@@ -329,7 +307,7 @@ function hintFor(state: GameState): GameSnapshot['hint'] {
   const full = state.outposts.find((o) => storedAt(o, state.jumps) >= storageOf(o.level));
   if (full && full.systemId !== state.systemId)
     return { icon: '⚒', text: `${full.planetName} outpost is full: fly back to collect` };
-  if (rankFor(state.career.xp).index > 1) return null;
+  if (state.career.stats.profit >= NEW_CAPTAIN_PROFIT) return null;
   const held = (Object.keys(state.ship.cargo) as ResourceId[]).filter(
     (r) => (state.ship.cargo[r] ?? 0) > 0
   );
@@ -370,22 +348,8 @@ function siteFor(state: GameState): GameSnapshot['site'] {
 
 function careerSnapshot(state: GameState): GameSnapshot['career'] {
   const { career } = state;
-  const rank = rankFor(career.xp);
-  const next = nextRank(rank);
   return {
-    rank,
-    next,
-    xp: career.xp,
-    rankFraction: next ? (career.xp - rank.xp) / (next.xp - rank.xp) : 1,
-    saleBonus: saleBonus(rank),
-    streak: {
-      ...state.streak,
-      bonus: streakBonus(state.streak),
-      maxHeat: STREAK_HEAT,
-      countedHere: state.streak.lastSystemId === state.systemId
-    },
-    totalBonus: saleBonus(rank) + streakBonus(state.streak),
-    contractSlots: contractSlots(rank),
+    contractSlots: CONTRACT_SLOTS,
     goals: TRACK_IDS.map((id) => currentGoal(career, id)),
     stats: career.stats
   };
@@ -465,8 +429,12 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
     ship: state.ship,
     stats: shipStats(state.ship),
     quotes: docked
-      ? marketQuotes(docked.market, system.economy, docked.stock, state.ship.cargo, (resource) =>
-          saleBonusFor(state, resource)
+      ? marketQuotes(
+          docked.market,
+          system.economy,
+          docked.stock,
+          state.ship.cargo,
+          saleBonusFor(state)
         )
       : [],
     services:
@@ -566,13 +534,6 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
     holdings: state.holdings,
     income: totalDividends(state.holdings),
     stake: stakeOffer(state, docked),
-    booms: [...state.booms]
-      .sort((a, b) => a.expires - b.expires)
-      .map((b) => ({
-        ...b,
-        jumpsLeft: b.expires - state.jumps,
-        here: b.systemId === state.systemId
-      })),
     caches: state.caches,
     encounter: state.encounter,
     battle: state.battle,

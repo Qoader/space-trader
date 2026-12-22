@@ -4,7 +4,6 @@ import { newCareer } from './career';
 
 const context = (patch: Partial<AchievementContext> = {}): AchievementContext => ({
   stats: newCareer().stats,
-  streak: 0,
   stakes: 0,
   topStake: 0,
   credits: 0,
@@ -25,8 +24,7 @@ describe('achievements', () => {
     expect(newAchievements(new Set(['first-profit']), sold)).toEqual([]);
   });
 
-  it('gives every achievement a unique id and a reward', () => {
+  it('gives every achievement a unique id', () => {
     expect(new Set(ACHIEVEMENTS.map((a) => a.id)).size).toBe(ACHIEVEMENTS.length);
-    expect(ACHIEVEMENTS.every((a) => a.xp > 0)).toBe(true);
   });
 });

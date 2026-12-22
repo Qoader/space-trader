@@ -68,13 +68,6 @@
     {#if snapshot.selectedAnomaly}
       <p class="jump-anomaly">✺ Sensor echo: an unclaimed anomaly. Be the first to visit.</p>
     {/if}
-    {#each snapshot.booms.filter((b) => b.systemId === target.system.id) as boom (boom.id)}
-      <p class="jump-boom">
-        📈 Boom: pays ×{boom.factor} for
-        <span class="gas-dot gas-{boom.colour}" aria-hidden="true"></span>{boom.colour} gas · {boom.jumpsLeft}
-        jumps left
-      </p>
-    {/each}
     {#each snapshot.contracts.filter((c) => c.toSystemId === target.system.id) as contract (contract.id)}
       <p class="jump-contract">
         ▣ Deliver {contract.qty}

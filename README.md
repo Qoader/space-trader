@@ -27,10 +27,8 @@ stock, which restocks once you jump out of the system. Sold gas is consumed.
 
 A captain's career runs alongside: three goal tracks (Trade: lifetime profit, Explore: systems
 visited, Frontier: distance from home) each show their next goal in the HUD, pay credits the
-moment it is reached and reveal the next. Profit, new systems, parts and goals earn experience
-that climbs twelve ranks; each rank adds 2 % to what every sale pays, and some unlock perks (more
-contract slots, richer contracts, better pirate escapes, a third market boom). Tap the rank to
-see the career.
+moment it is reached and reveal the next. Tap "Career" in the HUD to see goals, crew, factions
+and achievements.
 
 Settlements post delivery contracts: carry some gas to a settlement in another system within a
 number of jumps, for a reward well above its market value. Up to three run at once; the HUD
@@ -44,20 +42,12 @@ blow), an ion storm, or a distress beacon that pays a reward or springs a trap. 
 softens every hit; a hull that gives out gets you towed to safety for a quarter of your
 credits and all your cargo.
 
-A trade streak rewards keeping cargo moving: the first profitable sale or delivery in each
-system adds one to it (+4 % on sales per step, up to +40 %), and it breaks after three jumps
-without one. Rank and streak bonuses apply to imports only, never to the gas a system produces.
-
 Every visit scatters salvage caches at some planets and moons (more in empty systems): fly to
-the sparkle to collect credits, free gas or nav data (experience).
+the sparkle to collect credits or free gas.
 
 Docking at a settlement teaches you its system's prices: the galaxy map then marks the system
 with a chevron in the colour it pays most for, selecting it lists what it pays, and gas in your
 hold shows the best price you know elsewhere.
-
-Market booms come and go: word spreads that a system pays ×1.6–2.2 for one imported colour, for
-a limited number of jumps. The map rings booming systems in the gas's colour, the HUD counts
-down each boom, and the market tags boosted gas. Up to two run at once; a new game starts with one.
 
 Select a system beyond jump range and the map plots the route with the fewest jumps; "Jump
 toward" takes the first hop, and the destination stays selected for the next one.
@@ -66,12 +56,12 @@ Producing settlements sell stakes in their refinery, in five levels: each pays a
 every jump you make, wherever you are (shown as +N/j under your credits). Richer refineries
 cost more and pay more; a stake pays for itself in about 20–35 jumps.
 
-Achievements are one-off feats beside the career goals (a 500 cr sale, a 5-sale streak, a rush
-delivery, three stakes, a full stake…): each pays experience once and shows in the career panel.
+Achievements are one-off feats beside the career goals (a 500 cr sale, a rush delivery, three
+stakes, a full stake…): each shows in the career panel once earned.
 
 About one system in ten holds an anomaly (a relic, a pulsar survey, a lost archive, battle
 wreckage): sensors mark it on the map with a violet glint, and the first visit claims it for
-credits and experience, richer in outer tiers.
+credits, richer in outer tiers.
 
 Fights are short turn-based space battles. Each round you fire (builds charge), brace (halves
 the next hit, restores shields, builds more charge), unleash an overcharged shot that pierces
@@ -83,7 +73,7 @@ rises) or resist and fight (standing falls, and its enemies like you better).
 
 Settlement cantinas have officers for hire, one per role: a pilot (escape and dodge), a gunner
 (attack), an engineer (shields, and hull patched after every jump), a trader (sale prices) and a
-scout (experience from new systems and anomalies). Each learns on the job (the trader from
+scout (more credits from anomalies and salvage caches). Each learns on the job (the trader from
 profitable sales, the gunner from battles, the pilot from jumps and escapes, the engineer from
 damage weathered, the scout from new systems) and climbs five levels, raising both their bonus
 and their wage. Wages are paid on every jump; a crew member you cannot pay walks off.
@@ -92,15 +82,14 @@ Build your own refinery outposts on empty planets and moons of systems no civili
 An outpost refines its system's produced gas on every jump you make, wherever you are, into a
 store it keeps until you fly back to collect it (for free) into your hold. Upgrades (five
 levels) raise its output, its storage and the tier it refines, up to what the region allows. The
-map marks systems with your outposts with an amber square, and a banner tells you when a store
+map marks systems with your outposts with an amber square, and a hint tells you when a store
 fills up.
 
 Black holes are systems of their own: nothing but the hole, which the ship orbits on arrival.
 Sensors mark them on the map as a dark core in a violet halo. They come in twins, 280–400 ly
 apart (never in the start sector): diving into one drags the ship down a spiral into the event
 horizon and out of its twin, and diving into the twin brings it back, so a dive never strands the
-ship, whatever region it lands in. Each dive costs some hull to tidal forces; the first one out
-into a system never visited pays experience. Once you have been through both twins, the map
+ship, whatever region it lands in. Each dive costs some hull to tidal forces. Once you have been through both twins, the map
 joins them with a violet thread.
 
 While a captain is new (and whenever an outpost fills up or a delivery waits), a hint chip under
@@ -214,7 +203,7 @@ played out in the world.
     `systemGeneration.ts` (what a system holds, star or black hole), `blackHoles.ts` (which
     stars are black holes, and their twins), `names.ts`, `starColor.ts`.
 - `trade/market.ts`: the `Market` on a body (a settlement or a refinery), the per-planet
-  stocks rebuilt on each arrival, its prices and the quotes it shows. `trade/trading.ts`: buying and selling gas. `trade/booms.ts`: market booms (where they start, their bonus and end). `trade/contracts.ts`: delivery contracts (which a settlement posts on each visit,
+  stocks rebuilt on each arrival, its prices and the quotes it shows. `trade/trading.ts`: buying and selling gas. `trade/contracts.ts`: delivery contracts (which a settlement posts on each visit,
   their rewards, deadlines and delivery).
 - `politics/factions.ts`: faction territories (a wavy Voronoi of capitals on a coarse grid,
   from the seed alone, outside generation), names, ethos and relations between neighbours.
@@ -223,9 +212,8 @@ played out in the world.
   the bonus a crew gives and its wages.
 - `trade/outposts.ts`: the captain's refinery outposts: where they may stand, what they refine
   per jump, their store, upgrades and collection.
-- `career/streak.ts`: the trade streak: how sales grow it, arrivals cool it and its bonus.
 - `career/career.ts`: the captain's career: lifetime stats, the three goal tracks and their
-  rewards, ranks and their sale bonus. Depends on no other slice: the controller feeds it.
+  rewards. Depends on no other slice: the controller feeds it.
 - `travel/caches.ts`: salvage caches: where they lie on each visit and what collecting one gives.
 - `travel/combat.ts`: space battles: foes, the round (your action, the foe's answer), loot.
 - `travel/singularities.ts`: diving into black holes: how long it takes, what it costs.
@@ -272,7 +260,7 @@ Rendering (`src/render/`):
 - `galaxySystemsLayer.ts`: the galaxy map's systems, drawn around the screen and moved on pan
   instead of being rebuilt each frame.
 - `particles.ts`: decorative particles of the system view (engine exhaust, bursts for caches,
-  profitable sales, goals, ranks, bad outcomes and arrivals), in world coordinates.
+  profitable sales, goals, bad outcomes and arrivals), in world coordinates.
 - `viewport.ts`: pure world ↔ screen mapping. `palette.ts`: colours.
 
 Platform (`src/platform/`): `sound.ts` synthesizes the sound effects with WebAudio (no audio
@@ -282,6 +270,7 @@ or a new random galaxy), picks random seeds and writes saves to localStorage.
 
 UI (`src/components/`): Svelte components render the snapshot and call controller commands.
 `Hud.svelte` (gauges, controls, destinations), `JumpPanel.svelte` (galaxy map targets),
-`StationDialog.svelte` (market and shipyard), `CareerPanel.svelte` (rank, goals, stats),
-`FxLayer.svelte` (celebrations of the controller's `fx` events: profit floats, goal banners,
-rank-ups).
+`StationDialog.svelte` (market and shipyard), `CareerPanel.svelte` (goals, stats,
+achievements), `CoinShower.svelte` (coins thrown into the credits gauge for each payout among the
+controller's `fx` events). The game shows no notification popups: an event is heard (sounds),
+seen in the system view (particles) or, for an encounter's outcome, told in the status toast.
