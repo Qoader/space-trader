@@ -2,12 +2,25 @@
   import type { GameController } from '../app/gameController';
   import type { Encounter } from '../domain/travel/encounters';
   import { RESOURCES } from '../domain/economy/resources';
+  import type { Foe } from '../domain/travel/combat';
+  import type { Ship, ShipStats } from '../domain/ship/ship';
+  import FoeScan from './FoeScan.svelte';
 
   let {
     encounter,
     credits,
-    controller
-  }: { encounter: Encounter; credits: number; controller: GameController } = $props();
+    controller,
+    foe,
+    ship,
+    stats
+  }: {
+    encounter: Encounter;
+    credits: number;
+    controller: GameController;
+    foe: Foe | null;
+    ship: Ship;
+    stats: ShipStats;
+  } = $props();
   let dialog: HTMLDialogElement;
 
   $effect(() => {
@@ -55,6 +68,7 @@
         “Hand over {encounter.demand} cr and nobody gets hurt.”
       </em>
     </p>
+    {#if foe}<FoeScan {foe} {ship} {stats} />{/if}
     <div class="encounter-actions">
       <button
         disabled={credits < encounter.demand}
@@ -89,6 +103,7 @@
         'en-US'
       )} cr price on their head. They will not run.
     </p>
+    {#if foe}<FoeScan {foe} {ship} {stats} />{/if}
     <div class="encounter-actions">
       <button onclick={() => controller.resolveEncounter('refuse')}>Not now</button>
       <button class="primary danger" onclick={() => controller.resolveEncounter('accept')}>
@@ -101,6 +116,7 @@
       down by a <strong>{encounter.enemyName}</strong> raider.
       <em>“Any ship, any flag: help us and the reward is yours!”</em>
     </p>
+    {#if foe}<FoeScan {foe} {ship} {stats} />{/if}
     <div class="encounter-actions">
       <button onclick={() => controller.resolveEncounter('refuse')}>Slip away</button>
       <button class="primary danger" onclick={() => controller.resolveEncounter('accept')}>
@@ -114,6 +130,7 @@
         “Your record here is poor, captain. Pay a {encounter.fine} cr fine, or we impound your ship.”
       </em>
     </p>
+    {#if foe}<FoeScan {foe} {ship} {stats} />{/if}
     <div class="encounter-actions">
       <button
         disabled={credits < encounter.fine}

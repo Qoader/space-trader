@@ -3,8 +3,8 @@
   import { cubicOut } from 'svelte/easing';
   import type { GameController } from '../app/gameController';
   import type { GameSnapshot } from '../app/snapshot';
-  import { cargoUsed, RESOURCES } from '../domain/economy/resources';
-  import { cargoOf } from '../domain/ship/ship';
+  import { RESOURCES } from '../domain/economy/resources';
+  import { cargoOf, holdUsed } from '../domain/ship/ship';
   import CareerPanel from './CareerPanel.svelte';
 
   let {
@@ -12,13 +12,15 @@
     controller,
     onNewGalaxy,
     muted,
-    onToggleMute
+    onToggleMute,
+    onOpenShip
   }: {
     snapshot: GameSnapshot;
     controller: GameController;
     onNewGalaxy: () => void;
     muted: boolean;
     onToggleMute: () => void;
+    onOpenShip: () => void;
   } = $props();
 
   const pct = (value: number, max: number) => Math.round((value / max) * 100);
@@ -57,7 +59,9 @@
     lastHull = hull;
   });
 
-  const cargo = $derived(cargoUsed(snapshot.ship.cargo));
+  const cargo = $derived(holdUsed(snapshot.ship));
+  /** Spare modules some slot could take: the ship button shows a dot. */
+  const spares = $derived(snapshot.ship.stored.length);
   const cargoFull = $derived(cargo >= snapshot.stats.cargoCapacity);
   const hullPct = $derived(pct(snapshot.ship.hull, snapshot.stats.maxHull));
   /** The goal nearest completion glows, to pull the eye to it. */
@@ -146,9 +150,12 @@
       <dt>Hull</dt>
       <dd data-testid="hull">{hullPct}%</dd>
     </div>
-    <div class:full={cargoFull}>
-      <dt>Cargo</dt>
-      <dd data-testid="cargo">{cargo}/{snapshot.stats.cargoCapacity}</dd>
+    <div class="ship-cell" class:full={cargoFull}>
+      <button class="ship-badge" aria-label="Ship and cargo" onclick={onOpenShip}>
+        <span class="label"><span aria-hidden="true">⚙</span> Ship</span>
+        {#if spares > 0}<span class="spare-dot" aria-hidden="true">{spares}</span>{/if}
+        <span class="value" data-testid="cargo">{cargo}/{snapshot.stats.cargoCapacity}</span>
+      </button>
     </div>
     <div class="career-cell">
       <button

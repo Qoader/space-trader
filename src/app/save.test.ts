@@ -32,14 +32,20 @@ describe('saved games', () => {
       parseSave(JSON.stringify({ ...saved, generatorVersion: GENERATOR_VERSION + 1 }))
     ).toBeNull();
     expect(parseSave(JSON.stringify({ ...saved, seed: 0 }))).toBeNull();
-    const parts: Partial<typeof saved.ship.parts> = { ...saved.ship.parts };
-    delete parts.engine;
-    expect(parseSave(JSON.stringify({ ...saved, ship: { ...saved.ship, parts } }))).toBeNull();
-    const overGraded = { ...saved.ship.parts, engine: 6 };
+    const fitted: Partial<typeof saved.ship.fitted> = { ...saved.ship.fitted };
+    delete fitted.engine;
+    expect(parseSave(JSON.stringify({ ...saved, ship: { ...saved.ship, fitted } }))).toBeNull();
+    const overGraded = { ...saved.ship.fitted, engine: { type: 'drive', grade: 6 } };
     expect(
-      parseSave(JSON.stringify({ ...saved, ship: { ...saved.ship, parts: overGraded } }))
+      parseSave(JSON.stringify({ ...saved, ship: { ...saved.ship, fitted: overGraded } }))
     ).toBeNull();
-    expect(parseSave(JSON.stringify({ ...saved, soldParts: [3] }))).toBeNull();
+    const badSlot = { ...saved.ship.fitted, weapon9: { type: 'laser', grade: 1 } };
+    expect(
+      parseSave(JSON.stringify({ ...saved, ship: { ...saved.ship, fitted: badSlot } }))
+    ).toBeNull();
+    expect(
+      parseSave(JSON.stringify({ ...saved, ship: { ...saved.ship, stored: [{ type: 'x' }] } }))
+    ).toBeNull();
     const look = { ...saved.ship.look, hull: 'brick' };
     expect(parseSave(JSON.stringify({ ...saved, ship: { ...saved.ship, look } }))).toBeNull();
     expect(parseSave(JSON.stringify({ ...saved, mode: { kind: 'idle' } }))).toBeNull();
@@ -83,15 +89,17 @@ describe('restoring a saved game', () => {
     expect(quote.stock).toBe(stock - 1);
   });
 
-  it('remembers which shipyard parts were sold, so they never return', () => {
+  it('keeps fitted and stored modules', () => {
     const controller = createGameController({ seed: 1 });
-    controller.dock();
-    const offer = controller.getSnapshot().services!.shipyard!.parts[0]!;
-    controller.buyPart(offer.slot);
+    controller.state.ship = {
+      ...controller.state.ship,
+      credits: 50_000,
+      stored: [{ type: 'railgun', grade: 2 }],
+      fitted: { ...controller.state.ship.fitted, engine: { type: 'drive', grade: 1 } }
+    };
     const restored = createGameController({ saved: roundTrip(controller)! });
-    const parts = restored.getSnapshot().services!.shipyard!.parts;
-    expect(parts.some((p) => p.slot === offer.slot)).toBe(false);
-    expect(restored.getSnapshot().ship.parts[offer.slot]).toBe(offer.grade);
+    expect(restored.getSnapshot().ship.stored).toEqual([{ type: 'railgun', grade: 2 }]);
+    expect(restored.getSnapshot().ship.fitted.engine).toEqual({ type: 'drive', grade: 1 });
   });
 
   it('finishes a jump that was under way, on the galaxy map', () => {
@@ -126,13 +134,40 @@ describe('save migrations', () => {
     const saved = createGameController({ seed: 5 }).save() as Record<string, unknown>;
     delete saved.reputation;
     delete saved.battle;
-    const ship = saved.ship as { parts: Record<string, number> };
-    delete ship.parts.weapons;
+    const ship = saved.ship as Record<string, unknown>;
+    ship.parts = { engine: 2, hull: 1, cargo: 0, containment: 0, sensors: 1 };
+    delete ship.fitted;
+    delete ship.stored;
     const career = saved.career as { stats: Record<string, number> };
     delete career.stats.victories;
     const migrated = parseSave(JSON.stringify({ ...saved, saveVersion: 16 }));
     expect(migrated).toMatchObject({ saveVersion: SAVE_VERSION, reputation: {}, battle: null });
-    expect(migrated?.ship.parts.weapons).toBe(0);
+    expect(migrated?.ship.fitted).toMatchObject({
+      engine: { type: 'drive', grade: 2 },
+      armour: { type: 'plating', grade: 1 },
+      weapon1: { type: 'laser', grade: 0 }
+    });
+  });
+
+  it('turns the parts of a version 25 ship into modules', () => {
+    const saved = createGameController({ seed: 5 }).save() as Record<string, unknown>;
+    const ship = saved.ship as Record<string, unknown>;
+    ship.parts = { engine: 1, hull: 0, cargo: 2, containment: 3, sensors: 0, weapons: 3 };
+    delete ship.fitted;
+    delete ship.stored;
+    const migrated = parseSave(
+      JSON.stringify({ ...saved, saveVersion: 25, soldParts: ['p:engine'] })
+    );
+    expect(migrated?.ship.fitted).toEqual({
+      engine: { type: 'drive', grade: 1 },
+      armour: { type: 'plating', grade: 0 },
+      cargo: { type: 'hold', grade: 2 },
+      containment: { type: 'tank', grade: 3 },
+      sensors: { type: 'scanner', grade: 0 },
+      weapon1: { type: 'laser', grade: 3 }
+    });
+    expect(migrated?.ship.stored).toEqual([]);
+    expect(migrated && 'soldParts' in migrated).toBe(false);
   });
 
   it('drops experience, the streak, booms and nav-data caches from a version 22 save', () => {

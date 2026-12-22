@@ -1,17 +1,7 @@
-/** The ship's look: a hull shape and two paint colours. Purely cosmetic: no effect on stats. */
+/** The ship's look: a hull shape and two paint colours. The hull's stats live in `hulls.ts`. */
 
 export const HULL_IDS = ['dart', 'wedge', 'hauler', 'saucer', 'twin'] as const;
 export type HullId = (typeof HULL_IDS)[number];
-
-export type HullInfo = { id: HullId; name: string; price: number };
-
-export const HULLS: Record<HullId, HullInfo> = {
-  dart: { id: 'dart', name: 'Dart', price: 300 },
-  wedge: { id: 'wedge', name: 'Wedge', price: 600 },
-  hauler: { id: 'hauler', name: 'Hauler', price: 800 },
-  saucer: { id: 'saucer', name: 'Saucer', price: 1200 },
-  twin: { id: 'twin', name: 'Twin', price: 1500 }
-};
 
 export const PAINT_IDS = [
   'frost',
@@ -51,10 +41,3 @@ export const isHullId = (value: unknown): value is HullId =>
   typeof value === 'string' && (HULL_IDS as readonly string[]).includes(value);
 export const isPaintId = (value: unknown): value is PaintId =>
   typeof value === 'string' && (PAINT_IDS as readonly string[]).includes(value);
-
-/** What changing from `from` to `to` costs: the new hull's price, plus a repaint if colours change. */
-export function refitCost(from: ShipLook, to: ShipLook): number {
-  const hull = to.hull === from.hull ? 0 : HULLS[to.hull].price;
-  const paint = to.paint === from.paint && to.accent === from.accent ? 0 : REPAINT_PRICE;
-  return hull + paint;
-}

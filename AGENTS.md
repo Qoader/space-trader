@@ -50,6 +50,8 @@ pnpm test:e2e      # Playwright; also runs in CI
   `pnpm build` first, or the tests run against stale code.
 - For screenshots, keep the script outside the repo (ESLint lints any `.mjs` at the root) and
   import Playwright by absolute path (`…/node_modules/@playwright/test/index.mjs`).
+- Never give HUD elements an idle `infinite` CSS animation: the HUD sits over the WebGL canvas and
+  a constant repaint cost the phone e2e jump test its 30 s budget (a spinning gear did).
 - Only the Chromium headless shell is installed:
   `pnpm exec playwright install chromium --only-shell`.
 
@@ -163,15 +165,22 @@ jumps)`) like contracts, and cleared on arrival. Seeds 3, 4, 10, 11 start with t
   them with `toMatchObject`, not `toEqual`.
 - There is no fuel and jumps do not wear the hull: jumps are limited only by range. The hull
   stat (and repairs) stay for later use.
-- Shipyards sell parts, not upgrades. A ship has five slots (`SLOT_IDS`), each holding one part
-  of grade 0 (stock) to `MAX_GRADE` (5); `ship.parts` stores the grades. A shipyard sells 0–2
-  parts for different slots, all of its tech level's grade, from
-  `hashSeed(seed, 'parts', planetId)` (outside generation, like hulls). Each is a single unit:
-  bought ones are kept in `state.soldParts` (`partKey`) and the save, and never come back. A part
-  no better than the fitted one is refused. Grade-1 containment is never sold (the stock tank
-  already carries tier 1). Seed 1's start yard sells a Cargo rack and an Ion drive; about a third
-  of shipyards sell nothing, so e2e tests on a random seed must not rely on buying a part.
-  Adding a slot changes `Ship`, so bump `SAVE_VERSION`.
+- Ships are built from modules (`ship/modules.ts`): `ship.fitted` maps slot ids (`engine`, `armour`,
+  `cargo`, `containment`, `sensors`, `weapon1`…, `shield1`…, `utility1`…) to `{ type, grade }`, and
+  `ship.stored` holds spares (each `MODULE_BULK` cargo units, counted by `holdUsed`/`freeCargo`).
+  The hull frame (`ship/hulls.ts`, `slotsOf`) decides which slots exist; core slots are never
+  empty (removing refits stock, and stock modules are scrapped rather than stored). Read a core
+  grade with `coreGrade(ship, 'engine')`, never `fitted.engine.grade` directly. Changing `Ship` or
+  a slot id means bumping `SAVE_VERSION` with a migration.
+- Shipyards sell from a catalogue (`catalogue`, `hashSeed(seed, 'modules', planetId)`, biased by
+  the local doctrine) without limit; "Buy & fit" uses `bestSlotFor`. Seed 1's start yard (Lance
+  doctrine) sells an Ion drive, Alloy plating, a Pulse laser Mk I, a Prism screen, an Afterburner
+  and a Capacitor bank; the stock Dart has no shield slot, so the prism has no fit slot there.
+- Foes are loadouts too (`Foe.fitted`, `foeStats`), built by `buildFor(doctrine, grade)` from
+  `hashSeed(seed, 'foe', jumps)`; `encounterFoe(state)` builds the very foe a fight would bring,
+  so the pre-fight scan and the battle match. Battles keep each side's shield, charge, cooldowns,
+  jam and knocked-out subsystems in `battle.you` / `battle.them`. A jam lasts one turn of the
+  jammed side whatever it does; e2e tests that fire must brace when "Fire" is disabled.
 - `RANGE_TIERS` has one tier per engine grade (`MAX_GRADE + 1`): changing `MAX_GRADE` changes the
   galaxy far out, so bump `GENERATOR_VERSION`, even though the digests of seeds 1 and 42 do not
   reach tier 5 and stay the same.

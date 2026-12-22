@@ -39,7 +39,10 @@ describe('fog of war', () => {
     const before = fogVersion(survey);
     const upgraded = {
       ...survey,
-      ship: { ...survey.ship, parts: { ...survey.ship.parts, sensors: 2 } }
+      ship: {
+        ...survey.ship,
+        fitted: { ...survey.ship.fitted, sensors: { type: 'scanner' as const, grade: 2 } }
+      }
     };
     expect(isScanned(upgraded, far)).toBe(true);
     expect(fogVersion(upgraded)).not.toBe(before);

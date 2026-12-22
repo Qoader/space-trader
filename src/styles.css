@@ -2587,3 +2587,287 @@ button.danger {
   filter: drop-shadow(0 0 4px var(--gold));
   animation: crest-float 2.6s ease-in-out infinite;
 }
+
+/* The ship button in the gauges: opens the ship and cargo screen anywhere. */
+.gauges .ship-cell {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.ship-badge {
+  position: relative;
+  pointer-events: auto;
+  display: grid;
+  align-content: start;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0.25rem 0.4rem 0.35rem;
+  border: 1px solid #2f5a8f;
+  border-radius: 0.4rem;
+  text-align: left;
+  background: linear-gradient(160deg, #10284aee, var(--panel));
+  transition:
+    transform 0.18s var(--ease-spring),
+    box-shadow 0.2s;
+}
+.ship-badge:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 14px #58a6ff44;
+}
+.ship-badge:active {
+  transform: scale(0.96);
+}
+.ship-badge .label {
+  color: #8fc4ff;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+}
+.ship-badge .label span {
+  display: inline-block;
+  transition: transform 0.6s var(--ease-spring);
+}
+/* No idle animation: the HUD sits over the canvas, and a constant repaint costs frames. */
+.ship-badge:hover .label span {
+  transform: rotate(180deg);
+}
+.ship-badge .value {
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.ship-cell.full .ship-badge {
+  border-color: var(--gold);
+}
+.ship-cell.full .ship-badge .value {
+  color: var(--gold);
+}
+.spare-dot {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.35rem;
+  display: grid;
+  place-items: center;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  padding: 0 0.2rem;
+  border-radius: 99px;
+  background: #ffd34d;
+  color: #1a1400;
+  font-size: 0.62rem;
+  font-weight: 800;
+  box-shadow: 0 0 10px #ffd34d;
+  animation: rise-in 0.4s var(--ease-spring);
+}
+
+/* Shipyard: the module catalogue. */
+.yard-head {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 0.4rem;
+}
+.doctrine-chip {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.35rem;
+  align-items: center;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid #ffffff22;
+  border-radius: 0.6rem;
+  background: linear-gradient(120deg, #ffffff10, transparent);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.doctrine-chip > span {
+  grid-row: span 2;
+  font-size: 1.2rem;
+  animation: crest-float 2.6s ease-in-out infinite;
+}
+.doctrine-chip small {
+  color: var(--muted);
+  font-size: 0.66rem;
+  font-weight: 400;
+}
+.manage-ship {
+  flex: none;
+}
+.catalogue {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.module-card {
+  position: relative;
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid #ffffff18;
+  border-radius: 0.75rem;
+  background: linear-gradient(150deg, #18213c, #0f1529);
+  transition:
+    transform 0.2s var(--ease-spring),
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.module-card:hover {
+  transform: translateY(-2px);
+  border-color: #58a6ff77;
+  box-shadow: 0 6px 18px #0008;
+}
+.module-card:hover .module-art {
+  transform: rotate(-4deg) scale(1.06);
+}
+.module-card.flash {
+  animation: card-flash 0.85s ease-out;
+}
+@keyframes card-flash {
+  0% {
+    box-shadow: 0 0 0 0 #ffd34daa;
+    border-color: #ffd34d;
+  }
+  100% {
+    box-shadow: 0 0 0 14px #ffd34d00;
+  }
+}
+.module-card.small {
+  padding: 0.3rem 0.45rem;
+}
+.module-art {
+  position: relative;
+  flex: none;
+  transition: transform 0.25s var(--ease-spring);
+}
+.owned {
+  position: absolute;
+  right: -0.3rem;
+  bottom: -0.2rem;
+  padding: 0 0.3rem;
+  border-radius: 99px;
+  background: #58a6ff;
+  color: #04101f;
+  font-size: 0.62rem;
+  font-weight: 800;
+}
+.module-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0.1rem;
+  font-size: 0.82rem;
+}
+.module-info small {
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1.25;
+}
+.module-facts,
+.module-changes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+}
+.module-facts em,
+.module-changes em {
+  padding: 0 0.35rem;
+  border-radius: 99px;
+  background: #ffffff12;
+  font-size: 0.64rem;
+  font-style: normal;
+}
+.module-changes em {
+  background: #5fd38d1f;
+  color: #a9f0c4;
+}
+.module-buy {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0.2rem;
+  align-items: stretch;
+  text-align: center;
+}
+.module-buy button {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.74rem;
+}
+.module-price {
+  color: var(--gold);
+  font-size: 0.8rem;
+}
+.fitted-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hull-role {
+  color: #a8d0ff !important;
+}
+.hull-slots {
+  display: flex;
+  gap: 2px;
+  justify-content: center;
+  min-height: 6px;
+}
+.hull-slots i,
+.frame-stats li::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+}
+.hull-slots i.w,
+.frame-stats li.w::before {
+  background: #ff7a5a;
+}
+.hull-slots i.s,
+.frame-stats li.s::before {
+  background: #5ad1ff;
+}
+.hull-slots i.u,
+.frame-stats li.u::before {
+  background: #ffd34d;
+}
+.frame-card {
+  margin-top: 0.3rem;
+  text-align: center;
+}
+.frame-card p {
+  margin: 0.1rem 0 0.3rem;
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+.frame-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.frame-stats li {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  padding: 0.05rem 0.4rem;
+  border-radius: 99px;
+  background: #ffffff10;
+  font-size: 0.68rem;
+}
+.frame-stats li::before {
+  content: '';
+  display: none;
+}
+.frame-stats li.w::before,
+.frame-stats li.s::before,
+.frame-stats li.u::before {
+  display: block;
+}

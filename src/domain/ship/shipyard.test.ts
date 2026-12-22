@@ -1,17 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import type { Civilization } from '../economy/civilizations';
-import { createShip, MAX_GRADE, partEffect, shipStats, SLOT_IDS } from './ship';
+import { createShip, holdUsed, MAX_GRADE, shipStats, statChanges, type Ship } from './ship';
 import {
-  buyPart,
+  buyModule,
+  catalogue,
   hullsOffered,
-  partsOffered,
   refit,
   repair,
+  resalePrice,
+  sellModule,
   stationServices,
-  type PartOffer
+  type ModuleOffer
 } from './shipyard';
-import { basePartPrice, partName } from './parts';
-import { DEFAULT_LOOK, HULL_IDS, HULLS, REPAINT_PRICE } from './appearance';
+import { basePartPrice, MODULES, moduleName, moduleValue } from './modules';
+import { DEFAULT_LOOK, HULL_IDS, REPAINT_PRICE } from './appearance';
+import { HULLS } from './hulls';
+import { DOCTRINE_IDS, DOCTRINES } from './doctrines';
 
 const farmers: Civilization = {
   name: 'Testians',
@@ -20,7 +24,11 @@ const farmers: Civilization = {
   produces: true
 };
 
-const engine: PartOffer = { slot: 'engine', grade: 2, name: 'Fusion drive', price: 800 };
+const offer = (type: ModuleOffer['module']['type'], grade: number, price = 800): ModuleOffer => ({
+  module: { type, grade },
+  name: moduleName({ type, grade }),
+  price
+});
 
 describe('shipyard', () => {
   it('repairs only what is affordable', () => {
@@ -31,94 +39,139 @@ describe('shipyard', () => {
     expect(result.ship.credits).toBe(0);
   });
 
-  it('fits a better part in place of the old one and raises stats', () => {
+  it('fits a bought module in its slot and scraps the stock one it replaces', () => {
     const ship = createShip();
-    const result = buyPart(ship, farmers, engine);
+    const result = buyModule(ship, farmers, offer('drive', 2), true);
     if (!result.ok) throw new Error(result.reason);
-    expect(result.ship.parts.engine).toBe(2);
+    expect(result.ship.fitted.engine).toEqual({ type: 'drive', grade: 2 });
+    expect(result.ship.stored).toEqual([]);
     expect(result.ship.credits).toBe(ship.credits - 800);
     expect(shipStats(result.ship).jumpRange).toBeGreaterThan(shipStats(ship).jumpRange);
   });
 
-  it('refuses a part no better than the fitted one', () => {
+  it('stores the module it replaces in the hold, or trades it in when the hold is full', () => {
+    const ship: Ship = {
+      ...createShip(),
+      credits: 10_000,
+      fitted: { ...createShip().fitted, engine: { type: 'drive', grade: 1 } }
+    };
+    const stored = buyModule(ship, farmers, offer('drive', 2), true);
+    if (!stored.ok) throw new Error(stored.reason);
+    expect(stored.ship.stored).toEqual([{ type: 'drive', grade: 1 }]);
+    const full = { ...ship, cargo: { red1: 20 } };
+    const traded = buyModule(full, farmers, offer('drive', 2), true);
+    if (!traded.ok) throw new Error(traded.reason);
+    expect(traded.ship.stored).toEqual([]);
+    expect(traded.tradeIn).toBe(resalePrice({ type: 'drive', grade: 1 }));
+    expect(traded.ship.credits).toBe(10_000 - 800 + traded.tradeIn!);
+  });
+
+  it('buys duplicates and modules no better than the fitted one into the hold', () => {
     const ship = { ...createShip(), credits: 10_000 };
-    const fitted = { ...ship, parts: { ...ship.parts, engine: 3 } };
-    expect(buyPart(fitted, farmers, engine)).toEqual({
-      ok: false,
-      reason: 'Your Plasma drive is already as good.'
-    });
-    const same = { ...ship, parts: { ...ship.parts, engine: 2 } };
-    expect(buyPart(same, farmers, engine).ok).toBe(false);
-    expect(buyPart({ ...ship, credits: 799 }, farmers, engine)).toEqual({
+    const first = buyModule(ship, farmers, offer('laser', 1), false);
+    if (!first.ok) throw new Error(first.reason);
+    const second = buyModule(first.ship, farmers, offer('laser', 1), false);
+    if (!second.ok) throw new Error(second.reason);
+    expect(second.ship.stored).toHaveLength(2);
+    expect(holdUsed(second.ship)).toBe(4);
+    expect(buyModule({ ...ship, credits: 799 }, farmers, offer('drive', 2), true)).toEqual({
       ok: false,
       reason: 'Not enough credits.'
     });
-    expect(buyPart(ship, { ...farmers, hasShipyard: false }, engine).ok).toBe(false);
+    expect(buyModule(ship, { ...farmers, hasShipyard: false }, offer('drive', 2), true).ok).toBe(
+      false
+    );
+  });
+
+  it('sells a stored module for half its value', () => {
+    const ship = { ...createShip(), stored: [{ type: 'railgun' as const, grade: 2 }] };
+    const result = sellModule(ship, farmers, 0);
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.ship.stored).toEqual([]);
+    expect(result.ship.credits).toBe(
+      ship.credits + Math.round((moduleValue({ type: 'railgun', grade: 2 }) * 0.5) / 5) * 5
+    );
   });
 
   it('adds the strength of better plating to the hull as it stands', () => {
     const ship = { ...createShip(), hull: 60 };
-    const plating: PartOffer = { slot: 'hull', grade: 1, name: 'Alloy plating', price: 400 };
-    const result = buyPart(ship, farmers, plating);
+    const result = buyModule(ship, farmers, offer('plating', 1, 400), true);
     if (!result.ok) throw new Error(result.reason);
     expect(shipStats(result.ship).maxHull).toBe(150);
     expect(result.ship.hull).toBe(110);
   });
 
-  it('carries the gas tier matching the containment grade', () => {
+  it('carries the gas tier matching the tank grade', () => {
     const ship = createShip();
     expect(shipStats(ship).maxGasTier).toBe(1);
     for (let grade = 2; grade <= MAX_GRADE; grade++)
-      expect(shipStats({ ...ship, parts: { ...ship.parts, containment: grade } }).maxGasTier).toBe(
-        grade
-      );
+      expect(
+        shipStats({ ...ship, fitted: { ...ship.fitted, containment: { type: 'tank', grade } } })
+          .maxGasTier
+      ).toBe(grade);
   });
 });
 
-describe('parts offered', () => {
-  it('offers up to two parts plus maybe a weapon, for different slots, of the tech level grade, fixed per station', () => {
+describe('catalogues', () => {
+  it('sells three to six module types near the tech level, fixed per station, mostly by doctrine', () => {
     const counts = new Set<number>();
-    const slots = new Set<string>();
-    for (let tech = 1; tech <= 5; tech++)
-      for (let i = 0; i < 40; i++) {
-        const id = `s0_0_b0-p${i}`;
-        const parts = partsOffered(7, id, tech);
-        expect(partsOffered(7, id, tech)).toEqual(parts);
-        expect(parts.length).toBeLessThanOrEqual(3);
-        expect(new Set(parts.map((p) => p.slot)).size).toBe(parts.length);
-        counts.add(parts.length);
-        for (const part of parts) {
-          slots.add(part.slot);
-          expect(part.grade).toBe(tech);
-          expect(part.name).toBe(partName(part.slot, tech));
-          expect(part.price).toBeGreaterThanOrEqual(basePartPrice(tech) * 0.8 - 5);
-          expect(part.price).toBeLessThanOrEqual(basePartPrice(tech) * 1.25 + 5);
+    let liked = 0;
+    let total = 0;
+    for (const doctrine of DOCTRINE_IDS)
+      for (let tech = 1; tech <= 5; tech++)
+        for (let i = 0; i < 12; i++) {
+          const id = `s0_0_b0-p${i}`;
+          const offers = catalogue(7, id, tech, doctrine);
+          expect(catalogue(7, id, tech, doctrine)).toEqual(offers);
+          expect(new Set(offers.map((o) => o.module.type)).size).toBe(offers.length);
+          counts.add(offers.length);
+          const d = DOCTRINES[doctrine];
+          for (const o of offers) {
+            expect(o.module.grade).toBeGreaterThanOrEqual(Math.max(1, tech - 1));
+            expect(o.module.grade).toBeLessThanOrEqual(tech);
+            expect(o.module.grade).toBeGreaterThanOrEqual(MODULES[o.module.type].minGrade);
+            expect(o.price).toBeGreaterThanOrEqual(moduleValue(o.module) * 0.8 - 10);
+            expect(o.price).toBeLessThanOrEqual(moduleValue(o.module) * 1.25 + 10);
+            total++;
+            if ([...d.weapons, ...d.shields, ...d.utilities].includes(o.module.type)) liked++;
+          }
         }
-      }
-    expect(counts).toEqual(new Set([0, 1, 2, 3]));
-    expect(slots).toEqual(new Set(SLOT_IDS));
+    expect(Math.min(...counts)).toBeGreaterThanOrEqual(3);
+    expect(Math.max(...counts)).toBeLessThanOrEqual(6);
+    expect(liked / total).toBeGreaterThan(0.5);
   });
 
-  it('never offers a grade 1 gas containment part, which carries no more than the stock tank', () => {
+  it('never sells a grade 1 gas tank, which carries no more than the stock tank', () => {
     for (let i = 0; i < 60; i++)
-      expect(partsOffered(3, `p${i}`, 1).some((p) => p.slot === 'containment')).toBe(false);
+      expect(
+        catalogue(3, `p${i}`, 1, 'raider').some(
+          (o) => o.module.type === 'tank' && o.module.grade === 1
+        )
+      ).toBe(false);
+  });
+
+  it('prices modules by grade and type', () => {
+    expect(moduleValue({ type: 'drive', grade: 1 })).toBe(basePartPrice(1));
+    expect(moduleValue({ type: 'missiles', grade: 2 })).toBeGreaterThan(basePartPrice(2));
+    expect(moduleValue({ type: 'laser', grade: 0 })).toBe(0);
   });
 });
 
 describe('station services', () => {
-  it('offers repairs and parts only at a shipyard, and says which parts improve the ship', () => {
-    const ship = { ...createShip(), hull: 90, parts: { ...createShip().parts, engine: 3 } };
-    const outpost = stationServices(ship, { ...farmers, hasShipyard: false });
-    expect(outpost).toEqual({ shipyard: null });
-    const cargo: PartOffer = { slot: 'cargo', grade: 2, name: 'Cargo bay', price: 800 };
-    const yard = stationServices(ship, farmers, [], [engine, cargo]).shipyard!;
+  it('offers repairs and modules only at a shipyard, and says what each would change', () => {
+    const ship = { ...createShip(), hull: 90 };
+    expect(stationServices(ship, { ...farmers, hasShipyard: false })).toEqual({ shipyard: null });
+    const yard = stationServices(
+      ship,
+      farmers,
+      [],
+      [offer('drive', 2), offer('prism', 1)]
+    ).shipyard!;
     expect(yard.repairCost).toBe(40);
-    expect(yard.fitted.map((f) => f.slot)).toEqual(SLOT_IDS);
-    expect(yard.fitted[0]).toMatchObject({ slotName: 'Engine', grade: 3, name: 'Plasma drive' });
-    expect(yard.parts.map((p) => [p.slot, p.improves])).toEqual([
-      ['engine', false],
-      ['cargo', true]
-    ]);
+    expect(yard.modules[0]).toMatchObject({ fitSlot: 'engine', owned: 0 });
+    expect(yard.modules[0]!.changes).toContain('Jump range 22 → 38 ly');
+    // The stock dart has no shield mount.
+    expect(yard.modules[1]!.fitSlot).toBeNull();
   });
 });
 
@@ -139,6 +192,31 @@ describe('refit', () => {
     const paintOnly = refit(ship, farmers, [], { ...DEFAULT_LOOK, accent: 'jade' });
     if (!paintOnly.ok) throw new Error(paintOnly.reason);
     expect(paintOnly.ship.credits).toBe(5000 - REPAINT_PRICE);
+  });
+
+  it('moves modules the new frame cannot mount to the hold', () => {
+    const ship: Ship = {
+      ...createShip(),
+      credits: 5000,
+      look: { ...DEFAULT_LOOK, hull: 'twin' },
+      fitted: {
+        ...createShip().fitted,
+        weapon2: { type: 'railgun', grade: 1 },
+        weapon3: { type: 'missiles', grade: 1 }
+      }
+    };
+    const result = refit(ship, farmers, ['dart'], { ...ship.look, hull: 'dart' });
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.ship.fitted.weapon2).toBeUndefined();
+    expect(result.ship.stored).toEqual([
+      { type: 'railgun', grade: 1 },
+      { type: 'missiles', grade: 1 }
+    ]);
+    const full = refit({ ...ship, cargo: { red1: 19 } }, farmers, ['dart'], {
+      ...ship.look,
+      hull: 'dart'
+    });
+    expect(full.ok).toBe(false);
   });
 
   it('refuses hulls this shipyard does not build, no-op refits and outposts', () => {
@@ -174,9 +252,17 @@ describe('refit', () => {
   });
 });
 
-describe('part effects', () => {
-  it('names what a part would change', () => {
-    expect(partEffect(createShip(), 'engine', 1)).toBe('Jump range 22 → 30 ly');
-    expect(partEffect(createShip(), 'cargo', 2)).toBe('Cargo 20 → 50');
+describe('stat changes', () => {
+  it('names what a change of loadout would change', () => {
+    const ship = createShip();
+    const faster = {
+      ...ship,
+      fitted: { ...ship.fitted, engine: { type: 'drive' as const, grade: 1 } }
+    };
+    expect(statChanges(shipStats(ship), shipStats(faster))).toEqual([
+      'Jump range 22 → 30 ly',
+      'Dodge 12% → 14.5%',
+      'Escape +0% → +8%'
+    ]);
   });
 });

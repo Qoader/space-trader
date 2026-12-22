@@ -1,6 +1,6 @@
 import { createRandom, hashSeed } from '../../core/random';
 import type { StarSystem } from '../world/system';
-import { PLATING_ABSORB, shipStats, type Ship } from '../ship/ship';
+import { shipStats, type Ship } from '../ship/ship';
 
 /**
  * Diving into black holes. A black hole is a system of its own (`starType: 'blackHole'`) whose
@@ -18,6 +18,6 @@ export const isBlackHole = (system: StarSystem): boolean => system.starType === 
 export function diveDamage(ship: Ship, dive: number, seed: number): number {
   const random = createRandom(hashSeed(seed, 'dive', dive));
   const raw = shipStats(ship).maxHull * random.range(0.1, 0.22);
-  const hit = Math.round(raw * (1 - PLATING_ABSORB * ship.parts.hull));
+  const hit = Math.round(raw * (1 - shipStats(ship).armour));
   return Math.min(hit, Math.max(0, Math.ceil(ship.hull) - 1));
 }

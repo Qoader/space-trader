@@ -1,81 +1,126 @@
 import type { Civilization } from '../economy/civilizations';
 import { fail } from '../../core/result';
 import { createRandom, hashSeed } from '../../core/random';
+import { HULL_IDS, isHullId, isPaintId, type HullId, type ShipLook } from './appearance';
+import { HULLS, refitCost, slotsOf, type SlotId } from './hulls';
 import {
-  HULL_IDS,
-  HULLS,
-  isHullId,
-  isPaintId,
-  refitCost,
-  type HullId,
-  type ShipLook
-} from './appearance';
-import {
-  partEffect,
-  shipStats,
-  SLOT_IDS,
-  SLOTS,
-  type Ship,
-  type ShipResult,
-  type SlotId
-} from './ship';
-import { basePartPrice, isUsefulPart, partName } from './parts';
+  MODULES,
+  MODULE_BULK,
+  MODULE_TYPES,
+  moduleFacts,
+  moduleName,
+  moduleValue,
+  RESALE,
+  sameModule,
+  SLOT_KIND_NAMES,
+  type Module,
+  type ModuleType
+} from './modules';
+import { DOCTRINES, type DoctrineId } from './doctrines';
+import { bestSlotFor, changeHull, installModule } from './fitting';
+import { freeCargo, shipStats, statChanges, type Ship, type ShipResult } from './ship';
 
 export const REPAIR_PRICE_PER_POINT = 4;
 
-/** A part a shipyard sells: a single unit, gone once bought. */
-export type PartOffer = { slot: SlotId; grade: number; name: string; price: number };
+/** A module a shipyard sells: as many as the captain wants, at its own price. */
+export type ModuleOffer = { module: Module; name: string; price: number };
 
-/** A shipyard's own price factor, applied to every part it sells. */
-const PART_PRICE_FACTOR = [0.8, 1.25] as const;
-const MAX_PARTS_OFFERED = 2;
-/** Chance a shipyard also sells a weapon, drawn from its own stream. */
-const WEAPON_CHANCE = 0.45;
+/** A shipyard's own price factor, applied to everything it sells. */
+const PRICE_FACTOR = [0.8, 1.25] as const;
+/** Share of a catalogue drawn from the local doctrine's favourite modules. */
+const DOCTRINE_SHARE = 0.6;
+
+/** The modules a doctrine favours: its weapons, shields and utilities. */
+const favoured = (doctrine: DoctrineId): ModuleType[] => {
+  const d = DOCTRINES[doctrine];
+  return [...new Set([...d.weapons, ...d.shields, ...d.utilities])];
+};
 
 /**
- * The parts a shipyard sells: up to two, for different slots, all of the grade matching its tech
- * level. Fixed for the station by the galaxy's seed and the id of the planet it orbits; a part
- * once bought is gone for good (the session remembers which, see `partKey`).
+ * The modules a shipyard sells: three to six types, of its tech level's grade or one below,
+ * mostly the ones its civilization's doctrine favours. Fixed for the station by the galaxy's
+ * seed and the id of the planet it orbits; stock never runs out.
  */
-export function partsOffered(seed: number, stationId: string, techLevel: number): PartOffer[] {
-  const random = createRandom(hashSeed(seed, 'parts', stationId));
-  const factor = random.range(...PART_PRICE_FACTOR);
-  const pool = SLOT_IDS.filter((slot) => slot !== 'weapons' && isUsefulPart(slot, techLevel));
-  const picked: SlotId[] = [];
-  for (let n = Math.min(random.int(0, MAX_PARTS_OFFERED), pool.length); n > 0; n--)
-    picked.push(...pool.splice(random.int(0, pool.length - 1), 1));
-  // Weapons came later: their own stream leaves every other offer as it was.
-  if (createRandom(hashSeed(seed, 'weapons', stationId)).chance(WEAPON_CHANCE))
-    picked.push('weapons');
-  return SLOT_IDS.filter((slot) => picked.includes(slot)).map((slot) => ({
-    slot,
-    grade: techLevel,
-    name: partName(slot, techLevel),
-    price: Math.round((basePartPrice(techLevel) * factor) / 10) * 10
-  }));
+export function catalogue(
+  seed: number,
+  stationId: string,
+  techLevel: number,
+  doctrine: DoctrineId
+): ModuleOffer[] {
+  const random = createRandom(hashSeed(seed, 'modules', stationId));
+  const factor = random.range(...PRICE_FACTOR);
+  const offers: ModuleOffer[] = [];
+  const taken = new Set<ModuleType>();
+  const liked = favoured(doctrine);
+  const count = random.int(3, 6);
+  for (let attempt = 0; offers.length < count && attempt < 40; attempt++) {
+    const type = random.chance(DOCTRINE_SHARE) ? random.pick(liked) : random.pick(MODULE_TYPES);
+    if (taken.has(type)) continue;
+    const grade = Math.max(1, techLevel - (random.chance(0.35) ? 1 : 0));
+    if (grade < MODULES[type].minGrade) continue;
+    taken.add(type);
+    const module = { type, grade };
+    offers.push({
+      module,
+      name: moduleName(module),
+      price: Math.round((moduleValue(module) * factor) / 10) * 10
+    });
+  }
+  const order = (o: ModuleOffer) =>
+    ['engine', 'armour', 'cargo', 'containment', 'sensors', 'weapon', 'shield', 'utility'].indexOf(
+      MODULES[o.module.type].slot
+    );
+  return offers.sort((a, b) => order(a) - order(b) || a.name.localeCompare(b.name));
 }
 
-/** Names one shipyard's offer, to remember that it has been sold. */
-export const partKey = (stationId: string, slot: SlotId): string => `${stationId}:${slot}`;
+/** What a shipyard pays for a used module. */
+export const resalePrice = (module: Module): number =>
+  Math.round((moduleValue(module) * RESALE) / 5) * 5;
 
-/** Fits a part bought at this shipyard in place of the one in its slot, which is scrapped. */
-export function buyPart(ship: Ship, civ: Civilization, offer: PartOffer): ShipResult {
+/**
+ * Buys a module. With `fit`, it goes straight into the best slot for it (`bestSlotFor`), and the
+ * module it replaces goes to the hold, or is traded in if the hold is full; otherwise it is
+ * stored in the hold.
+ */
+export function buyModule(
+  ship: Ship,
+  civ: Civilization,
+  offer: ModuleOffer,
+  fit: boolean
+): ShipResult & { tradeIn?: number; slot?: SlotId } {
   if (!civ.hasShipyard) return fail('No shipyard here.');
-  const fitted = ship.parts[offer.slot];
-  if (offer.grade <= fitted)
-    return fail(`Your ${partName(offer.slot, fitted)} is already as good.`);
   if (offer.price > ship.credits) return fail('Not enough credits.');
-  const before = shipStats(ship);
-  const parts = { ...ship.parts, [offer.slot]: offer.grade };
-  const after = shipStats({ ...ship, parts });
+  const paid: Ship = { ...ship, credits: ship.credits - offer.price };
+  const slot = fit ? bestSlotFor(ship, offer.module) : null;
+  if (!slot) {
+    if (fit) return fail(`No slot it would improve: store it instead.`);
+    if (freeCargo(ship) < MODULE_BULK) return fail('Not enough room in the hold.');
+    return { ok: true, ship: { ...paid, stored: [...paid.stored, offer.module] } };
+  }
+  const fitted = installModule(paid, offer.module, slot);
+  if (fitted.ok) return { ...fitted, slot };
+  // No room for the old module: the shipyard takes it in part exchange.
+  const tradeIn = resalePrice(ship.fitted[slot]!);
+  const swapped = installModule(
+    { ...paid, credits: paid.credits + tradeIn },
+    offer.module,
+    slot,
+    false
+  );
+  return swapped.ok ? { ...swapped, tradeIn, slot } : swapped;
+}
+
+/** Sells the stored module at `index` to the shipyard. */
+export function sellModule(ship: Ship, civ: Civilization, index: number): ShipResult {
+  if (!civ.hasShipyard) return fail('No shipyard here.');
+  const module = ship.stored[index];
+  if (!module) return fail('No such module in the hold.');
   return {
     ok: true,
     ship: {
       ...ship,
-      credits: ship.credits - offer.price,
-      parts,
-      // Better plating adds its extra strength to the hull as it stands.
-      hull: ship.hull + after.maxHull - before.maxHull
+      credits: ship.credits + resalePrice(module),
+      stored: ship.stored.filter((_, i) => i !== index)
     }
   };
 }
@@ -106,7 +151,7 @@ export function repair(ship: Ship, civ: Civilization): ShipResult {
 }
 
 /**
- * The hull shapes a shipyard builds: two or three of them, fixed for the station by the galaxy's
+ * The hull frames a shipyard builds: two or three of them, fixed for the station by the galaxy's
  * seed and the id of the planet it orbits, so players hunt the galaxy for the hull they want.
  */
 export function hullsOffered(seed: number, stationId: string): HullId[] {
@@ -120,7 +165,8 @@ export function hullsOffered(seed: number, stationId: string): HullId[] {
 
 /**
  * Changes the ship's look: a new hull must be one this shipyard builds (`offered`) and costs its
- * price; new colours cost `REPAINT_PRICE`, sold at every shipyard.
+ * price, and moves the modules its slots cannot mount to the hold; new colours cost
+ * `REPAINT_PRICE`, sold at every shipyard.
  */
 export function refit(
   ship: Ship,
@@ -136,27 +182,39 @@ export function refit(
   const cost = refitCost(ship.look, look);
   if (cost === 0) return fail('Nothing to change.');
   if (cost > ship.credits) return fail('Not enough credits.');
+  const moved = changeHull(ship, look.hull);
+  if (!moved.ok) return moved;
   return {
     ok: true,
     ship: {
-      ...ship,
+      ...moved.ship,
       credits: ship.credits - cost,
       look: { hull: look.hull, paint: look.paint, accent: look.accent }
     }
   };
 }
 
-/** What a civilization's station offers the ship: repairs, parts and refits at a shipyard. */
+/** A module for sale, with what it would do for this ship. */
+export type ShopItem = ModuleOffer & {
+  slotKind: string;
+  facts: string[];
+  /** Where "Buy & fit" would put it, and what that changes; null if it improves no slot. */
+  fitSlot: SlotId | null;
+  changes: string[];
+  /** How many of the same the ship already carries, fitted or stored. */
+  owned: number;
+};
+
+/** What a civilization's station offers the ship: repairs, modules and refits at a shipyard. */
 export type StationServices = {
   /** Null where there is no shipyard. */
   shipyard: {
     repairCost: number;
-    /** The part fitted in each slot. */
-    fitted: { slot: SlotId; slotName: string; grade: number; name: string }[];
-    /** Parts still for sale here; `improves` is false where the fitted part is as good. */
-    parts: (PartOffer & { improves: boolean; effect: string })[];
-    /** Hull shapes built here, with their prices. */
-    hulls: { id: HullId; name: string; price: number }[];
+    modules: ShopItem[];
+    /** What the yard pays for each stored module, by index in the hold. */
+    resale: number[];
+    /** Hull frames built here. */
+    hulls: HullId[];
   } | null;
 };
 
@@ -164,25 +222,35 @@ export function stationServices(
   ship: Ship,
   civ: Civilization,
   hulls: readonly HullId[] = [],
-  parts: readonly PartOffer[] = []
+  offers: readonly ModuleOffer[] = []
 ): StationServices {
+  if (!civ.hasShipyard) return { shipyard: null };
+  const before = shipStats(ship);
+  const fittedModules = slotsOf(ship.look.hull)
+    .map((slot) => ship.fitted[slot])
+    .filter((m): m is Module => !!m);
   return {
-    shipyard: civ.hasShipyard
-      ? {
-          repairCost: repairCost(ship),
-          fitted: SLOT_IDS.map((slot) => ({
-            slot,
-            slotName: SLOTS[slot].name,
-            grade: ship.parts[slot],
-            name: partName(slot, ship.parts[slot])
-          })),
-          parts: parts.map((offer) => ({
-            ...offer,
-            improves: offer.grade > ship.parts[offer.slot],
-            effect: partEffect(ship, offer.slot, offer.grade)
-          })),
-          hulls: hulls.map((id) => ({ ...HULLS[id] }))
+    shipyard: {
+      repairCost: repairCost(ship),
+      modules: offers.map((offer) => {
+        const fitSlot = bestSlotFor(ship, offer.module);
+        let changes: string[] = [];
+        if (fitSlot) {
+          const trial = { ...ship, fitted: { ...ship.fitted, [fitSlot]: offer.module } };
+          changes = statChanges(before, shipStats(trial));
         }
-      : null
+        return {
+          ...offer,
+          slotKind: SLOT_KIND_NAMES[MODULES[offer.module.type].slot],
+          facts: moduleFacts(offer.module),
+          fitSlot,
+          changes,
+          owned: [...fittedModules, ...ship.stored].filter((m) => sameModule(m, offer.module))
+            .length
+        };
+      }),
+      resale: ship.stored.map(resalePrice),
+      hulls: [...hulls]
+    }
   };
 }

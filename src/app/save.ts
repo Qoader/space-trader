@@ -1,7 +1,9 @@
 import { GENERATOR_VERSION } from '../domain/world/galaxy';
 import type { ShipMode } from '../domain/travel/flight';
 import type { SystemStocks } from '../domain/trade/market';
-import { SLOT_IDS, MAX_GRADE, type Ship } from '../domain/ship/ship';
+import { type Ship } from '../domain/ship/ship';
+import { isSlotId } from '../domain/ship/hulls';
+import { isModule } from '../domain/ship/modules';
 import { isHullId, isPaintId } from '../domain/ship/appearance';
 import type { GameState, JumpInProgress, View } from './state';
 import { TRACK_IDS, type Career } from '../domain/career/career';
@@ -17,7 +19,7 @@ import { MAX_STAKE, type Holding } from '../domain/economy/investments';
 import { RESOURCE_IDS } from '../domain/economy/resources';
 
 /** Bump when `SavedGame` or anything it holds (e.g. `Ship`) changes shape. */
-export const SAVE_VERSION = 25;
+export const SAVE_VERSION = 26;
 
 /**
  * Upgrades a save from the version it names to the next, adding what that version introduced
@@ -71,6 +73,28 @@ const MIGRATIONS: Record<number, (save: Record<string, unknown>) => void> = {
   24: (save) => {
     // Every faction already met counts as contacted: first contact pays only for new ones.
     save.contacts = Object.keys((save.reputation as Record<string, number> | undefined) ?? {});
+  },
+  25: (save) => {
+    // Parts became modules: each slot's grade becomes the module of that grade, the hull frame
+    // decides the slots, and shipyards sell modules without limit.
+    const ship = save.ship as Record<string, unknown> | undefined;
+    const parts = ship?.parts as Record<string, number> | undefined;
+    if (ship && parts) {
+      const fitted: Record<string, { type: string; grade: number }> = {
+        engine: { type: 'drive', grade: parts.engine ?? 0 },
+        armour: { type: 'plating', grade: parts.hull ?? 0 },
+        cargo: { type: 'hold', grade: parts.cargo ?? 0 },
+        containment: { type: 'tank', grade: parts.containment ?? 0 },
+        sensors: { type: 'scanner', grade: parts.sensors ?? 0 },
+        weapon1: { type: 'laser', grade: parts.weapons ?? 0 }
+      };
+      ship.fitted = fitted;
+      ship.stored = [];
+      delete ship.parts;
+    }
+    delete save.soldParts;
+    // A battle saved under the old rules is called off.
+    save.battle = null;
   }
 };
 
@@ -101,7 +125,6 @@ export type SavedGame = {
   known: string[];
   jumps: number;
   stocks: SystemStocks;
-  soldParts: string[];
   career: Career;
   contracts: Contract[];
   offers: Record<string, Contract[]>;
@@ -135,7 +158,6 @@ export function saveGame(state: GameState): SavedGame {
     known: [...state.known],
     jumps: state.jumps,
     stocks: state.stocks,
-    soldParts: [...state.soldParts],
     career: state.career,
     contracts: state.contracts,
     offers: state.offers,
@@ -195,20 +217,20 @@ const isBounties = (value: unknown): value is Bounty[] =>
       ['reward', 'deadline', 'menace'].every((k) => isNumber(b[k]))
   );
 
-const isGrade = (value: unknown): value is number =>
-  Number.isInteger(value) && (value as number) >= 0 && (value as number) <= MAX_GRADE;
-
 function isShip(value: unknown): value is Ship {
   if (!isRecord(value)) return false;
-  const { credits, hull, cargo, paid, parts, look } = value;
+  const { credits, hull, cargo, paid, fitted, stored, look } = value;
   return (
     isNumber(credits) &&
     isNumber(hull) &&
     isRecord(cargo) &&
     Object.values(cargo).every(isNumber) &&
     isRecord(paid) &&
-    isRecord(parts) &&
-    SLOT_IDS.every((id) => isGrade(parts[id])) &&
+    isRecord(fitted) &&
+    Object.entries(fitted).every(([slot, module]) => isSlotId(slot) && isModule(module)) &&
+    ['engine', 'armour', 'cargo', 'containment', 'sensors'].every((slot) => slot in fitted) &&
+    Array.isArray(stored) &&
+    stored.every(isModule) &&
     isRecord(look) &&
     isHullId(look.hull) &&
     isPaintId(look.paint) &&
@@ -280,9 +302,10 @@ const isBattle = (value: unknown): value is Battle | null =>
   (isRecord(value) &&
     isRecord(value.foe) &&
     isNumber(value.foe.hull) &&
-    isNumber(value.shield) &&
-    isNumber(value.charge) &&
-    typeof value.factionId === 'string');
+    isRecord(value.you) &&
+    isRecord(value.them) &&
+    isRecord(value.foe.fitted) &&
+    (value.factionId === null || typeof value.factionId === 'string'));
 const isEncounter = (value: unknown): value is Encounter | null =>
   value === null || (isRecord(value) && ENCOUNTER_KINDS.includes(value.kind));
 
@@ -343,8 +366,6 @@ export function parseSave(text: string | null): SavedGame | null {
     Number.isInteger(value.jumps) &&
     isRecord(value.stocks) &&
     Object.values(value.stocks).every((s) => isRecord(s) && Object.values(s).every(isNumber)) &&
-    Array.isArray(value.soldParts) &&
-    value.soldParts.every((key) => typeof key === 'string') &&
     isCareer(value.career) &&
     isContracts(value.contracts) &&
     isRecord(value.offers) &&

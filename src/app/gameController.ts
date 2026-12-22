@@ -15,8 +15,11 @@ import { diveDamage, isBlackHole, WARP_SECONDS } from '../domain/travel/singular
 import type { ResourceId } from '../domain/economy/resources';
 import { newGameState, restoredState } from './newGame';
 import { saveGame, type SavedGame } from './save';
-import { SLOTS, type ShipResult, type SlotId } from '../domain/ship/ship';
-import { buyPart, hullsOffered, partKey, refit, repair } from '../domain/ship/shipyard';
+import { type ShipResult } from '../domain/ship/ship';
+import { buyModule, hullsOffered, refit, repair, sellModule } from '../domain/ship/shipyard';
+import { fitModule, jettison, unfitModule } from '../domain/ship/fitting';
+import type { SlotId } from '../domain/ship/hulls';
+import { moduleName } from '../domain/ship/modules';
 import type { ShipLook } from '../domain/ship/appearance';
 import { buildSnapshot, type GameSnapshot } from './snapshot';
 import {
@@ -26,7 +29,8 @@ import {
   localStanding,
   localTerritory,
   orbitingPlanet,
-  partsForSale,
+  encounterFoe,
+  modulesForSale,
   saleBonusFor
 } from './state';
 import {
@@ -74,7 +78,12 @@ import {
   type Law
 } from '../domain/travel/encounters';
 import type { StarSystem } from '../domain/world/system';
-import { battleRound, makeFoe, startBattle, type BattleAction } from '../domain/travel/combat';
+import {
+  battleRound,
+  startBattle,
+  type BattleAction,
+  type Subsystem
+} from '../domain/travel/combat';
 import { createRandom, hashSeed } from '../core/random';
 import { cachesFor, collectCache } from '../domain/travel/caches';
 import { planRoute } from '../domain/travel/route';
@@ -412,7 +421,7 @@ export function createGameController({
       fx({ kind: 'crew', change: 'left', member: dearest });
     }
     const wages = totalWages(state.crew);
-    const repair = crewBonus(state.crew).repair;
+    const repair = crewBonus(state.crew).repair + shipStats(state.ship).jumpRepair;
     const maxHull = shipStats(state.ship).maxHull;
     state.ship = {
       ...state.ship,
@@ -681,18 +690,74 @@ export function createGameController({
       say(null);
     },
     repair: () => applyTrade(repair(state.ship, dockedCivilization().civilization)),
-    /** Buys the part this shipyard sells for `slot` and fits it; the old part is scrapped. */
-    buyPart(slot: SlotId) {
+    /**
+     * Buys the module offered at `index` in this shipyard's catalogue: fitted at once in the best
+     * slot for it with `fit` (the module it replaces goes to the hold), else stored in the hold.
+     */
+    buyModule(index: number, fit: boolean) {
       const { planet, civilization } = dockedCivilization();
-      const offer = partsForSale(state, planet.id, civilization).find((o) => o.slot === slot);
-      if (!offer) return say(`No ${SLOTS[slot].name.toLowerCase()} part for sale here.`);
-      const result = buyPart(state.ship, civilization, offer);
+      const offer = modulesForSale(state, planet.id, civilization)[index];
+      if (!offer) return say('That module is not sold here.');
+      const result = buyModule(state.ship, civilization, offer, fit);
       if (!result.ok) return say(result.reason);
-      state.soldParts = new Set([...state.soldParts, partKey(planet.id, slot)]);
       const faction = localFaction(state);
       if (faction) shiftReputation(faction.id, 2);
       state.ship = result.ship;
+      fx({
+        kind: 'module',
+        change: fit ? 'fitted' : 'bought',
+        name: offer.name,
+        module: offer.module,
+        credits: -offer.price
+      });
       progress({ parts: 1 });
+      say(null);
+    },
+    /** Sells the module stored at `index` in the hold to this shipyard. */
+    sellModule(index: number) {
+      const { civilization } = dockedCivilization();
+      const module = state.ship.stored[index];
+      const before = state.ship.credits;
+      const result = sellModule(state.ship, civilization, index);
+      if (!result.ok) return say(result.reason);
+      state.ship = result.ship;
+      if (module)
+        fx({
+          kind: 'module',
+          change: 'sold',
+          name: moduleName(module),
+          module,
+          credits: state.ship.credits - before
+        });
+      say(null);
+    },
+    /** Fits the module stored at `index` in `slot`: allowed anywhere but in a fight. */
+    fitModule(index: number, slot: SlotId) {
+      if (state.battle) return say('Not in the middle of a fight.');
+      const module = state.ship.stored[index];
+      const result = fitModule(state.ship, index, slot);
+      if (!result.ok) return say(result.reason);
+      state.ship = result.ship;
+      if (module)
+        fx({ kind: 'module', change: 'fitted', name: moduleName(module), module, credits: 0 });
+      say(null);
+    },
+    /** Takes the module out of `slot` into the hold. */
+    unfitModule(slot: SlotId) {
+      if (state.battle) return say('Not in the middle of a fight.');
+      const module = state.ship.fitted[slot];
+      const result = unfitModule(state.ship, slot);
+      if (!result.ok) return say(result.reason);
+      state.ship = result.ship;
+      if (module)
+        fx({ kind: 'module', change: 'stored', name: moduleName(module), module, credits: 0 });
+      say(null);
+    },
+    /** Throws the module stored at `index` out of the airlock. */
+    jettison(index: number) {
+      const result = jettison(state.ship, index);
+      if (!result.ok) return say(result.reason);
+      state.ship = result.ship;
       say(null);
     },
     /** Changes the hull shape or paint, for a price, at the shipyard the ship is docked at. */
@@ -847,73 +912,46 @@ export function createGameController({
     resolveEncounter(choice: EncounterChoice) {
       if (!state.encounter) return;
       const encounter = state.encounter;
-      if (encounter.kind === 'wanted') {
-        const bounty = state.bounties.find((b) => b.id === encounter.bountyId);
-        state.encounter = null;
-        if (choice === 'refuse' || !bounty) return say(null);
-        const random = createRandom(hashSeed(seed, 'foe', state.jumps));
-        const foe = makeFoe(
-          random,
-          'pirates',
-          currentSystem(state).tier,
-          bounty.target,
-          bounty.menace
-        );
+      const fight = (options: { bounty: number; escape: number; factionId: string | null }) => {
+        const foe = encounterFoe(state);
+        if (!foe) return null;
         const crew = crewBonus(state.crew);
-        const battle = startBattle(state.ship, foe, {
-          bounty: bounty.reward,
-          escape: Math.min(0.95, 0.35 + 0.1 * state.ship.parts.engine + crew.escape),
-          factionId: bounty.factionId,
+        return startBattle(state.ship, foe, {
+          ...options,
+          escape: Math.min(0.95, options.escape + crew.escape),
           boost: { attack: crew.attack, shield: crew.shield, dodge: crew.escape / 2 }
         });
-        state.battle = { ...battle, bountyId: bounty.id };
+      };
+      const escape = shipStats(state.ship).escape;
+      if (encounter.kind === 'wanted') {
+        const bounty = state.bounties.find((b) => b.id === encounter.bountyId);
+        const battle =
+          choice === 'accept' && bounty
+            ? fight({ bounty: bounty.reward, escape: 0.35 + escape, factionId: bounty.factionId })
+            : null;
+        state.encounter = null;
+        if (battle && bounty) state.battle = { ...battle, bountyId: bounty.id };
         return say(null);
       }
       if (choice === 'accept' && encounter.kind === 'skirmish') {
         // Joining a skirmish: a fight against the enemy's raider, for the patrol's reward.
-        const random = createRandom(hashSeed(seed, 'foe', state.jumps));
-        const crew = crewBonus(state.crew);
-        const foe = makeFoe(
-          random,
-          'patrol',
-          currentSystem(state).tier,
-          `${encounter.enemyName} raider`
-        );
-        const battle = startBattle(state.ship, foe, {
+        const battle = fight({
           bounty: encounter.reward,
-          escape: Math.min(0.95, 0.4 + 0.1 * state.ship.parts.engine + crew.escape),
-          factionId: encounter.enemyId,
-          boost: { attack: crew.attack, shield: crew.shield, dodge: crew.escape / 2 }
+          escape: 0.4 + escape,
+          factionId: encounter.enemyId
         });
-        state.battle = { ...battle, allyId: encounter.allyId };
         state.encounter = null;
+        if (battle) state.battle = { ...battle, allyId: encounter.allyId };
         return say(null);
       }
       if (choice === 'refuse' && (encounter.kind === 'pirates' || encounter.kind === 'patrol')) {
         // Refusing pirates or a patrol means a fight.
-        const random = createRandom(hashSeed(seed, 'foe', state.jumps));
-        const system = currentSystem(state);
         const pirates = encounter.kind === 'pirates';
-        const foe = makeFoe(
-          random,
-          encounter.kind,
-          system.tier,
-          pirates ? undefined : `${encounter.factionName} patrol`
-        );
-        state.battle = startBattle(state.ship, foe, {
+        state.battle = fight({
           bounty: pirates ? encounter.bounty : Math.round(encounter.fine * 0.8),
-          escape: pirates ? encounter.escape : Math.min(0.9, 0.3 + 0.08 * state.ship.parts.engine),
-          factionId: pirates ? (localTerritory(state)?.id ?? null) : encounter.factionId,
-          boost: {
-            attack: crewBonus(state.crew).attack,
-            shield: crewBonus(state.crew).shield,
-            dodge: crewBonus(state.crew).escape / 2
-          }
+          escape: pirates ? encounter.escape : 0.3 + escape,
+          factionId: pirates ? (localTerritory(state)?.id ?? null) : encounter.factionId
         });
-        state.battle = {
-          ...state.battle,
-          escape: Math.min(0.95, state.battle.escape + crewBonus(state.crew).escape)
-        };
         state.encounter = null;
         return say(null);
       }
@@ -931,11 +969,11 @@ export function createGameController({
       say(null);
     },
     /** Plays one round of the battle under way. */
-    battleAction(action: BattleAction) {
+    battleAction(action: BattleAction, target?: Subsystem) {
       const battle = state.battle;
       if (!battle || battle.outcome) return;
       const random = createRandom(hashSeed(seed, 'battle', state.jumps, battle.round, action));
-      const result = battleRound(battle, state.ship, action, random);
+      const result = battleRound(battle, state.ship, action, random, target);
       const hullBefore = state.ship.hull;
       state.battle = result.battle;
       state.ship = result.ship;

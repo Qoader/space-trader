@@ -10,7 +10,7 @@ import {
   type ResourceId,
   type Tier
 } from '../economy/resources';
-import { cargoOf, shipStats, type Ship } from '../ship/ship';
+import { coreGrade, cargoOf, shipStats, type Ship } from '../ship/ship';
 import { systemsNear, type Galaxy } from '../world/galaxy';
 import { systemBodies, type StarSystem } from '../world/system';
 
@@ -66,7 +66,7 @@ export function contractsOffered(
   const random = createRandom(hashSeed(galaxy.seed, 'contracts', stationId, visit));
   const stats = shipStats(ship);
   const candidates = systemsNear(galaxy, from.position, stats.jumpRange * REACH_IN_JUMPS)
-    .filter((s) => s.id !== from.id && s.tier <= ship.parts.engine && hasSettlement(s))
+    .filter((s) => s.id !== from.id && s.tier <= coreGrade(ship, 'engine') && hasSettlement(s))
     .sort((a, b) => a.id.localeCompare(b.id));
   if (candidates.length === 0) return [];
   const count = random.int(1, 3);

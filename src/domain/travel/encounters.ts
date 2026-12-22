@@ -8,7 +8,7 @@ import {
   type ResourceId,
   type Tier
 } from '../economy/resources';
-import { freeCargo, PLATING_ABSORB, shipStats, type Ship } from '../ship/ship';
+import { coreGrade, freeCargo, shipStats, type Ship } from '../ship/ship';
 import type { StarSystem } from '../world/system';
 
 /**
@@ -69,9 +69,9 @@ const cargoValue = (ship: Ship, system: StarSystem): number =>
     0
   );
 
-/** Damage after plating: each grade of hull plating absorbs a share. */
+/** Damage after armour: each grade of hull plating absorbs a share. */
 export const plated = (ship: Ship, damage: number): number =>
-  Math.max(1, Math.round(damage * (1 - PLATING_ABSORB * ship.parts.hull)));
+  Math.max(1, Math.round(damage * (1 - shipStats(ship).armour)));
 
 /** How rich the neighbourhood is: rewards follow the gas prices of the system's tier. */
 const scale = (system: StarSystem): number => tierMultiplier(Math.min(5, system.tier + 1) as Tier);
@@ -93,7 +93,7 @@ function rollEncounter(random: Random, ship: Ship, system: StarSystem, law: Law)
         Math.round(((loaded ? value : ship.credits * 0.3) * random.range(0.25, 0.45)) / 5) * 5
       ),
       bounty: Math.round((random.range(80, 200) * s) / 5) * 5,
-      escape: Math.min(0.9, 0.4 + 0.1 * ship.parts.engine + 0.05 * ship.parts.hull)
+      escape: Math.min(0.9, 0.4 + stats.escape + 0.05 * coreGrade(ship, 'armour'))
     };
   }
   // The rest share what is left: derelicts, storms, beacons (patrolled space keeps its old odds).

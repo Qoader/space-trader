@@ -1,22 +1,33 @@
 <script lang="ts">
   import type { GameController } from '../app/gameController';
   import type { GameSnapshot } from '../app/snapshot';
-  import { cargoUsed, RESOURCES } from '../domain/economy/resources';
-  import { cargoOf } from '../domain/ship/ship';
-  import {
-    HULL_IDS,
-    HULLS,
-    PAINT_IDS,
-    PAINTS,
-    refitCost,
-    type ShipLook
-  } from '../domain/ship/appearance';
+  import { RESOURCES } from '../domain/economy/resources';
+  import { cargoOf, holdUsed } from '../domain/ship/ship';
+  import { HULL_IDS, PAINT_IDS, PAINTS, type ShipLook } from '../domain/ship/appearance';
+  import { HULLS, refitCost } from '../domain/ship/hulls';
+  import { MODULES } from '../domain/ship/modules';
+  import ModuleIcon from './ModuleIcon.svelte';
+  import { fly, scale } from 'svelte/transition';
+  import { backOut } from 'svelte/easing';
   import { cssColor } from '../core/color';
   import ShipPreview from './ShipPreview.svelte';
   import CrewCard from './CrewCard.svelte';
   import { REPAIR_PRICE_PER_POINT } from '../domain/ship/shipyard';
+  import { moduleName as moduleNameOf } from '../domain/ship/modules';
 
-  let { snapshot, controller }: { snapshot: GameSnapshot; controller: GameController } = $props();
+  let {
+    snapshot,
+    controller,
+    onOpenShip
+  }: { snapshot: GameSnapshot; controller: GameController; onOpenShip: () => void } = $props();
+  /** The catalogue card just bought from: it flashes. */
+  let bought = $state<number | null>(null);
+  function buyFrom(index: number, fit: boolean) {
+    controller.buyModule(index, fit);
+    bought = null;
+    requestAnimationFrame(() => (bought = index));
+    setTimeout(() => bought === index && (bought = null), 900);
+  }
   let tab = $state<
     'market' | 'contracts' | 'crew' | 'invest' | 'embassy' | 'shipyard' | 'appearance'
   >('market');
@@ -31,7 +42,7 @@
   /** Units per trade; 'max' buys all that stock, credits and hold allow, and sells all held. */
   let qty = $state<number | 'max'>(1);
   const QUANTITIES = [1, 5, 10, 'max'] as const;
-  const freeSpace = $derived(snapshot.stats.cargoCapacity - cargoUsed(snapshot.ship.cargo));
+  const freeSpace = $derived(snapshot.stats.cargoCapacity - holdUsed(snapshot.ship));
   const buyQty = (stock: number, price: number | null) =>
     qty !== 'max'
       ? qty
@@ -52,16 +63,11 @@
   /** A refinery only sells. */
   const buysGas = $derived(market.kind === 'settlement');
   const shipyard = $derived(snapshot.services?.shipyard ?? null);
-  const fittedBySlot = $derived(
-    Object.fromEntries((shipyard?.fitted ?? []).map((part) => [part.slot, part]))
-  );
   const look = $derived(draft ?? snapshot.ship.look);
   const cost = $derived(refitCost(snapshot.ship.look, look));
   /** The fitted hull and those this shipyard builds. */
   const hulls = $derived(
-    HULL_IDS.filter(
-      (id) => id === snapshot.ship.look.hull || shipyard?.hulls.some((h) => h.id === id)
-    )
+    HULL_IDS.filter((id) => id === snapshot.ship.look.hull || shipyard?.hulls.includes(id))
   );
   const SLOTS = [
     { key: 'paint', label: 'Hull paint' },
@@ -556,21 +562,54 @@
     <div class="refit">
       <div class="refit-preview">
         <ShipPreview {look} size={128} thrust label="Preview: {HULLS[look.hull].name} hull" />
+        {#key look.hull}
+          <div class="frame-card" in:fly={{ y: 8, duration: 260 }}>
+            <strong>{HULLS[look.hull].name} · {HULLS[look.hull].role}</strong>
+            <p>{HULLS[look.hull].blurb}</p>
+            <ul class="frame-stats">
+              <li>Hull <b>{HULLS[look.hull].hull}</b></li>
+              <li>Dodge <b>{Math.round(HULLS[look.hull].dodge * 100)}%</b></li>
+              <li>Cargo <b>+{HULLS[look.hull].cargo}</b></li>
+              <li class="w">Weapons <b>{HULLS[look.hull].weapon}</b></li>
+              <li class="s">Shields <b>{HULLS[look.hull].shield}</b></li>
+              <li class="u">Utility <b>{HULLS[look.hull].utility}</b></li>
+            </ul>
+          </div>
+        {/key}
       </div>
       <fieldset>
         <legend>Hull</legend>
         <div class="hulls">
           {#each hulls as id (id)}
             {@const fitted = id === snapshot.ship.look.hull}
+            {@const frame = HULLS[id]}
             <button
               class="hull"
               aria-pressed={look.hull === id}
-              aria-label="{HULLS[id].name} hull"
+              aria-label="{frame.name} hull"
               onclick={() => (draft = { ...look, hull: id })}
             >
               <ShipPreview look={{ ...look, hull: id }} size={44} />
-              <span>{HULLS[id].name}</span>
-              <small>{fitted ? 'Fitted' : `${HULLS[id].price} cr`}</small>
+              <span>{frame.name}</span>
+              <small class="hull-role">{frame.role}</small>
+              <span
+                class="hull-slots"
+                aria-label="{frame.weapon} weapon, {frame.shield} shield, {frame.utility} utility slots"
+              >
+                {#each Array.from({ length: frame.weapon }, (_, i) => i) as i (i)}<i
+                    class="w"
+                    title="Weapon slot"
+                  ></i>{/each}
+                {#each Array.from({ length: frame.shield }, (_, i) => i) as i (i)}<i
+                    class="s"
+                    title="Shield slot"
+                  ></i>{/each}
+                {#each Array.from({ length: frame.utility }, (_, i) => i) as i (i)}<i
+                    class="u"
+                    title="Utility slot"
+                  ></i>{/each}
+              </span>
+              <small>{fitted ? 'Fitted' : `${frame.price} cr`}</small>
             </button>
           {/each}
         </div>
@@ -604,44 +643,92 @@
       </div>
     </div>
   {:else if shipyard}
-    <ul class="services">
-      <li>
-        <span>Repair hull ({shipyard.repairCost} cr)</span>
-        <button onclick={() => controller.repair()}>Repair</button>
-      </li>
-    </ul>
-    <h3 class="services-heading">Parts for sale</h3>
-    {#if shipyard.parts.length === 0}
-      <p class="services-empty">No parts for sale.</p>
+    <div class="yard-head">
+      <span class="doctrine-chip" title={snapshot.doctrine.counter}>
+        <span aria-hidden="true">{snapshot.doctrine.icon}</span>
+        {snapshot.doctrine.name} doctrine
+        <small>{snapshot.doctrine.blurb}</small>
+      </span>
+      <button class="manage-ship" onclick={onOpenShip}>⚙ Manage ship</button>
+    </div>
+    <h3 class="services-heading">Modules for sale</h3>
+    {#if shipyard.modules.length === 0}
+      <p class="services-empty">No modules for sale.</p>
     {:else}
-      <ul class="services">
-        {#each shipyard.parts as offer (offer.slot)}
-          <li>
-            <span>
-              {offer.name}
-              <small>
-                {fittedBySlot[offer.slot]?.slotName} · grade {offer.grade}{offer.improves
-                  ? ''
-                  : ' · fitted part is as good'}
-              </small>
-              {#if offer.improves}<small class="part-effect">▲ {offer.effect}</small>{/if}
+      <ul class="catalogue">
+        {#each shipyard.modules as item, index (item.name)}
+          <li
+            class="module-card"
+            class:flash={bought === index}
+            in:fly={{ y: 10, duration: 260, delay: index * 45 }}
+          >
+            <span class="module-art">
+              <ModuleIcon type={item.module.type} grade={item.module.grade} size={52} />
+              {#if item.owned > 0}
+                <span class="owned" title="Aboard already">×{item.owned}</span>
+              {/if}
             </span>
-            <button disabled={!offer.improves} onclick={() => controller.buyPart(offer.slot)}>
-              Buy {offer.name} ({offer.price} cr)
+            <span class="module-info">
+              <strong>{item.name}</strong>
+              <small>{item.slotKind} · {MODULES[item.module.type].blurb}</small>
+              <span class="module-facts">
+                {#each item.facts as fact (fact)}<em>{fact}</em>{/each}
+              </span>
+              {#if item.changes.length > 0}
+                <span class="module-changes">
+                  {#each item.changes as c (c)}<em>▲ {c}</em>{/each}
+                </span>
+              {/if}
+            </span>
+            <span class="module-buy">
+              <b class="module-price">{item.price.toLocaleString('en-US')} cr</b>
+              <button
+                class="primary"
+                disabled={item.fitSlot === null || item.price > snapshot.ship.credits}
+                aria-label="Buy and fit {item.name} ({item.price} cr)"
+                onclick={() => buyFrom(index, true)}
+              >
+                Buy &amp; fit
+              </button>
+              <button
+                disabled={item.price > snapshot.ship.credits || freeSpace < 2}
+                aria-label="Buy {item.name} to hold ({item.price} cr)"
+                onclick={() => buyFrom(index, false)}
+              >
+                To hold
+              </button>
+            </span>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    {#if snapshot.ship.stored.length > 0}
+      <h3 class="services-heading">Sell from your hold</h3>
+      <ul class="catalogue resale">
+        {#each snapshot.ship.stored as module, index (`${index}:${module.type}${module.grade}`)}
+          <li class="module-card small" in:scale={{ start: 0.9, duration: 240, easing: backOut }}>
+            <ModuleIcon type={module.type} grade={module.grade} size={36} still />
+            <span class="module-info"><strong>{moduleNameOf(module)}</strong></span>
+            <button onclick={() => controller.sellModule(index)}>
+              Sell · {shipyard.resale[index]} cr
             </button>
           </li>
         {/each}
       </ul>
     {/if}
     <h3 class="services-heading">Fitted</h3>
-    <ul class="services" data-testid="fitted-parts">
-      {#each shipyard.fitted as part (part.slot)}
-        <li data-testid="fitted-{part.slot}">
-          <span>
-            {part.name}
-            <small>{part.slotName} · grade {part.grade}</small>
-          </span>
-        </li>
+    <ul class="fitted-strip" data-testid="fitted-parts">
+      {#each Object.entries(snapshot.ship.fitted) as [slot, module] (slot)}
+        {#if module}
+          <li data-testid="fitted-{slot}" title={moduleNameOf(module)}>
+            {#key module.type + module.grade}
+              <span in:scale={{ start: 0.3, duration: 420, easing: backOut }}>
+                <ModuleIcon type={module.type} grade={module.grade} size={34} still />
+              </span>
+            {/key}
+            <span class="sr-only">{moduleNameOf(module)}</span>
+          </li>
+        {/if}
       {/each}
     </ul>
   {/if}

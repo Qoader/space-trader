@@ -47,13 +47,26 @@ test('docks, buys and sells goods at the starting civilization', async ({ page }
   await station.getByRole('button', { name: `Sell 5 ${gas}` }).click();
   await expect(station.getByTestId(`held-${id}`)).toHaveText('1');
 
-  // Seed 1's start shipyard sells a Cargo rack and an Ion drive, one of each.
+  // Seed 1's start shipyard sells Alloy plating and a Pulse laser, among others, without limit.
   await station.getByRole('tab', { name: 'Shipyard' }).click();
-  await station.getByRole('button', { name: /^Buy Cargo rack/ }).click();
-  await expect(page.getByTestId('cargo')).toHaveText('1/35');
-  await expect(station.getByTestId('fitted-cargo')).toContainText('Cargo rack');
-  await expect(station.getByRole('button', { name: /^Buy Cargo rack/ })).toHaveCount(0);
-  await expect(station.getByRole('button', { name: /^Buy Ion drive/ })).toBeVisible();
+  await station.getByRole('button', { name: /^Buy and fit Alloy plating/ }).click();
+  await expect(station.getByTestId('fitted-armour')).toContainText('Alloy plating');
+  await expect(page.getByTestId('hull')).toHaveText('100%');
+  await station.getByRole('button', { name: /^Buy Pulse laser Mk I to hold/ }).click();
+  await expect(page.getByTestId('cargo')).toHaveText('3/20');
+  await expect(
+    station.getByRole('button', { name: /^Buy Pulse laser Mk I to hold/ })
+  ).toBeVisible();
+
+  // The ship screen fits the spare laser in place of the stock blaster.
+  await station.getByRole('button', { name: 'Manage ship' }).click();
+  const ship = page.getByRole('dialog', { name: /Dart/ });
+  await ship.getByTestId('slot-weapon1').click();
+  await ship.getByRole('button', { name: 'Fit', exact: true }).click();
+  await expect(ship.getByTestId('slot-weapon1')).toHaveAccessibleName(/Pulse laser Mk I/);
+  await expect(page.getByTestId('cargo')).toHaveText('1/20');
+  await ship.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(ship).toBeHidden();
 
   await station.getByRole('button', { name: 'Undock' }).click();
   await expect(station).toBeHidden();

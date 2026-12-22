@@ -1,6 +1,6 @@
 import { createRandom, hashSeed } from '../../core/random';
 import { distance } from '../../core/vector';
-import { shipStats, type Ship } from '../ship/ship';
+import { coreGrade, shipStats, type Ship } from '../ship/ship';
 import { systemsNear, type Galaxy } from '../world/galaxy';
 import type { StarSystem } from '../world/system';
 
@@ -48,7 +48,7 @@ export function bountyOffered(
   if (!random.chance(faction.militarist ? 0.65 : 0.3)) return null;
   const range = shipStats(ship).jumpRange;
   const candidates = systemsNear(galaxy, from.position, range * 3)
-    .filter((s) => s.id !== from.id && s.tier <= ship.parts.engine)
+    .filter((s) => s.id !== from.id && s.tier <= coreGrade(ship, 'engine'))
     .sort((a, b) => a.id.localeCompare(b.id));
   if (candidates.length === 0) return null;
   const to = random.pick(candidates);

@@ -7,11 +7,23 @@ endless galaxy map: clusters of stars joined by lanes, whose gaps need a longer 
 further you go from the start, where civilizations are more advanced. The map shows only what
 your sensors have scanned around the systems you have visited; fit better ones to see further.
 Planets and their moons may host civilizations: dock with them to trade gas, and at a
-planet's shipyard repair your hull and buy parts for your ship (moon outposts have none).
-Ships have six slots (engine, hull plating, cargo bay, gas containment, sensors, weapons), each holding
-one part of grade 0 (stock) to 5. A shipyard sells up to two parts, for different slots, all of
-the grade matching its tech level, at its own prices; each is a single unit that never comes
-back once bought. A part is fitted only if it beats the one in its slot, which is scrapped. Gas comes in three colours (red, green, blue) and five tiers; each
+planet's shipyard repair your hull and buy modules for your ship (moon outposts have none).
+Ships are built from modules. The hull frame decides the slots: every frame has an engine, hull
+armour, cargo bay, gas containment and radar slot; frames differ in weapon, shield and utility
+slots (the nimble Dart mounts one gun and no shield, the Twin gunship three guns, the Saucer two
+shields), base strength, dodge and cargo room. Each module has a grade from 0 (stock) to 5 and does
+something outside battle, in battle, or both: the engine sets jump range and dodge, the radar
+sensor range, aim and how much of an enemy ship it reads (weapons, the full loadout, then its
+intent; a grade-4 radar or a targeting computer allows called shots). Weapons deal damage of a type
+(energy lasers and plasma, kinetic railguns, explosive missiles, ion cannons), shields are tuned
+against some types (prism screens against energy and ion, deflectors against slugs and blasts,
+phase shields against everything), and utilities add point defence, ECM, repair drones, targeting,
+capacitors, afterburners or cargo pods. The "Ship" button opens the ship and cargo screen anywhere:
+swap modules between slots and the hold (each spare module takes two cargo units), read the combat
+profile, and see which build archetype the loadout fits (brawler, striker, interceptor, missile
+boat, disruptor, fortress, runner or frigate). Shipyards sell modules without limit (duplicates
+too) at the grade of their tech level or one below, mostly those of the local power's doctrine,
+and buy spare modules back for half. Gas comes in three colours (red, green, blue) and five tiers; each
 tier is worth ten times the one below, and a market sells only the tier of its tech level, so
 trading in more advanced markets needs better gas containment (the start planet sells tier 1).
 Every settlement buys every gas, but only producers (those with a refinery) sell any: their
@@ -65,13 +77,18 @@ About one system in ten holds an anomaly (a relic, a pulsar survey, a lost archi
 wreckage): sensors mark it on the map with a violet glint, and the first visit claims it for
 credits, richer in outer tiers.
 
-Fights are short turn-based space battles. Each round you fire (builds charge), brace (halves
-the next hit, restores shields, builds more charge), unleash an overcharged shot that pierces
-shields once fully charged, or try to flee; the foe answers every round. Weapons set your
-attack, plating your shields and armour, sensors your aim and the engine your dodge and escape.
-A win pays the bounty and often salvaged gas; pirates near death may flee for half of it. In the
-space of a faction that dislikes you (Wary or worse), patrols stop you: pay their fine (standing
-rises) or resist and fight (standing falls, and its enemies like you better).
+Fights are short turn-based space battles between two loadouts. Each round you fire a volley
+from every ready weapon (builds charge), brace (halves the next hits, restores shields, builds
+more charge), unleash an overcharged volley that pierces shields once fully charged, make a called
+shot that knocks out the enemy's weapons, shields or engine for two rounds, or try to flee; the foe
+answers every round. Energy melts shields but glances off armour, slugs punch through armour but
+miss nimble ships, missiles home in but fire every other round and fall to point defence, ion
+strips shields and may jam the target's guns for a turn. Every power builds its warships to a
+doctrine (Ironclad railgun gunships for militarists, Convoy missile freighters for merchants, Arc
+ion saucers for scholars, Lance energy strikers for zealots, Raiders among pirates), with minor
+variations; the radar scans the foe before you choose to fight and judges the odds. A win pays the
+bounty, often salvaged gas, and sometimes a module pulled intact from the wreck; pirates near death
+may flee for half of it.
 
 Settlement cantinas have officers for hire, one per role: a pilot (escape and dodge), a gunner
 (attack), an engineer (shields, and hull patched after every jump), a trader (sale prices) and a
@@ -115,10 +132,10 @@ independent: no patrol protects them, so pirates prowl there (a broken red ring 
 skull in the HUD, red-lit raiders loitering past the outer planets), but their black markets pay 20% more for imports. Between realms lies no man's land: stars and planets, but no settlement and no
 refinery, a quiet place for your own outposts, with only the odd pirate to meet. Neighbouring
 factions are at war, bound by a pact or indifferent. Your standing with each runs from Hostile to
-Allied: profitable sales, deliveries, parts bought and the deed a faction's ethos favours (trade,
+Allied: profitable sales, deliveries, modules bought and the deed a faction's ethos favours (trade,
 fighting pirates in its space, charting its systems, its contracts) raise it, and every change
 spills over: half to its pact partners, minus half to its enemies. Better standing pays more for
-imports, posts richer contracts and discounts parts; a hostile faction bans you from docking until
+imports, posts richer contracts and discounts modules; a hostile faction bans you from docking until
 you pay an amnesty fee. Allies send escorts: pirates rarely trouble you in their space. In the space of a faction at
 war, an arrival may land in a border skirmish: join its patrol against the enemy's raider for a
 reward and standing (the enemy's foes like you better too), or slip away. Only
@@ -206,11 +223,13 @@ played out in the world.
   dividends. `economy/economy.ts`: each system's
   gas economy (demand and seeded base price per colour, shared by its planets) and the fixed
   prices derived from it.
-- `ship/ship.ts`: ship state, the grade of the part in each slot and the stats derived from them.
-  `ship/parts.ts`: part names (one per slot and grade) and base prices.
-  `ship/appearance.ts`: the ship's cosmetic look (hull shape, paint and accent swatches) and
-  what changing it costs. `ship/shipyard.ts`: repairs, parts (which each shipyard
-  sells), refits (which hulls each shipyard builds), their prices and what a station offers.
+- `ship/ship.ts`: ship state (fitted and stored modules) and the stats a loadout adds up to
+  (`loadoutStats`, shared with foes). `ship/modules.ts`: module types, names, prices, damage
+  types, weapon and shield specs. `ship/hulls.ts`: hull frames (stats, slot layout) and refit
+  costs. `ship/fitting.ts`: moving modules between slots and the hold, hull swaps.
+  `ship/doctrines.ts`: how each power builds warships (`buildFor`) and the player's build
+  archetypes. `ship/appearance.ts`: hull shape ids and paint swatches. `ship/shipyard.ts`:
+  repairs, module catalogues, buying and selling, refits and what a station offers.
 - `world/galaxy.ts`: the endless galaxy, its sector cache and queries (`systemsNear`,
   `findSystem`, start position). `GENERATOR_VERSION` names what a seed builds;
   `generation.test.ts` records it.
@@ -240,7 +259,8 @@ played out in the world.
 - `career/career.ts`: the captain's career: lifetime stats, the three goal tracks and their
   rewards. Depends on no other slice: the controller feeds it.
 - `travel/caches.ts`: salvage caches: where they lie on each visit and what collecting one gives.
-- `travel/combat.ts`: space battles: foes, the round (your action, the foe's answer), loot.
+- `travel/combat.ts`: space battles between loadouts: foes built to doctrines, hit chances and
+  damage types (`landShot`), the round (your action, the foe's answer), loot, `matchup` odds.
 - `travel/singularities.ts`: diving into black holes: how long it takes, what it costs.
 - `travel/bounties.ts`: wanted pirate captains: which settlement posts one, where they hide,
   the reward and the deadline.
@@ -297,7 +317,9 @@ or a new random galaxy), picks random seeds and writes saves to localStorage.
 
 UI (`src/components/`): Svelte components render the snapshot and call controller commands.
 `Hud.svelte` (gauges, controls, destinations), `JumpPanel.svelte` (galaxy map targets),
-`StationDialog.svelte` (market and shipyard), `CareerPanel.svelte` (goals, stats,
+`StationDialog.svelte` (market and shipyard), `ShipPanel.svelte` (ship and cargo screen),
+`ModuleIcon.svelte` (module illustrations), `BattleDialog.svelte` and `FoeScan.svelte` (fights and
+the radar's scan before one), `CareerPanel.svelte` (goals, stats,
 achievements), `CoinShower.svelte` (coins thrown into the credits gauge for each payout among the
 controller's `fx` events). The game shows no notification popups: an event is heard (sounds),
 seen in the system view (particles) or, for an encounter's outcome, told in the status toast.

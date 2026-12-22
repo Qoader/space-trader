@@ -9,6 +9,7 @@
   import BorderWash from './components/BorderWash.svelte';
   import EncounterDialog from './components/EncounterDialog.svelte';
   import BattleDialog from './components/BattleDialog.svelte';
+  import ShipPanel from './components/ShipPanel.svelte';
   import { createSound, type SoundName } from './platform/sound';
   import type { FxEvent } from './app/state';
 
@@ -39,6 +40,9 @@
       window.removeEventListener('pagehide', saveNow);
     };
   });
+
+  /** The ship and cargo screen: open from the HUD or the station, anywhere but in a fight. */
+  let shipOpen = $state(false);
 
   const sound = createSound(store);
   let muted = $state(sound.muted);
@@ -95,6 +99,12 @@
           : event.change === 'hired'
             ? ['contract']
             : ['bad'];
+      case 'module':
+        return event.change === 'sold'
+          ? ['coin', 1]
+          : event.change === 'stored'
+            ? ['cooled']
+            : ['shield'];
       case 'battle':
         return event.outcome === 'won' || event.outcome === 'routed'
           ? ['goal']
@@ -151,12 +161,17 @@
     onNewGalaxy={newGalaxy}
     {muted}
     onToggleMute={toggleMute}
+    onOpenShip={() => (shipOpen = true)}
   />
   {#if snapshot.view === 'galaxy'}
     <JumpPanel {snapshot} controller={session.controller} />
   {/if}
   {#if snapshot.docked && snapshot.market}
-    <StationDialog {snapshot} controller={session.controller} />
+    <StationDialog
+      {snapshot}
+      controller={session.controller}
+      onOpenShip={() => (shipOpen = true)}
+    />
   {/if}
   {#if snapshot.battle}
     <BattleDialog
@@ -167,11 +182,17 @@
       play={(name, n) => sound.play(name, n)}
     />
   {/if}
+  {#if shipOpen && !snapshot.battle}
+    <ShipPanel {snapshot} controller={session.controller} onClose={() => (shipOpen = false)} />
+  {/if}
   {#if snapshot.encounter}
     <EncounterDialog
       encounter={snapshot.encounter}
       credits={snapshot.ship.credits}
       controller={session.controller}
+      foe={snapshot.encounterFoe}
+      ship={snapshot.ship}
+      stats={snapshot.stats}
     />
   {/if}
   {#key session}

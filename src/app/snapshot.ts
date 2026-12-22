@@ -6,6 +6,13 @@ import { isScanned } from '../domain/travel/exploration';
 import { jumpOption, jumpOptions, type JumpOption } from '../domain/travel/navigation';
 import { hullsOffered, stationServices, type StationServices } from '../domain/ship/shipyard';
 import { shipStats, type Ship, type ShipStats } from '../domain/ship/ship';
+import {
+  archetypeScores,
+  DOCTRINES,
+  type Archetype,
+  type Doctrine
+} from '../domain/ship/doctrines';
+import type { Foe } from '../domain/travel/combat';
 import { findSystem } from '../domain/world/galaxy';
 import { systemBodies, type StarSystem } from '../domain/world/system';
 import { distance } from '../core/vector';
@@ -59,7 +66,9 @@ import {
   currentSystem,
   dockedAt,
   orbitingPlanet,
-  partsForSale,
+  encounterFoe,
+  localDoctrine,
+  modulesForSale,
   localFaction,
   localTerritory,
   saleBonusFor,
@@ -204,6 +213,12 @@ export type GameSnapshot = {
   market: Market | null;
   ship: Ship;
   stats: ShipStats;
+  /** The play styles the ship's build fits, best first (top three). */
+  archetypes: { archetype: Archetype; score: number }[];
+  /** How the local power builds its warships (raiders where no power rules). */
+  doctrine: Doctrine;
+  /** The ship the current encounter would send into a fight, for the radar to scan. */
+  encounterFoe: Foe | null;
   quotes: Quote[];
   /** Repairs, parts and refits on offer where the ship is docked; null except at a settlement. */
   services: StationServices | null;
@@ -613,6 +628,12 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
     market: docked?.market ?? null,
     ship: state.ship,
     stats: shipStats(state.ship),
+    archetypes: archetypeScores({ hull: state.ship.look.hull, fitted: state.ship.fitted }).slice(
+      0,
+      3
+    ),
+    doctrine: DOCTRINES[localDoctrine(state)],
+    encounterFoe: encounterFoe(state),
     quotes: docked
       ? marketQuotes(
           docked.market,
@@ -628,7 +649,7 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
             state.ship,
             docked.market.civilization,
             hullsOffered(state.galaxy.seed, docked.planet.id),
-            partsForSale(state, docked.planet.id, docked.market.civilization)
+            modulesForSale(state, docked.planet.id, docked.market.civilization)
           )
         : null,
     jumps,

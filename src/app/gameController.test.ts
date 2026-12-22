@@ -130,35 +130,69 @@ describe('game controller', () => {
   });
 });
 
-describe('shipyard parts', () => {
-  it('sells each part once: it is fitted, paid for, and gone from the shipyard for good', () => {
+describe('shipyard modules', () => {
+  it('sells modules without limit: fitted or stored, paid for, and still on sale', () => {
     const controller = createGameController({ seed: 1 });
     controller.dock();
     const before = controller.getSnapshot();
-    const offers = before.services!.shipyard!.parts;
+    const offers = before.services!.shipyard!.modules;
     expect(offers.length).toBeGreaterThan(0);
-    const offer = offers[0]!;
-    controller.buyPart(offer.slot);
+    const index = offers.findIndex((o) => o.fitSlot !== null);
+    const offer = offers[index]!;
+    controller.state.ship = { ...controller.state.ship, credits: 50_000 };
+    controller.buyModule(index, true);
     const after = controller.getSnapshot();
     expect(after.message).toBeNull();
-    expect(after.ship.parts[offer.slot]).toBe(offer.grade);
-    expect(after.ship.credits).toBe(before.ship.credits - offer.price);
-    expect(after.services!.shipyard!.parts).toEqual(offers.slice(1));
+    expect(after.ship.fitted[offer.fitSlot!]).toEqual(offer.module);
+    expect(after.ship.credits).toBe(50_000 - offer.price);
+    expect(after.services!.shipyard!.modules.map((o) => o.name)).toEqual(offers.map((o) => o.name));
+    expect(after.fx.at(-1)).toMatchObject({ kind: 'module', change: 'fitted' });
 
-    controller.buyPart(offer.slot);
-    expect(controller.getSnapshot().ship.credits).toBe(after.ship.credits);
+    // The same again goes to the hold, and sells back for half.
+    controller.buyModule(index, false);
+    expect(controller.state.ship.stored).toEqual([offer.module]);
+    const credits = controller.state.ship.credits;
+    controller.sellModule(0);
+    expect(controller.state.ship.stored).toEqual([]);
+    expect(controller.state.ship.credits).toBeGreaterThan(credits);
+  });
 
-    // Leaving the system and coming back does not restock it.
-    const home = controller.state.systemId;
-    controller.showGalaxy();
-    const option = controller.getSnapshot().jumps.find((j) => j.inRange)!;
-    controller.jumpTo(option.system.id);
-    runFor(controller, JUMP_SECONDS + 0.1);
-    controller.showGalaxy();
-    controller.jumpTo(home);
-    runFor(controller, JUMP_SECONDS + 0.1);
-    expect(controller.state.systemId).toBe(home);
-    expect(controller.state.soldParts.size).toBe(1);
+  it('fits and stores modules anywhere, but not in a fight', () => {
+    const controller = createGameController({ seed: 1 });
+    controller.state.ship = {
+      ...controller.state.ship,
+      stored: [{ type: 'railgun', grade: 2 }]
+    };
+    controller.fitModule(0, 'weapon1');
+    expect(controller.state.ship.fitted.weapon1).toEqual({ type: 'railgun', grade: 2 });
+    // The stock blaster it replaced is scrapped.
+    expect(controller.state.ship.stored).toEqual([]);
+    controller.unfitModule('weapon1');
+    expect(controller.state.ship.fitted.weapon1).toBeUndefined();
+    expect(controller.state.ship.stored).toEqual([{ type: 'railgun', grade: 2 }]);
+    controller.fitModule(0, 'engine');
+    expect(controller.getSnapshot().message).toMatch(/does not fit/);
+    controller.state.encounter = { kind: 'pirates', demand: 50, bounty: 120, escape: 0.5 };
+    controller.resolveEncounter('refuse');
+    controller.fitModule(0, 'weapon1');
+    expect(controller.state.ship.fitted.weapon1).toBeUndefined();
+    controller.jettison(0);
+    expect(controller.state.ship.stored).toEqual([]);
+  });
+
+  it('scans the foe an encounter would bring, and fights that very ship', () => {
+    const controller = createGameController({ seed: 1 });
+    controller.state.encounter = {
+      kind: 'patrol',
+      factionId: 'r0_0',
+      factionName: 'Home',
+      fine: 50
+    };
+    controller.dismissMessage();
+    const scanned = controller.getSnapshot().encounterFoe!;
+    expect(scanned.kind).toBe('patrol');
+    controller.resolveEncounter('refuse');
+    expect(controller.state.battle!.foe).toEqual(scanned);
   });
 });
 
@@ -470,10 +504,10 @@ describe('investments', () => {
     controller.undock();
     controller.state.reputation = { r0_0: -25 };
     controller.state.fx = [];
-    const foe = makeFoe(createRandom(1), 'patrol', 0, 'Test patrol');
+    const foe = makeFoe(createRandom(1), 'patrol', 0, 'ironclad', 'Test patrol');
     controller.state.battle = startBattle(
       controller.state.ship,
-      { ...foe, hull: 1, shield: 0 },
+      { ...foe, hull: 1, fitted: { ...foe.fitted, shield1: undefined } },
       {
         bounty: 10,
         escape: 0,
@@ -663,7 +697,11 @@ describe('border skirmishes in play', () => {
     expect(controller.state.encounter).toBeNull();
     const battle = controller.state.battle!;
     expect(battle).toMatchObject({ allyId: 'r0_0', factionId: 'r1_1', bounty: 300 });
-    controller.state.battle = { ...battle, foe: { ...battle.foe, hull: 1, shield: 0 } };
+    controller.state.battle = {
+      ...battle,
+      foe: { ...battle.foe, hull: 1 },
+      them: { ...battle.them, shield: 0 }
+    };
     for (let i = 0; i < 30 && !controller.state.battle?.outcome; i++)
       controller.battleAction('fire');
     expect(controller.state.battle?.outcome).toBe('won');
@@ -725,7 +763,11 @@ describe('battles in play', () => {
     // Give the ship overwhelming firepower: the fight ends in a few rounds.
     controller.state.ship = {
       ...controller.state.ship,
-      parts: { ...controller.state.ship.parts, weapons: 5, hull: 5 },
+      fitted: {
+        ...controller.state.ship.fitted,
+        weapon1: { type: 'railgun', grade: 5 },
+        armour: { type: 'plating', grade: 5 }
+      },
       hull: 350
     };
     const credits = controller.state.ship.credits;
@@ -867,7 +909,11 @@ describe('bounties in play', () => {
     expect(controller.state.battle?.bountyId).toBe('b1');
     controller.state.ship = {
       ...controller.state.ship,
-      parts: { ...controller.state.ship.parts, weapons: 5, hull: 5 },
+      fitted: {
+        ...controller.state.ship.fitted,
+        weapon1: { type: 'railgun', grade: 5 },
+        armour: { type: 'plating', grade: 5 }
+      },
       hull: 350
     };
     const credits = controller.state.ship.credits;

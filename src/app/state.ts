@@ -4,14 +4,17 @@ import { type Planet } from '../domain/world/bodies';
 import type { ShipMode } from '../domain/travel/flight';
 import { marketAt, type Market, type Stock, type SystemStocks } from '../domain/trade/market';
 import type { Ship } from '../domain/ship/ship';
-import { partKey, partsOffered, type PartOffer } from '../domain/ship/shipyard';
+import { catalogue, type ModuleOffer } from '../domain/ship/shipyard';
+import type { DoctrineId } from '../domain/ship/doctrines';
+import type { Module } from '../domain/ship/modules';
 import type { Civilization } from '../domain/economy/civilizations';
 import type { Vec2 } from '../core/vector';
 import type { Career, Goal } from '../domain/career/career';
 import type { ResourceId } from '../domain/economy/resources';
 import type { Contract } from '../domain/trade/contracts';
 import type { Encounter } from '../domain/travel/encounters';
-import type { Battle, BattleOutcome } from '../domain/travel/combat';
+import { makeFoe, type Battle, type BattleOutcome, type Foe } from '../domain/travel/combat';
+import { createRandom, hashSeed } from '../core/random';
 import { crewBonus, type CrewMember, type Recruit } from '../domain/crew/crew';
 import type { Cache } from '../domain/travel/caches';
 import type { Holding } from '../domain/economy/investments';
@@ -22,6 +25,7 @@ import type { Reputation, Standing } from '../domain/politics/reputation';
 import {
   BLACK_MARKET_BONUS,
   factionOf,
+  findFaction,
   type PoliticalNews,
   isIndependent,
   type Faction
@@ -72,6 +76,13 @@ export type FxEvent = { id: number } & (
   | { kind: 'crew'; change: 'promoted' | 'hired' | 'left'; member: CrewMember }
   | { kind: 'stake'; holding: Holding }
   | { kind: 'cache'; cache: Cache; got: number }
+  | {
+      kind: 'module';
+      change: 'bought' | 'fitted' | 'stored' | 'sold';
+      name: string;
+      module: Module;
+      credits: number;
+    }
   | { kind: 'notice'; tone: 'good' | 'bad' | 'neutral'; title: string; detail: string }
 );
 
@@ -107,8 +118,6 @@ export type GameState = {
   known: Set<string>;
   /** Market stocks of the current system. Rebuilt on arrival, so leaving restocks it. */
   stocks: SystemStocks;
-  /** Shipyard parts bought so far (`partKey`): each was a single unit, so it is never on sale again. */
-  soldParts: Set<string>;
   career: Career;
   /** Delivery contracts under way. */
   contracts: Contract[];
@@ -161,16 +170,31 @@ export function dockedAt(
   return { planet, market, stock };
 }
 
+/** How a power builds its warships: by its ethos; pirates and independents build raiders. */
+export const doctrineOf = (faction: Faction | null): DoctrineId =>
+  faction === null
+    ? 'raider'
+    : (
+        { militarist: 'ironclad', mercantile: 'convoy', scholarly: 'arc', zealot: 'lance' } as const
+      )[faction.ethos];
+
+/** The doctrine of the current system's shipyards and patrols. */
+export const localDoctrine = (state: GameState): DoctrineId => doctrineOf(localFaction(state));
+
 /**
- * The parts the shipyard on `planetId` still sells: those it was generated with, less any bought,
- * at the price the captain's standing with the local faction gets.
+ * The modules the shipyard on `planetId` sells, at the price the captain's standing with the
+ * local faction gets.
  */
-export function partsForSale(state: GameState, planetId: string, civ: Civilization): PartOffer[] {
+export function modulesForSale(
+  state: GameState,
+  planetId: string,
+  civ: Civilization
+): ModuleOffer[] {
   if (!civ.hasShipyard) return [];
   const discount = localStanding(state)?.discount ?? 0;
-  return partsOffered(state.galaxy.seed, planetId, civ.techLevel)
-    .filter((offer) => !state.soldParts.has(partKey(planetId, offer.slot)))
-    .map((offer) => ({ ...offer, price: Math.round((offer.price * (1 - discount)) / 10) * 10 }));
+  return catalogue(state.galaxy.seed, planetId, civ.techLevel, localDoctrine(state)).map(
+    (offer) => ({ ...offer, price: Math.round((offer.price * (1 - discount)) / 10) * 10 })
+  );
 }
 
 /** The faction the current system's settlements answer to, or null if empty or independent. */
@@ -195,3 +219,42 @@ export const saleBonusFor = (state: GameState): number =>
   (localStanding(state)?.saleBonus ?? 0) +
   (isIndependent(state.galaxy, currentSystem(state)) ? BLACK_MARKET_BONUS : 0) +
   crewBonus(state.crew).saleBonus;
+
+/**
+ * The foe the current encounter would bring to a fight, if it can come to one: fixed by the
+ * galaxy's seed and the jump, so the radar's scan before the fight shows the ship fought.
+ */
+export function encounterFoe(state: GameState): Foe | null {
+  const encounter = state.encounter;
+  if (!encounter) return null;
+  const random = createRandom(hashSeed(state.galaxy.seed, 'foe', state.jumps));
+  const tier = currentSystem(state).tier;
+  switch (encounter.kind) {
+    case 'pirates':
+      return makeFoe(random, 'pirates', tier, 'raider');
+    case 'patrol':
+      return makeFoe(
+        random,
+        'patrol',
+        tier,
+        doctrineOf(findFaction(state.galaxy, encounter.factionId)),
+        `${encounter.factionName} patrol`
+      );
+    case 'skirmish':
+      return makeFoe(
+        random,
+        'patrol',
+        tier,
+        doctrineOf(findFaction(state.galaxy, encounter.enemyId)),
+        `${encounter.enemyName} raider`
+      );
+    case 'wanted': {
+      const bounty = state.bounties.find((b) => b.id === encounter.bountyId);
+      return bounty
+        ? makeFoe(random, 'pirates', tier, 'raider', bounty.target, bounty.menace)
+        : null;
+    }
+    default:
+      return null;
+  }
+}

@@ -18,9 +18,12 @@ test('refusing pirates starts a battle that plays round by round', async ({ page
   await expect(page.getByText(/Battle · round 1/)).toBeVisible();
   const foeHull = page.getByTestId('foe-hull');
   const before = Number(await foeHull.textContent());
-  // Fire until a shot lands; each round waits for its playback.
+  // Fire until a shot lands (bracing while jammed); each round waits for its playback.
   await expect(async () => {
-    await page.getByRole('button', { name: /Fire/ }).click({ timeout: 2000 });
+    const fire = page.getByRole('button', { name: /Fire/ });
+    await expect(fire.or(page.getByRole('button', { name: /Brace/ })).first()).toBeEnabled();
+    if (await fire.isEnabled()) await fire.click({ timeout: 2000 });
+    else await page.getByRole('button', { name: /Brace/ }).click({ timeout: 2000 });
     expect(Number(await foeHull.textContent())).toBeLessThan(before);
   }).toPass({ timeout: 20_000 });
   await expect(battle).toBeVisible();

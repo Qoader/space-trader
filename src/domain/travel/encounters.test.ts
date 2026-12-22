@@ -55,7 +55,9 @@ describe('encounters', () => {
   it('lets hull plating soften damage', () => {
     const ship = createShip();
     expect(plated(ship, 20)).toBe(20);
-    expect(plated({ ...ship, parts: { ...ship.parts, hull: 3 } }, 20)).toBeLessThan(20);
+    expect(
+      plated({ ...ship, fitted: { ...ship.fitted, armour: { type: 'plating', grade: 3 } } }, 20)
+    ).toBeLessThan(20);
   });
 
   it('tows a ship whose hull gives out, for a fee and its cargo', () => {
