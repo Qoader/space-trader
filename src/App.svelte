@@ -74,6 +74,12 @@
         return [event.up ? 'goal' : 'bad'];
       case 'territory':
         return ['herald'];
+      case 'crew':
+        return event.change === 'promoted'
+          ? ['goal']
+          : event.change === 'hired'
+            ? ['contract']
+            : ['bad'];
       case 'battle':
         return event.outcome === 'won' || event.outcome === 'routed'
           ? ['goal']

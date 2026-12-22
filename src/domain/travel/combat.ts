@@ -54,6 +54,8 @@ export type Battle = {
   outcome: BattleOutcome | null;
   /** What the win brought aboard, if anything. */
   loot: { resource: ResourceId; qty: number } | null;
+  /** What the crew adds: attack, and dodge chance. Missing in battles saved before crews. */
+  boost?: { attack: number; dodge: number };
 };
 
 export const MAX_CHARGE = 3;
@@ -95,9 +97,14 @@ export function makeFoe(random: Random, kind: FoeKind, tier: number, name?: stri
 export function startBattle(
   ship: Ship,
   foe: Foe,
-  options: { bounty: number; escape: number; factionId: string }
+  options: {
+    bounty: number;
+    escape: number;
+    factionId: string;
+    boost?: { attack: number; shield: number; dodge: number };
+  }
 ): Battle {
-  const maxShield = shipStats(ship).shield;
+  const maxShield = shipStats(ship).shield + (options.boost?.shield ?? 0);
   return {
     foe,
     shield: maxShield,
@@ -109,7 +116,8 @@ export function startBattle(
     factionId: options.factionId,
     events: [],
     outcome: null,
-    loot: null
+    loot: null,
+    boost: { attack: options.boost?.attack ?? 0, dodge: options.boost?.dodge ?? 0 }
   };
 }
 
@@ -160,7 +168,9 @@ export function battleRound(
     const heavy = action === 'overcharge';
     if (heavy || random.chance(aimAt(ship.parts.sensors))) {
       const damage = Math.round(
-        shipStats(ship).attack * random.range(0.85, 1.15) * (heavy ? OVERCHARGE : 1)
+        (shipStats(ship).attack + (battle.boost?.attack ?? 0)) *
+          random.range(0.85, 1.15) *
+          (heavy ? OVERCHARGE : 1)
       );
       const hit = strike(foe.shield, foe.hull, damage, heavy, 0);
       foe.shield = hit.shield;
@@ -178,7 +188,7 @@ export function battleRound(
     if (foe.kind === 'pirates' && foe.hull < foe.maxHull * 0.3 && random.chance(0.3)) {
       events.push({ who: 'foe', kind: 'flee', ok: true });
       outcome = 'routed';
-    } else if (random.chance(0.78 - dodgeAt(ship.parts.engine))) {
+    } else if (random.chance(0.78 - dodgeAt(ship.parts.engine) - (battle.boost?.dodge ?? 0))) {
       const damage = Math.round(foe.attack * random.range(0.8, 1.2) * incoming);
       const hit = strike(shield, hull, damage, false, ship.parts.hull);
       shield = hit.shield;

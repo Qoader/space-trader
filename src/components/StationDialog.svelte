@@ -13,10 +13,13 @@
   } from '../domain/ship/appearance';
   import { cssColor } from '../core/color';
   import ShipPreview from './ShipPreview.svelte';
+  import CrewCard from './CrewCard.svelte';
   import { REPAIR_PRICE_PER_POINT } from '../domain/ship/shipyard';
 
   let { snapshot, controller }: { snapshot: GameSnapshot; controller: GameController } = $props();
-  let tab = $state<'market' | 'contracts' | 'invest' | 'shipyard' | 'appearance'>('market');
+  let tab = $state<'market' | 'contracts' | 'crew' | 'invest' | 'shipyard' | 'appearance'>(
+    'market'
+  );
   const deliverable = $derived(snapshot.contracts.filter((c) => c.deliverable));
   /** Contracts for this system whose gas is not all aboard yet. */
   const shortHere = $derived(snapshot.contracts.filter((c) => c.here && !c.deliverable));
@@ -95,6 +98,16 @@
         {#if snapshot.offers.length > 0}
           <span class="tab-badge" aria-label="{snapshot.offers.length} posted">
             {snapshot.offers.length}
+          </span>
+        {/if}
+      </button>
+    {/if}
+    {#if buysGas}
+      <button role="tab" aria-selected={tab === 'crew'} onclick={() => (tab = 'crew')}>
+        Cantina
+        {#if snapshot.recruits.length > 0}
+          <span class="tab-badge" aria-label="{snapshot.recruits.length} recruits">
+            {snapshot.recruits.length}
           </span>
         {/if}
       </button>
@@ -326,6 +339,55 @@
         <p class="invest-total">All stakes: <strong>+{snapshot.income} cr</strong> per jump</p>
       {/if}
     </div>
+  {:else if tab === 'crew'}
+    <h3 class="services-heading">Looking for a berth</h3>
+    {#if snapshot.recruits.length === 0}
+      <p class="services-empty">Nobody here wants to ship out. Try again after your next jump.</p>
+    {:else}
+      <ul class="crew-list">
+        {#each snapshot.recruits as recruit (recruit.id)}
+          <li>
+            <CrewCard member={recruit}>
+              <button
+                class="primary"
+                disabled={recruit.fee > snapshot.ship.credits || recruit.replaces !== null}
+                onclick={() => controller.hire(recruit.id)}
+                aria-label="Hire {recruit.name} for {recruit.fee} cr"
+              >
+                Hire · {recruit.fee} cr
+              </button>
+              {#if recruit.replaces}<small>{recruit.replaces} has the post</small>{/if}
+            </CrewCard>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    <h3 class="services-heading">
+      Your crew · {snapshot.crew.length}/5{snapshot.wages > 0
+        ? ` · ${snapshot.wages} cr per jump`
+        : ''}
+    </h3>
+    {#if snapshot.crew.length === 0}
+      <p class="services-empty">
+        No officers aboard. Each role boosts the ship and learns on the job.
+      </p>
+    {:else}
+      <ul class="crew-list">
+        {#each snapshot.crew as member (member.id)}
+          <li>
+            <CrewCard {member}>
+              <button
+                class="small"
+                onclick={() => controller.dismiss(member.id)}
+                aria-label="Dismiss {member.name}"
+              >
+                Dismiss
+              </button>
+            </CrewCard>
+          </li>
+        {/each}
+      </ul>
+    {/if}
   {:else if tab === 'contracts'}
     <h3 class="services-heading">Posted here</h3>
     {#if snapshot.offers.length === 0}

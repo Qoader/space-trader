@@ -12,6 +12,7 @@ import type { ResourceId } from '../domain/economy/resources';
 import type { Contract } from '../domain/trade/contracts';
 import type { Encounter } from '../domain/travel/encounters';
 import type { Battle, BattleOutcome } from '../domain/travel/combat';
+import { crewBonus, type CrewMember, type Recruit } from '../domain/crew/crew';
 import type { Streak } from '../domain/career/streak';
 import type { Cache } from '../domain/travel/caches';
 import type { Boom } from '../domain/trade/booms';
@@ -48,6 +49,7 @@ export type FxEvent = { id: number } & (
   | { kind: 'standing'; faction: Faction; standing: Standing; up: boolean }
   | { kind: 'territory'; faction: Faction; standing: Standing }
   | { kind: 'battle'; outcome: BattleOutcome; foe: string; credits: number }
+  | { kind: 'crew'; change: 'promoted' | 'hired' | 'left'; member: CrewMember }
   | { kind: 'stake'; holding: Holding }
   | { kind: 'boom'; boom: Boom }
   | { kind: 'cache'; cache: Cache; got: number }
@@ -98,6 +100,10 @@ export type GameState = {
   offers: Record<string, Contract[]>;
   /** Ids of the achievements earned. */
   achievements: Set<string>;
+  /** Officers aboard, at most one per role. */
+  crew: CrewMember[];
+  /** Recruits waiting at the current system's settlements, by planet, filled on first docking. */
+  recruits: Record<string, Recruit[]>;
   /** Standing with each faction met, −100 to 100. */
   reputation: Reputation;
   /** Stakes in refineries: each pays a dividend on every jump. */
@@ -167,4 +173,5 @@ export const saleBonusFor = (state: GameState, resource: ResourceId): number =>
   saleBonus(rankFor(state.career.xp)) +
   streakBonus(state.streak) +
   (localStanding(state)?.saleBonus ?? 0) +
+  crewBonus(state.crew).saleBonus +
   boomBonus(state.booms, state.systemId, RESOURCES[resource].colour);

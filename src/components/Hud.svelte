@@ -120,6 +120,9 @@
         {#if snapshot.income > 0}
           <small class="income" title="Dividends per jump">+{snapshot.income}/j</small>
         {/if}
+        {#if snapshot.wages > 0}
+          <small class="income wages" title="Crew wages per jump">−{snapshot.wages}/j</small>
+        {/if}
       </dd>
     </div>
     <div class:warn={hullPct < 50} class:pulse-down={hullHit}>
@@ -252,6 +255,8 @@
     seed={snapshot.seed}
     holdings={snapshot.holdings}
     factions={snapshot.factions}
+    crew={snapshot.crew}
+    wages={snapshot.wages}
     income={snapshot.income}
     achievements={snapshot.achievements}
     onClose={() => (careerOpen = false)}

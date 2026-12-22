@@ -1,5 +1,7 @@
 <script lang="ts">
   import type { GameSnapshot } from '../app/snapshot';
+  import CrewCard from './CrewCard.svelte';
+  import { ROLE_IDS } from '../domain/crew/crew';
   import { RANK_PERKS, RANKS, SALE_BONUS_PER_RANK } from '../domain/career/career';
 
   let {
@@ -7,6 +9,8 @@
     seed,
     holdings,
     factions,
+    crew,
+    wages,
     income,
     achievements,
     onClose
@@ -15,6 +19,8 @@
     seed: number;
     holdings: GameSnapshot['holdings'];
     factions: GameSnapshot['factions'];
+    crew: GameSnapshot['crew'];
+    wages: number;
     achievements: GameSnapshot['achievements'];
     income: number;
     onClose: () => void;
@@ -108,6 +114,17 @@
       </li>
     {/each}
   </ol>
+
+  <h3>Crew · {crew.length}/{ROLE_IDS.length}{wages > 0 ? ` · ${wages} cr per jump` : ''}</h3>
+  {#if crew.length > 0}
+    <ul class="crew-list">
+      {#each crew as member (member.id)}
+        <li><CrewCard {member} /></li>
+      {/each}
+    </ul>
+  {:else}
+    <p class="cantina-note">No officers yet: settlements' cantinas have recruits for hire.</p>
+  {/if}
 
   {#if factions.length > 0}
     <h3>Factions · {factions.length} met</h3>

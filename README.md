@@ -81,6 +81,13 @@ A win pays the bounty and often salvaged gas; pirates near death may flee for ha
 space of a faction that dislikes you (Wary or worse), patrols stop you: pay their fine (standing
 rises) or resist and fight (standing falls, and its enemies like you better).
 
+Settlement cantinas have officers for hire, one per role: a pilot (escape and dodge), a gunner
+(attack), an engineer (shields, and hull patched after every jump), a trader (sale prices) and a
+scout (experience from new systems and anomalies). Each learns on the job (the trader from
+profitable sales, the gunner from battles, the pilot from jumps and escapes, the engineer from
+damage weathered, the scout from new systems) and climbs five levels, raising both their bonus
+and their wage. Wages are paid on every jump; a crew member you cannot pay walks off.
+
 Factions span the galaxy: every inhabited system answers to the power whose territory it lies
 in (a Combine, a Hegemony, a Concord…), and neighbouring factions are at war, bound by a pact or
 indifferent. Your standing with each runs from Hostile to Allied: profitable sales, deliveries,
@@ -186,6 +193,8 @@ played out in the world.
 - `politics/factions.ts`: faction territories (a wavy Voronoi of capitals on a coarse grid,
   from the seed alone, outside generation), names, ethos and relations between neighbours.
   `politics/reputation.ts`: the captain's standing with each faction, its perks and spillover.
+- `crew/crew.ts`: crew roles, recruits posted per settlement and visit, levels and training,
+  the bonus a crew gives and its wages.
 - `career/streak.ts`: the trade streak: how sales grow it, arrivals cool it and its bonus.
 - `career/career.ts`: the captain's career: lifetime stats, the three goal tracks and their
   rewards, ranks and their sale bonus. Depends on no other slice: the controller feeds it.

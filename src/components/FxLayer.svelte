@@ -5,6 +5,7 @@
   import { ANOMALY_INFO } from '../domain/travel/anomalies';
   import { cssColor } from '../core/color';
   import { ETHOS_INFO } from '../domain/politics/factions';
+  import { roleEffect, ROLES } from '../domain/crew/crew';
 
   /**
    * Celebrates the events the controller queues: a floating profit figure for a sale, a banner
@@ -94,6 +95,8 @@
         class="fx-banner fx-{event.kind}"
         class:tone-good={event.kind === 'notice' && event.tone === 'good'}
         class:tone-bad={event.kind === 'notice' && event.tone === 'bad'}
+        class:left={event.kind === 'crew' && event.change === 'left'}
+        style:--hue={event.kind === 'crew' ? event.member.hue : undefined}
         style:--delay="{delay}ms"
       >
         {#if event.kind === 'goal'}
@@ -176,6 +179,32 @@
             </strong>
           </span>
           <span></span>
+        {:else if event.kind === 'crew'}
+          <span class="avatar" style:--hue={event.member.hue} aria-hidden="true">
+            <span class="initials">
+              {event.member.name
+                .split(' ')
+                .map((w) => w[0])
+                .join('')}
+            </span>
+            <span class="role-badge">{ROLES[event.member.role].icon}</span>
+          </span>
+          <span class="fx-text">
+            <small>
+              {event.change === 'promoted'
+                ? 'Crew level up'
+                : event.change === 'hired'
+                  ? 'New crew'
+                  : 'Crew walked off: unpaid'}
+            </small>
+            <strong>{event.member.name} · {ROLES[event.member.role].name}</strong>
+            {#if event.change !== 'left'}
+              <em class="fx-detail">{roleEffect(event.member.role, event.member.level)}</em>
+            {/if}
+          </span>
+          <span class="fx-reward">
+            {event.change === 'promoted' ? `Lv ${event.member.level}` : ''}
+          </span>
         {:else if event.kind === 'territory'}
           <span
             class="fx-icon fx-flag"

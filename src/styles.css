@@ -2138,3 +2138,162 @@ button.danger {
 .fx-rep {
   color: var(--good);
 }
+
+/* Crew */
+.crew-list {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0 0 0.6rem;
+  padding: 0;
+  list-style: none;
+}
+.crew-list > li {
+  animation: rise-in 0.4s var(--ease-spring) backwards;
+}
+.crew-list > li:nth-child(2) {
+  animation-delay: 60ms;
+}
+.crew-list > li:nth-child(3) {
+  animation-delay: 120ms;
+}
+.crew-list > li:nth-child(4) {
+  animation-delay: 180ms;
+}
+.crew-list > li:nth-child(5) {
+  animation-delay: 240ms;
+}
+.crew-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  background: linear-gradient(100deg, hsl(var(--hue) 40% 16% / 0.7), #0e1428cc 60%);
+}
+.avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    hsl(var(--hue) 80% 75%),
+    hsl(var(--hue) 60% 38%) 70%
+  );
+  box-shadow:
+    0 0 0 2px #0b1022,
+    0 0 0 3px hsl(var(--hue) 70% 60% / 0.6);
+  animation: avatar-breathe 3.5s ease-in-out infinite;
+}
+@keyframes avatar-breathe {
+  50% {
+    box-shadow:
+      0 0 0 2px #0b1022,
+      0 0 0 3px hsl(var(--hue) 70% 60% / 0.9),
+      0 0 14px hsl(var(--hue) 80% 60% / 0.5);
+  }
+}
+.avatar .initials {
+  color: #fff;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-shadow: 0 1px 3px #0008;
+}
+.role-badge {
+  position: absolute;
+  right: -0.3rem;
+  bottom: -0.25rem;
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background: #0b1022;
+  border: 1px solid var(--line);
+  font-size: 0.65rem;
+}
+.crew-body {
+  display: grid;
+  min-width: 0;
+}
+.crew-body strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crew-role {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.pips {
+  display: inline-flex;
+  gap: 2px;
+}
+.pips i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffffff22;
+}
+.pips i.on {
+  background: var(--gold);
+  box-shadow: 0 0 4px var(--gold);
+}
+.crew-effect {
+  color: var(--good);
+  font-size: 0.7rem;
+}
+.crew-xp {
+  height: 3px;
+  margin-top: 0.2rem;
+  border-radius: 2px;
+  background: #ffffff14;
+  overflow: hidden;
+}
+.crew-xp > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, hsl(var(--hue) 70% 50%), hsl(var(--hue) 90% 70%));
+  transform: scaleX(var(--fill));
+  transform-origin: left;
+  transition: transform 0.8s var(--ease-out);
+}
+.crew-actions {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: end;
+}
+.crew-actions small {
+  color: var(--muted);
+  font-size: 0.62rem;
+}
+.cantina-note {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.income.wages {
+  color: var(--bad);
+}
+.fx-banner.fx-crew {
+  border-color: hsl(var(--hue) 70% 60%);
+  background: linear-gradient(100deg, hsl(var(--hue) 45% 18% / 0.95), #0e1428f2);
+}
+.fx-banner.fx-crew.left {
+  border-color: var(--bad);
+  filter: saturate(0.4);
+}
+.fx-crew .fx-text small {
+  color: hsl(var(--hue) 80% 75%);
+}
+.fx-crew .avatar {
+  width: 2.2rem;
+  height: 2.2rem;
+}

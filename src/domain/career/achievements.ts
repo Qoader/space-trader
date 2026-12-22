@@ -16,6 +16,8 @@ export type AchievementContext = {
   credits: number;
   /** Standing with every faction met, −100 to 100. */
   reputations: number[];
+  /** Levels of the crew aboard. */
+  crew: number[];
 };
 
 export type Achievement = {
@@ -139,6 +141,30 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     icon: '🎖',
     xp: 700,
     done: (c) => c.stats.victories >= 10
+  },
+  {
+    id: 'first-mate',
+    name: 'First mate',
+    detail: 'Hire a crew member',
+    icon: '🧑‍🚀',
+    xp: 100,
+    done: (c) => c.crew.length >= 1
+  },
+  {
+    id: 'full-crew',
+    name: 'Full complement',
+    detail: 'Fill all five crew roles',
+    icon: '👥',
+    xp: 500,
+    done: (c) => c.crew.length >= 5
+  },
+  {
+    id: 'veteran',
+    name: 'Veteran officer',
+    detail: 'Train a crew member to level 5',
+    icon: '🏅',
+    xp: 600,
+    done: (c) => c.crew.some((level) => level >= 5)
   },
   {
     id: 'friend',

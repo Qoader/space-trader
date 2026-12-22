@@ -47,6 +47,14 @@ import {
 } from './state';
 import { cssColor } from '../core/color';
 import {
+  roleEffect,
+  ROLES,
+  totalWages,
+  wageOf,
+  xpToNext,
+  type CrewMember
+} from '../domain/crew/crew';
+import {
   ETHOS_INFO,
   factionOf,
   findFaction,
@@ -62,6 +70,27 @@ import {
   standingFor,
   type Standing
 } from '../domain/politics/reputation';
+
+/** A crew member as the UI shows them. */
+export type CrewView = CrewMember & {
+  roleName: string;
+  icon: string;
+  effect: string;
+  learns: string;
+  wage: number;
+  /** Experience the next level needs, or null at the top. */
+  next: number | null;
+};
+
+const crewView = (member: CrewMember): CrewView => ({
+  ...member,
+  roleName: ROLES[member.role].name,
+  icon: ROLES[member.role].icon,
+  effect: roleEffect(member.role, member.level),
+  learns: ROLES[member.role].learns,
+  wage: wageOf(member),
+  next: xpToNext(member)
+});
 
 /** A faction as the UI shows it, with the captain's standing. */
 export type FactionView = {
@@ -185,6 +214,11 @@ export type GameSnapshot = {
   caches: GameState['caches'];
   /** The encounter awaiting a choice, if any. */
   encounter: GameState['encounter'];
+  /** Officers aboard, by role order, and what they cost per jump. */
+  crew: CrewView[];
+  wages: number;
+  /** Recruits waiting where the ship is docked (settlements only), with their fees. */
+  recruits: (CrewView & { fee: number; replaces: string | null })[];
   /** The battle under way or just ended, if any. */
   battle: GameState['battle'];
   /** Recent events to celebrate, oldest first. */
@@ -403,6 +437,13 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
     caches: state.caches,
     encounter: state.encounter,
     battle: state.battle,
+    crew: [...state.crew].sort((a, b) => a.role.localeCompare(b.role)).map(crewView),
+    wages: totalWages(state.crew),
+    recruits: (docked ? (state.recruits[docked.planet.id] ?? []) : []).map((r) => ({
+      ...crewView(r),
+      fee: r.fee,
+      replaces: state.crew.find((m) => m.role === r.role)?.name ?? null
+    })),
     fx: state.fx,
     message: state.message
   };

@@ -55,6 +55,8 @@ export function newGameState(galaxy: Galaxy): GameState {
     ),
     encounter: null,
     battle: null,
+    crew: [],
+    recruits: {},
     fx: [],
     message: null
   };
@@ -108,6 +110,8 @@ export function restoredState(galaxy: Galaxy, saved: SavedGame): GameState {
     caches: saved.caches,
     encounter: saved.encounter,
     battle: saved.battle,
+    crew: saved.crew,
+    recruits: saved.recruits,
     fx: [],
     message: null
   };

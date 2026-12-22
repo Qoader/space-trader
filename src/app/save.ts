@@ -8,6 +8,8 @@ import { TRACK_IDS, type Career } from '../domain/career/career';
 import type { Contract } from '../domain/trade/contracts';
 import type { Encounter } from '../domain/travel/encounters';
 import type { Battle } from '../domain/travel/combat';
+import { MAX_LEVEL, ROLE_IDS, type CrewMember, type Recruit } from '../domain/crew/crew';
+
 import type { Streak } from '../domain/career/streak';
 import type { Cache } from '../domain/travel/caches';
 import type { Boom } from '../domain/trade/booms';
@@ -15,7 +17,7 @@ import { MAX_STAKE, type Holding } from '../domain/economy/investments';
 import { RESOURCE_IDS } from '../domain/economy/resources';
 
 /** Bump when `SavedGame` or anything it holds (e.g. `Ship`) changes shape. */
-export const SAVE_VERSION = 18;
+export const SAVE_VERSION = 19;
 
 /**
  * Upgrades a save from the version it names to the next, adding what that version introduced
@@ -32,6 +34,10 @@ const MIGRATIONS: Record<number, (save: Record<string, unknown>) => void> = {
     save.battle = null;
     const career = save.career as { stats?: Record<string, number> } | undefined;
     if (career?.stats) career.stats.victories = 0;
+  },
+  18: (save) => {
+    save.crew = [];
+    save.recruits = {};
   }
 };
 
@@ -74,6 +80,8 @@ export type SavedGame = {
   achievements: string[];
   reputation: Record<string, number>;
   battle: Battle | null;
+  crew: CrewMember[];
+  recruits: Record<string, Recruit[]>;
 };
 
 export function saveGame(state: GameState): SavedGame {
@@ -103,7 +111,9 @@ export function saveGame(state: GameState): SavedGame {
     holdings: state.holdings,
     achievements: [...state.achievements],
     reputation: state.reputation,
-    battle: state.battle
+    battle: state.battle,
+    crew: state.crew,
+    recruits: state.recruits
   };
 }
 
@@ -111,6 +121,21 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const isNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
+
+const isCrew = (value: unknown): value is CrewMember[] =>
+  Array.isArray(value) &&
+  value.every(
+    (m) =>
+      isRecord(m) &&
+      typeof m.id === 'string' &&
+      typeof m.name === 'string' &&
+      (ROLE_IDS as readonly unknown[]).includes(m.role) &&
+      Number.isInteger(m.level) &&
+      (m.level as number) >= 1 &&
+      (m.level as number) <= MAX_LEVEL &&
+      isNumber(m.xp) &&
+      isNumber(m.hue)
+  );
 
 const isGrade = (value: unknown): value is number =>
   Number.isInteger(value) && (value as number) >= 0 && (value as number) <= MAX_GRADE;
@@ -278,6 +303,9 @@ export function parseSave(text: string | null): SavedGame | null {
     isStringArray(value.achievements) &&
     isRecord(value.reputation) &&
     Object.values(value.reputation).every(isNumber) &&
-    isBattle(value.battle);
+    isBattle(value.battle) &&
+    isCrew(value.crew) &&
+    isRecord(value.recruits) &&
+    Object.values(value.recruits).every(isCrew);
   return valid ? (value as SavedGame) : null;
 }
