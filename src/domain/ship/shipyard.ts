@@ -151,14 +151,14 @@ export function repair(ship: Ship, civ: Civilization): ShipResult {
 }
 
 /**
- * The hull frames a shipyard builds: two or three of them, fixed for the station by the galaxy's
+ * The hull frames a shipyard builds: two or three of those its tech level allows, fixed for the station by the galaxy's
  * seed and the id of the planet it orbits, so players hunt the galaxy for the hull they want.
  */
-export function hullsOffered(seed: number, stationId: string): HullId[] {
+export function hullsOffered(seed: number, stationId: string, techLevel = 5): HullId[] {
   const random = createRandom(hashSeed(seed, 'hulls', stationId));
-  const pool = [...HULL_IDS];
+  const pool = HULL_IDS.filter((id) => HULLS[id].minTech <= techLevel);
   const offered: HullId[] = [];
-  for (let n = random.int(2, 3); n > 0; n--)
+  for (let n = Math.min(pool.length, random.int(2, 3)); n > 0; n--)
     offered.push(...pool.splice(random.int(0, pool.length - 1), 1));
   return HULL_IDS.filter((id) => offered.includes(id));
 }

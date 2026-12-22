@@ -39,7 +39,7 @@ export const DOCTRINES: Record<DoctrineId, Doctrine> = {
     name: 'Ironclad',
     icon: '⛊',
     blurb: 'Heavy armour and railguns, slow and relentless.',
-    hulls: ['twin', 'wedge'],
+    hulls: ['twin', 'wedge', 'bastion'],
     weapons: ['railgun', 'railgun', 'missiles'],
     shields: ['deflector'],
     utilities: ['drones', 'targeting'],
@@ -54,7 +54,7 @@ export const DOCTRINES: Record<DoctrineId, Doctrine> = {
     name: 'Convoy',
     icon: '⛟',
     blurb: 'Shielded freighters with missile racks and point defence.',
-    hulls: ['hauler', 'saucer'],
+    hulls: ['hauler', 'saucer', 'bastion'],
     weapons: ['missiles', 'laser'],
     shields: ['prism', 'deflector'],
     utilities: ['pointDefense', 'ecm'],
@@ -85,7 +85,7 @@ export const DOCTRINES: Record<DoctrineId, Doctrine> = {
     name: 'Lance',
     icon: '✠',
     blurb: 'Energy weapons and charged volleys: strike first, strike hard.',
-    hulls: ['wedge', 'twin'],
+    hulls: ['corsair', 'wedge', 'twin'],
     weapons: ['plasma', 'laser', 'laser'],
     shields: ['prism'],
     utilities: ['capacitor', 'afterburner'],
@@ -100,7 +100,7 @@ export const DOCTRINES: Record<DoctrineId, Doctrine> = {
     name: 'Raider',
     icon: '☠',
     blurb: 'Quick, jammed and dirty: lasers, slugs and afterburners.',
-    hulls: ['dart', 'wedge', 'twin'],
+    hulls: ['dart', 'corsair', 'wedge', 'twin'],
     weapons: ['laser', 'railgun', 'missiles'],
     shields: ['deflector'],
     utilities: ['afterburner', 'ecm'],
@@ -136,7 +136,10 @@ export function buildFor(
   look: ShipLook;
 } {
   const doctrine = DOCTRINES[doctrineId];
-  const hull = random.chance(0.6) ? doctrine.hulls[0]! : random.pick(doctrine.hulls);
+  // Bigger frames further out: a frame is built only near its shipyards' tech level.
+  const frames = doctrine.hulls.filter((h) => HULLS[h].minTech <= grade + 1);
+  const pool = frames.length ? frames : [doctrine.hulls[0]!];
+  const hull = random.chance(0.6) ? pool[0]! : random.pick(pool);
   const g = () => clampGrade(grade - (random.chance(0.4) ? 1 : 0));
   const fitted: Fitted = {
     engine: { type: 'drive', grade: clampGrade(g() + doctrine.engine) },
@@ -253,9 +256,12 @@ export const ARCHETYPES: Record<ArchetypeId, Archetype> = {
 
 /** How well a loadout fits each archetype, best first. */
 export function archetypeScores(loadout: Loadout, stats: ShipStats = loadoutStats(loadout)) {
-  const modules = Object.values(loadout.fitted) as Module[];
+  // Stock modules make no build: only bought ones count.
+  const modules = (Object.values(loadout.fitted) as (Module | undefined)[]).filter(
+    (m): m is Module => !!m && m.grade > 0
+  );
   const count = (type: ModuleType) => modules.filter((m) => m.type === type).length;
-  const weapons = Math.max(1, stats.weapons.length);
+  const weapons = Math.max(1, stats.weapons.filter((w) => w.module.grade > 0).length);
   const armour = loadout.fitted.armour?.grade ?? 0;
   const scores: Record<ArchetypeId, number> = {
     brawler: (count('railgun') / weapons) * 2 + armour * 0.35 + count('drones') * 0.4,

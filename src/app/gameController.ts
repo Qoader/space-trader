@@ -763,7 +763,7 @@ export function createGameController({
     /** Changes the hull shape or paint, for a price, at the shipyard the ship is docked at. */
     refit(look: ShipLook) {
       const { planet, civilization } = dockedCivilization();
-      const offered = hullsOffered(galaxy.seed, planet.id);
+      const offered = hullsOffered(galaxy.seed, planet.id, civilization.techLevel);
       applyTrade(refit(state.ship, civilization, offered, look));
     },
     /** Raises the stake in the refinery of the producing settlement the ship is docked at. */

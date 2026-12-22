@@ -242,6 +242,7 @@ describe('refit', () => {
     const seen = new Set<string>();
     for (let i = 0; i < 40; i++) {
       const hulls = hullsOffered(7, `s0_0_b0-p${i}`);
+      expect(hullsOffered(7, `s0_0_b0-p${i}`, 1).every((h) => HULLS[h].minTech <= 1)).toBe(true);
       expect(hulls.length).toBeGreaterThanOrEqual(2);
       expect(hulls.length).toBeLessThanOrEqual(3);
       expect(new Set(hulls).size).toBe(hulls.length);
@@ -264,5 +265,22 @@ describe('stat changes', () => {
       'Dodge 12% → 14.5%',
       'Escape +0% → +8%'
     ]);
+  });
+});
+
+describe('archetypes', () => {
+  it('names no build for a stock ship, and the build its bought modules make', async () => {
+    const { archetypeOf } = await import('./doctrines');
+    const ship = createShip();
+    expect(archetypeOf({ hull: ship.look.hull, fitted: ship.fitted }).id).toBe('frigate');
+    const fitted = {
+      ...ship.fitted,
+      weapon1: { type: 'railgun' as const, grade: 2 },
+      weapon2: { type: 'railgun' as const, grade: 2 },
+      armour: { type: 'plating' as const, grade: 3 }
+    };
+    expect(archetypeOf({ hull: 'wedge', fitted }).id).toBe('brawler');
+    const boat = { ...ship.fitted, weapon1: { type: 'missiles' as const, grade: 1 } };
+    expect(archetypeOf({ hull: 'dart', fitted: boat }).id).toBe('missileBoat');
   });
 });

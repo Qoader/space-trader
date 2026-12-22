@@ -648,7 +648,7 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
         ? stationServices(
             state.ship,
             docked.market.civilization,
-            hullsOffered(state.galaxy.seed, docked.planet.id),
+            hullsOffered(state.galaxy.seed, docked.planet.id, docked.market.civilization.techLevel),
             modulesForSale(state, docked.planet.id, docked.market.civilization)
           )
         : null,

@@ -132,6 +132,61 @@ export const HULL_SHAPES: Record<HullId, HullShape> = {
       { x: -0.86, y: -0.47, r: 0.14 },
       { x: -0.86, y: 0.47, r: 0.14 }
     ]
+  },
+  corsair: {
+    parts: [
+      {
+        kind: 'poly',
+        fill: 'accent',
+        mirror: true,
+        points: [0.42, -0.1, -0.05, -0.78, -0.34, -0.84, -0.32, -0.16]
+      },
+      {
+        kind: 'poly',
+        fill: 'dark',
+        mirror: true,
+        points: [0.78, -0.3, 0.08, -0.28, 0.08, -0.4, 0.72, -0.4]
+      },
+      {
+        kind: 'poly',
+        fill: 'paint',
+        points: [1, 0, 0.5, -0.13, -0.62, -0.24, -0.76, 0, -0.62, 0.24, 0.5, 0.13]
+      },
+      { kind: 'poly', fill: 'accent', points: [0.7, -0.03, -0.55, -0.05, -0.55, 0.05, 0.7, 0.03] },
+      { kind: 'ellipse', fill: 'glass', x: 0.36, y: 0, rx: 0.2, ry: 0.08 }
+    ],
+    engines: [{ x: -0.76, y: 0, r: 0.15 }]
+  },
+
+  bastion: {
+    parts: [
+      {
+        kind: 'poly',
+        fill: 'accent',
+        mirror: true,
+        points: [0.62, -0.42, -0.9, -0.52, -0.9, -0.78, 0.38, -0.62]
+      },
+      {
+        kind: 'poly',
+        fill: 'paint',
+        points: [1, -0.2, 1, 0.2, 0.62, 0.45, -0.92, 0.56, -0.92, -0.56, 0.62, -0.45]
+      },
+      {
+        kind: 'poly',
+        fill: 'accent',
+        points: [0.82, -0.05, -0.82, -0.05, -0.82, 0.05, 0.82, 0.05]
+      },
+      { kind: 'ellipse', fill: 'dark', x: 0.36, y: -0.24, rx: 0.11, ry: 0.11 },
+      { kind: 'ellipse', fill: 'dark', x: 0.36, y: 0.24, rx: 0.11, ry: 0.11 },
+      { kind: 'ellipse', fill: 'dark', x: -0.22, y: -0.28, rx: 0.12, ry: 0.12 },
+      { kind: 'ellipse', fill: 'dark', x: -0.22, y: 0.28, rx: 0.12, ry: 0.12 },
+      { kind: 'ellipse', fill: 'glass', x: 0.74, y: 0, rx: 0.08, ry: 0.15 }
+    ],
+    engines: [
+      { x: -0.92, y: -0.34, r: 0.13 },
+      { x: -0.92, y: 0, r: 0.13 },
+      { x: -0.92, y: 0.34, r: 0.13 }
+    ]
   }
 };
 

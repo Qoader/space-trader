@@ -22,6 +22,8 @@ export type HullFrame = {
   weapon: number;
   shield: number;
   utility: number;
+  /** The lowest shipyard tech level that builds it. */
+  minTech: number;
 };
 
 export const HULLS: Record<HullId, HullFrame> = {
@@ -36,7 +38,8 @@ export const HULLS: Record<HullId, HullFrame> = {
     cargo: 0,
     weapon: 1,
     shield: 0,
-    utility: 1
+    utility: 1,
+    minTech: 1
   },
   wedge: {
     id: 'wedge',
@@ -49,7 +52,8 @@ export const HULLS: Record<HullId, HullFrame> = {
     cargo: 0,
     weapon: 2,
     shield: 1,
-    utility: 0
+    utility: 0,
+    minTech: 1
   },
   hauler: {
     id: 'hauler',
@@ -62,7 +66,8 @@ export const HULLS: Record<HullId, HullFrame> = {
     cargo: 20,
     weapon: 1,
     shield: 1,
-    utility: 2
+    utility: 2,
+    minTech: 1
   },
   saucer: {
     id: 'saucer',
@@ -75,7 +80,8 @@ export const HULLS: Record<HullId, HullFrame> = {
     cargo: 5,
     weapon: 1,
     shield: 2,
-    utility: 1
+    utility: 1,
+    minTech: 2
   },
   twin: {
     id: 'twin',
@@ -88,7 +94,36 @@ export const HULLS: Record<HullId, HullFrame> = {
     cargo: 0,
     weapon: 3,
     shield: 1,
-    utility: 1
+    utility: 1,
+    minTech: 3
+  },
+  corsair: {
+    id: 'corsair',
+    name: 'Corsair',
+    price: 1000,
+    role: 'Hunter',
+    blurb: 'Forward-swept and fast: twin guns and two utility bays, but no shield.',
+    hull: 105,
+    dodge: 0.14,
+    cargo: 0,
+    weapon: 2,
+    shield: 0,
+    utility: 2,
+    minTech: 2
+  },
+  bastion: {
+    id: 'bastion',
+    name: 'Bastion',
+    price: 4200,
+    role: 'Dreadnought',
+    blurb: 'A fortress that flies: three guns, two shields, two bays, and no dodge at all.',
+    hull: 220,
+    dodge: 0,
+    cargo: 10,
+    weapon: 3,
+    shield: 2,
+    utility: 2,
+    minTech: 4
   }
 };
 

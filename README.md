@@ -10,8 +10,9 @@ Planets and their moons may host civilizations: dock with them to trade gas, and
 planet's shipyard repair your hull and buy modules for your ship (moon outposts have none).
 Ships are built from modules. The hull frame decides the slots: every frame has an engine, hull
 armour, cargo bay, gas containment and radar slot; frames differ in weapon, shield and utility
-slots (the nimble Dart mounts one gun and no shield, the Twin gunship three guns, the Saucer two
-shields), base strength, dodge and cargo room. Each module has a grade from 0 (stock) to 5 and does
+slots (the nimble Dart mounts one gun and no shield, the Corsair hunter two guns and two utility bays,
+the Twin gunship three guns, the Saucer two shields, and the Bastion dreadnought, built only by
+tech-4 yards, three guns and two shields with no dodge at all), base strength, dodge and cargo room. Each module has a grade from 0 (stock) to 5 and does
 something outside battle, in battle, or both: the engine sets jump range and dodge, the radar
 sensor range, aim and how much of an enemy ship it reads (weapons, the full loadout, then its
 intent; a grade-4 radar or a targeting computer allows called shots). Weapons deal damage of a type

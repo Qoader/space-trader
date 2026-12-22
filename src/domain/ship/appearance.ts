@@ -1,6 +1,14 @@
 /** The ship's look: a hull shape and two paint colours. The hull's stats live in `hulls.ts`. */
 
-export const HULL_IDS = ['dart', 'wedge', 'hauler', 'saucer', 'twin'] as const;
+export const HULL_IDS = [
+  'dart',
+  'wedge',
+  'hauler',
+  'saucer',
+  'twin',
+  'corsair',
+  'bastion'
+] as const;
 export type HullId = (typeof HULL_IDS)[number];
 
 export const PAINT_IDS = [
