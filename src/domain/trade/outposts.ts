@@ -21,6 +21,8 @@ export type Outpost = {
   /** Range tier of its system: caps the tier refined and sets the prices. */
   systemTier: number;
   level: number;
+  /** Built in no man's land, on fields nobody has tapped: it refines half as much again. */
+  untapped: boolean;
   /** Units waiting to be collected, as of jump `asOf`. */
   stored: number;
   asOf: number;
@@ -32,8 +34,9 @@ export const MAX_OUTPOST_LEVEL = 5;
 export const outpostCost = (systemTier: number, level: number): number =>
   Math.round((1500 * 2.6 ** level * 2.2 ** systemTier) / 50) * 50;
 
-/** Units refined per jump. */
-export const outputPerJump = (level: number): number => 1 + level;
+/** Units refined per jump; untapped fields in no man's land give half as much again. */
+export const outputPerJump = (level: number, untapped = false): number =>
+  1 + level + (untapped ? Math.ceil((1 + level) / 2) : 0);
 /** Units the store holds at most. */
 export const storageOf = (level: number): number => 12 * level;
 /** The tier refined: grows with level, capped by how advanced the region is. */
@@ -45,7 +48,8 @@ export const resourceOf = (outpost: Outpost): ResourceId => `${outpost.colour}${
 export const storedAt = (outpost: Outpost, jumps: number): number =>
   Math.min(
     storageOf(outpost.level),
-    outpost.stored + outputPerJump(outpost.level) * Math.max(0, jumps - outpost.asOf)
+    outpost.stored +
+      outputPerJump(outpost.level, outpost.untapped) * Math.max(0, jumps - outpost.asOf)
   );
 
 /** Why a body cannot take an outpost, or null if it can. */
@@ -68,7 +72,8 @@ export function buildOutpost(
   system: StarSystem,
   planet: Planet,
   outposts: Outpost[],
-  jumps: number
+  jumps: number,
+  untapped = false
 ): Result<{ ship: Ship; outpost: Outpost }> {
   const problem = siteProblem(system, planet, outposts);
   if (problem) return fail(problem);
@@ -85,6 +90,7 @@ export function buildOutpost(
       colour: producedColour(system.economy),
       systemTier: system.tier,
       level: 1,
+      untapped,
       stored: 0,
       asOf: jumps
     }

@@ -238,7 +238,14 @@
       <div class="outpost-panel" aria-label="Your outpost">
         <span class="outpost-badge" aria-hidden="true">⚒</span>
         <span class="outpost-info">
-          <strong>Outpost · level {o.level}</strong>
+          <strong>
+            Outpost · level {o.level}{#if o.untapped}<span
+                class="untapped"
+                title="No man's land: untapped fields refine half as much again"
+              >
+                ✦ untapped
+              </span>{/if}
+          </strong>
           <small>
             <span class="gas-dot gas-{info.colour}" aria-hidden="true"></span>
             {info.name} · +{o.output}/jump
@@ -272,6 +279,7 @@
         onclick={() => controller.buildOutpost()}
       >
         ⚒ Build outpost · {snapshot.site.cost.toLocaleString('en-US')} cr
+        {#if snapshot.site.untapped}<small class="untapped">✦ untapped fields +50%</small>{/if}
       </button>
     {/if}
     {#if snapshot.blackHole}

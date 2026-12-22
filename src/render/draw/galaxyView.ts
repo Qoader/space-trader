@@ -15,6 +15,7 @@ import { GAS_COLOURS } from '../../domain/economy/resources';
 import { anomalyAt } from '../../domain/travel/anomalies';
 import { isBlackHole } from '../../domain/travel/singularities';
 import {
+  capitalOf,
   claimOf,
   factionOf,
   factionsNear,
@@ -377,6 +378,27 @@ export function drawGalaxySystems(
       const faction = factionOf(state.galaxy, system);
       if (faction) {
         g.circle(p.x, p.y, 6).stroke({ color: faction.color, width: 1.5, alpha: 0.85 });
+        if (capitalOf(state.galaxy, faction)?.id === system.id) {
+          // A capital: a small crown above the ring.
+          const y = p.y - 9;
+          g.poly([
+            p.x - 5,
+            y,
+            p.x - 5,
+            y - 5,
+            p.x - 2.5,
+            y - 2.5,
+            p.x,
+            y - 6,
+            p.x + 2.5,
+            y - 2.5,
+            p.x + 5,
+            y - 5,
+            p.x + 5,
+            y
+          ]).fill({ color: faction.color });
+          g.circle(p.x, p.y, 9).stroke({ color: faction.color, width: 1, alpha: 0.35 });
+        }
         if (reputationWith(state.reputation, faction.id) < HOSTILE_BELOW)
           g.moveTo(p.x - 6, p.y - 6)
             .lineTo(p.x + 6, p.y + 6)

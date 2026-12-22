@@ -92,7 +92,8 @@ jumps)`) like contracts, and cleared on arrival. Seeds 3, 4, 10, 11 start with t
   at the start planet of a new game), and collected when a flight arrives at their body. A unit
   or e2e test that flies somewhere may therefore gain credits or gas on the way.
 - Career goals pay credits as they complete (`advanceCareer`), so a sale's credits in unit
-  tests may exceed the sale price. Only faction standing and a trader aboard raise sale prices
+  tests may exceed the sale price. Only faction standing, an independent world's black market and
+  a trader aboard raise sale prices
   (`saleBonusFor`, passed to `marketPrice`/`sell`); a fresh seed-1 game has neither.
 
 - The player starts **orbiting** a planet whose civilization has a shipyard (`startingPlanet`),
@@ -206,6 +207,8 @@ jumps)`) like contracts, and cleared on arrival. Seeds 3, 4, 10, 11 start with t
   a test without a seed starts with nothing saved.
 - New saved state with a sensible default gets a migration in `MIGRATIONS` (`app/save.ts`) along
   with the `SAVE_VERSION` bump, so players keep their game; a plain bump discards every save.
+- Independent settlements pay `BLACK_MARKET_BONUS` (+20 %) through `saleBonusFor`, so sale-price
+  tests in lawless space see it. Outposts built in no man's land are `untapped` (+50 % output).
 - Factions (`domain/politics/`) are computed from the galaxy, never stored in systems: an empty
   system may lie in a territory (`territoryOf`), but only claimed inhabited ones have a faction
   (`factionOf`). Reputation spills to neighbouring realms, so factions never visited can appear in

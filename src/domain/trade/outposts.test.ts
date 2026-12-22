@@ -42,6 +42,17 @@ describe('outposts', () => {
     expect(storedAt(collected.outpost, 6)).toBe(0);
   });
 
+  it('refine half as much again on the untapped fields of no man’s land', () => {
+    const tapped = buildOutpost(rich, empty, empty.planets[0]!, [], 0);
+    const untapped = buildOutpost(rich, empty, empty.planets[0]!, [], 0, true);
+    if (!tapped.ok || !untapped.ok) throw new Error('not built');
+    expect(untapped.outpost.untapped).toBe(true);
+    expect(storedAt(untapped.outpost, 2)).toBe(2 * outputPerJump(1, true));
+    expect(outputPerJump(1, true)).toBe(3);
+    expect(outputPerJump(4, true)).toBeGreaterThanOrEqual(1.5 * outputPerJump(4));
+    expect(storedAt(tapped.outpost, 2)).toBeLessThan(storedAt(untapped.outpost, 2));
+  });
+
   it('upgrade to store and refine more, keeping what was stored', () => {
     const built = buildOutpost(rich, empty, empty.planets[0]!, [], 0);
     if (!built.ok) throw new Error('not built');

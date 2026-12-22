@@ -177,6 +177,16 @@ export const BLACK_MARKET_BONUS = 0.2;
 export const isIndependent = (galaxy: Galaxy, system: StarSystem): boolean =>
   inhabitedBodies(system) > 0 && factionOf(galaxy, system) === null;
 
+/** A faction's capital: the claimed system nearest its realm's centre (null if none). */
+export const capitalOf = (galaxy: Galaxy, faction: Faction): StarSystem | null =>
+  claimOf(galaxy, faction).systems[0] ?? null;
+
+/** Whether `system` is the capital of the faction it answers to. */
+export function isCapital(galaxy: Galaxy, system: StarSystem): boolean {
+  const faction = factionOf(galaxy, system);
+  return faction !== null && capitalOf(galaxy, faction)?.id === system.id;
+}
+
 /** Whether two factions share a border, roughly: their realms are close around their rings. */
 function adjacent(a: Faction, b: Faction): boolean {
   if (a.id === b.id) return false;

@@ -80,7 +80,8 @@ profitable sales, the gunner from battles, the pilot from jumps and escapes, the
 damage weathered, the scout from new systems) and climbs five levels, raising both their bonus
 and their wage. Wages are paid on every jump; a crew member you cannot pay walks off.
 
-Build your own refinery outposts on empty planets and moons of systems no civilization lives in.
+Build your own refinery outposts on empty planets and moons of systems no civilization lives in;
+in no man's land the fields are untapped and an outpost refines half as much again.
 An outpost refines its system's produced gas on every jump you make, wherever you are, into a
 store it keeps until you fly back to collect it (for free) into your hold. Upgrades (five
 levels) raise its output, its storage and the tier it refines, up to what the region allows. The
@@ -106,11 +107,11 @@ that posted it. A bounty lapses after a number of jumps.
 
 Factions hold realms, homelands scattered on rings around the start and sized to the local star
 density: a minor power holds 5–10 settled worlds, a regional power 10–20, a great power 20–50,
-claimed nearest its capital first. The galaxy map fills each charted territory with its
+claimed nearest its capital first (crowned on the map). The galaxy map fills each charted territory with its
 faction's colour inside a glowing border (the one you are in shimmers), and shows rumoured
 realms as dashed outlines with their names. Settlements a faction does not claim are
 independent: no patrol protects them, so pirates prowl there (a broken red ring on the map, a
-skull in the HUD). Between realms lies no man's land: stars and planets, but no settlement and no
+skull in the HUD), but their black markets pay 20% more for imports. Between realms lies no man's land: stars and planets, but no settlement and no
 refinery, a quiet place for your own outposts, with only the odd pirate to meet. Neighbouring
 factions are at war, bound by a pact or indifferent. Your standing with each runs from Hostile to
 Allied: profitable sales, deliveries, parts bought and the deed a faction's ethos favours (trade,

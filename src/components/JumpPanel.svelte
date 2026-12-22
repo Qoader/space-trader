@@ -28,6 +28,7 @@
       {@const f = snapshot.selectedFaction}
       <p class="jump-faction standing-{f.standing.id}" style:--faction={f.color}>
         <span class="faction-flag" aria-hidden="true">{f.ethosIcon}</span>
+        {#if f.capital}<span class="capital-tag">♛ Capital</span>{/if}
         {f.name} · <strong>{f.standing.name}</strong>
         {#if !f.same && f.relation === 'war'}<span class="relation war">
             at war with {snapshot.faction?.name}

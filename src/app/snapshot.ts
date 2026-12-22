@@ -44,7 +44,7 @@ const outpostView = (outpost: Outpost, jumps: number): OutpostView => ({
   resource: resourceOf(outpost),
   stored: storedAt(outpost, jumps),
   storage: storageOf(outpost.level),
-  output: outputPerJump(outpost.level),
+  output: outputPerJump(outpost.level, outpost.untapped),
   upgrade: outpost.level < MAX_OUTPOST_LEVEL ? outpostCost(outpost.systemTier, outpost.level) : null
 });
 import {
@@ -79,6 +79,7 @@ import {
 import {
   claimOf,
   ETHOS_INFO,
+  isCapital,
   factionOf,
   SIZE_INFO,
   findFaction,
@@ -221,7 +222,7 @@ export type GameSnapshot = {
   /** The same for the selected system, once scanned. */
   selectedSpace: SpaceView | null;
   /** The selected system's faction (scanned, inhabited systems only) and how it stands with the local one. */
-  selectedFaction: (FactionView & { relation: Relation; same: boolean }) | null;
+  selectedFaction: (FactionView & { relation: Relation; same: boolean; capital: boolean }) | null;
   /** Every faction met, best standing first. */
   factions: FactionView[];
   /** Whether sensors pick up an unclaimed anomaly in the selected system. */
@@ -247,7 +248,10 @@ export type GameSnapshot = {
    * The orbited planet as a building site (system view, not docked, no jump): the outpost on it,
    * or what building one costs, or why it cannot be built; null where there is nothing to show.
    */
-  site: { kind: 'outpost'; outpost: OutpostView } | { kind: 'free'; cost: number } | null;
+  site:
+    | { kind: 'outpost'; outpost: OutpostView }
+    | { kind: 'free'; cost: number; untapped: boolean }
+    | null;
   /** Whether the current system holds a black hole, and whether the ship is diving into it. */
   blackHole: BlackHoleView | null;
   warping: boolean;
@@ -358,7 +362,8 @@ function selectedFactionView(
   return {
     ...factionView(state, faction.id),
     relation: local ? relationBetween(state.galaxy.seed, local, faction) : 'neutral',
-    same: local?.id === faction.id
+    same: local?.id === faction.id,
+    capital: isCapital(state.galaxy, system)
   };
 }
 
@@ -416,7 +421,11 @@ function siteFor(state: GameState): GameSnapshot['site'] {
   if (outpost) return { kind: 'outpost', outpost: outpostView(outpost, state.jumps) };
   const system = currentSystem(state);
   if (siteProblem(system, planet, state.outposts) !== null) return null;
-  return { kind: 'free', cost: outpostCost(system.tier, 0) };
+  return {
+    kind: 'free',
+    cost: outpostCost(system.tier, 0),
+    untapped: spaceOf(state.galaxy, system).kind === 'void'
+  };
 }
 
 function careerSnapshot(state: GameState): GameSnapshot['career'] {

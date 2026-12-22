@@ -17,7 +17,7 @@ import { MAX_STAKE, type Holding } from '../domain/economy/investments';
 import { RESOURCE_IDS } from '../domain/economy/resources';
 
 /** Bump when `SavedGame` or anything it holds (e.g. `Ship`) changes shape. */
-export const SAVE_VERSION = 23;
+export const SAVE_VERSION = 24;
 
 /**
  * Upgrades a save from the version it names to the next, adding what that version introduced
@@ -60,6 +60,13 @@ const MIGRATIONS: Record<number, (save: Record<string, unknown>) => void> = {
     delete save.booms;
     if (Array.isArray(save.caches))
       save.caches = save.caches.filter((c) => (c as { kind?: unknown }).kind !== 'data');
+  },
+  23: (save) => {
+    // Stakes name the faction that sold them; outposts know whether their fields are untapped.
+    if (Array.isArray(save.holdings))
+      for (const h of save.holdings as Record<string, unknown>[]) h.factionId ??= '';
+    if (Array.isArray(save.outposts))
+      for (const o of save.outposts as Record<string, unknown>[]) o.untapped ??= false;
   }
 };
 
@@ -166,6 +173,7 @@ const isOutpost = (value: unknown): value is Outpost =>
   ['planetId', 'planetName', 'systemId', 'systemName'].every((k) => typeof value[k] === 'string') &&
   ['red', 'green', 'blue'].includes(value.colour as string) &&
   ['systemTier', 'stored', 'asOf'].every((k) => isNumber(value[k])) &&
+  typeof value.untapped === 'boolean' &&
   Number.isInteger(value.level) &&
   (value.level as number) >= 1 &&
   (value.level as number) <= MAX_OUTPOST_LEVEL;
@@ -280,7 +288,9 @@ const isStringArray = (value: unknown): value is string[] =>
 
 const isHolding = (value: unknown): value is Holding =>
   isRecord(value) &&
-  ['planetId', 'planetName', 'systemName'].every((key) => typeof value[key] === 'string') &&
+  ['planetId', 'factionId', 'planetName', 'systemName'].every(
+    (key) => typeof value[key] === 'string'
+  ) &&
   isNumber(value.techLevel) &&
   Number.isInteger(value.level) &&
   (value.level as number) >= 1 &&

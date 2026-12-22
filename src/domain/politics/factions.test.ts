@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  capitalOf,
   claimOf,
+  isCapital,
   factionOf,
   factionsNear,
   findFaction,
@@ -87,11 +89,13 @@ describe('factions', () => {
     }
   });
 
-  it('rule the start system', () => {
+  it('rule the start system, their capital', () => {
     for (const seed of [1, 5, 9]) {
       const galaxy = generateGalaxy(seed);
       const start = systemsNear(galaxy, { x: 0, y: 0 }, 1).find((s) => s.id === 's0_0_b0')!;
       expect(factionOf(galaxy, start)?.id).toBe('r0_0');
+      expect(capitalOf(galaxy, findFaction(galaxy, 'r0_0'))?.id).toBe(start.id);
+      expect(isCapital(galaxy, start)).toBe(true);
     }
   });
 

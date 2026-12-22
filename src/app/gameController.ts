@@ -30,7 +30,7 @@ import {
   saleBonusFor
 } from './state';
 import { findFaction, isIndependent, type Faction } from '../domain/politics/factions';
-import { territoryOf } from '../domain/politics/territory';
+import { spaceOf, territoryOf } from '../domain/politics/territory';
 import {
   crewBonus,
   recruitsAt,
@@ -685,7 +685,8 @@ export function createGameController({
         currentSystem(state),
         planet,
         state.outposts,
-        state.jumps
+        state.jumps,
+        spaceOf(galaxy, currentSystem(state)).kind === 'void'
       );
       if (!result.ok) return say(result.reason);
       state.ship = result.ship;

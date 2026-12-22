@@ -2183,3 +2183,20 @@ button.danger {
     rise-in 0.4s var(--ease-spring),
     hostile-throb 2.2s ease-in-out infinite;
 }
+.untapped {
+  margin-left: 0.35rem;
+  color: var(--gold);
+  font-size: 0.7em;
+  font-weight: 600;
+  text-shadow: 0 0 8px #ffd36e88;
+  animation: blink 2.4s ease-in-out infinite;
+}
+.capital-tag {
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  color: var(--faction);
+  background: color-mix(in srgb, var(--faction) 18%, transparent);
+  font-size: 0.68rem;
+  font-weight: 700;
+  animation: rise-in 0.4s var(--ease-spring);
+}
