@@ -36,6 +36,13 @@
     {:else if snapshot.selectedScanned && target.system.planets.some((p) => p.civilization || p.moons.some((m) => m.civilization))}
       <p class="jump-prices unknown">Inhabited · dock there to learn its prices</p>
     {/if}
+    {#each snapshot.booms.filter((b) => b.systemId === target.system.id) as boom (boom.id)}
+      <p class="jump-boom">
+        📈 Boom: pays ×{boom.factor} for
+        <span class="gas-dot gas-{boom.colour}" aria-hidden="true"></span>{boom.colour} gas · {boom.jumpsLeft}
+        jumps left
+      </p>
+    {/each}
     {#each snapshot.contracts.filter((c) => c.toSystemId === target.system.id) as contract (contract.id)}
       <p class="jump-contract">
         ▣ Deliver {contract.qty}

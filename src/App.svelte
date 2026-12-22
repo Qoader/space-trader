@@ -59,6 +59,8 @@
         return ['streak', event.count];
       case 'streak-lost':
         return ['cooled'];
+      case 'boom':
+        return ['discovery'];
       default:
         return [event.kind];
     }

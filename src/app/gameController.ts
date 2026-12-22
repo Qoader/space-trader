@@ -43,6 +43,7 @@ import {
 } from '../domain/travel/encounters';
 import { createRandom, hashSeed } from '../core/random';
 import { cachesFor, collectCache } from '../domain/travel/caches';
+import { boomBonus, boomEnded, rollBoom } from '../domain/trade/booms';
 
 /** How many recent events the state keeps for the UI. */
 const FX_KEPT = 12;
@@ -98,8 +99,11 @@ export function createGameController({
     for (const event of result.events) fx(event);
   }
 
-  /** What sales pay on top of the market price: the rank's bonus plus the streak's. */
-  const bonus = () => saleBonus(rankFor(state.career.xp)) + streakBonus(state.streak);
+  /** What sales of `resource` pay on top of the market price: rank, streak and any boom here. */
+  const bonus = (resource: ResourceId) =>
+    saleBonus(rankFor(state.career.xp)) +
+    streakBonus(state.streak) +
+    boomBonus(state.booms, state.systemId, RESOURCES[resource].colour);
 
   /** A profitable sale or delivery: the streak may grow. */
   function countSale() {
@@ -168,6 +172,12 @@ export function createGameController({
     state.contracts = state.contracts.filter((c) => !isExpired(c, state.jumps));
     state.encounter = encounterOnArrival(seed, state.jumps, state.ship, to);
     state.caches = cachesFor(seed, to, state.jumps, state.ship);
+    state.booms = state.booms.filter((b) => !boomEnded(b, state.jumps));
+    const boom = rollBoom(galaxy, to, state.ship, state.jumps, state.booms);
+    if (boom) {
+      state.booms = [...state.booms, boom];
+      fx({ kind: 'boom', boom });
+    }
     const planet = outermostPlanet(to);
     const p = planetPosition(planet, state.time);
     const phase = orbitPhaseAt(Math.atan2(p.y, p.x), state.time);
@@ -297,7 +307,14 @@ export function createGameController({
     },
     sell(resource: ResourceId, qty: number) {
       const { market } = docked();
-      const result = sell(state.ship, market, currentSystem(state).economy, resource, qty, bonus());
+      const result = sell(
+        state.ship,
+        market,
+        currentSystem(state).economy,
+        resource,
+        qty,
+        bonus(resource)
+      );
       if (!result.ok) return say(result.reason);
       state.ship = result.ship;
       const profit = Math.max(0, result.profit);

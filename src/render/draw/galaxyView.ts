@@ -8,6 +8,7 @@ import { currentSystem, type GameState, type JumpInProgress } from '../../app/st
 import { COLORS, GAS_COLORS } from '../palette';
 import { GAS_COLOURS } from '../../domain/economy/resources';
 import { worldToScreen, type Viewport } from '../viewport';
+import type { Vec2 } from '../../core/vector';
 import { drawShipJumping, drawShipMarker } from './ship';
 
 /**
@@ -18,7 +19,8 @@ export function drawGalaxyView(
   scene: Graphics,
   shipLayer: Graphics,
   state: GameState,
-  viewport: Viewport
+  viewport: Viewport,
+  screen: Screen
 ) {
   const here = worldToScreen(viewport, currentSystem(state).position);
   const range = shipStats(state.ship).jumpRange * viewport.scale;
@@ -37,15 +39,72 @@ export function drawGalaxyView(
       .stroke({ color: COLORS.selection, width: 1.5, alpha: 0.8 });
     scene.circle(t.x, t.y, 9).stroke({ color: COLORS.selection, width: 2 });
   }
-  drawContractMarkers(scene, state, viewport);
+  drawBoomMarkers(scene, state, viewport, screen);
+  drawContractMarkers(scene, state, viewport, screen);
   drawShipMarker(shipLayer, state.ship.look, here);
+}
+
+/** The screen's size, in the same pixels as the viewport. */
+export type Screen = { width: number; height: number };
+
+/** Pixels kept clear at the top and bottom for the HUD: markers there get an edge pointer. */
+const HUD_TOP = 210;
+const HUD_BOTTOM = 80;
+const EDGE = 18;
+
+/**
+ * Where a marker at `p` hides (off screen or under the HUD), a pulsing arrow on the edge of the
+ * clear area, pointing at it from the middle of the screen.
+ */
+function drawEdgePointer(scene: Graphics, p: Vec2, screen: Screen, color: number, time: number) {
+  const x0 = EDGE;
+  const x1 = screen.width - EDGE;
+  const y0 = Math.min(HUD_TOP, screen.height / 3);
+  const y1 = screen.height - HUD_BOTTOM;
+  if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1) return;
+  const c = { x: screen.width / 2, y: (y0 + y1) / 2 };
+  const dx = p.x - c.x;
+  const dy = p.y - c.y;
+  // Shrink the ray from the middle until it meets the clear area's edge.
+  const t = Math.min(
+    dx > 0 ? (x1 - c.x) / dx : dx < 0 ? (x0 - c.x) / dx : Infinity,
+    dy > 0 ? (y1 - c.y) / dy : dy < 0 ? (y0 - c.y) / dy : Infinity
+  );
+  const at = { x: c.x + dx * t, y: c.y + dy * t };
+  const angle = Math.atan2(dy, dx);
+  const bob = 3 * Math.sin(time * 5);
+  const tip = { x: at.x + Math.cos(angle) * bob, y: at.y + Math.sin(angle) * bob };
+  const back = (a: number, r: number) => [
+    tip.x - Math.cos(angle + a) * r,
+    tip.y - Math.sin(angle + a) * r
+  ];
+  scene.poly([tip.x, tip.y, ...back(0.5, 14), ...back(-0.5, 14)]).fill({ color, alpha: 0.9 });
+}
+
+/** Each booming system: rising rings in the colour of the gas it is hungry for. */
+function drawBoomMarkers(scene: Graphics, state: GameState, viewport: Viewport, screen: Screen) {
+  for (const boom of state.booms) {
+    const p = worldToScreen(viewport, findSystem(state.galaxy, boom.systemId).position);
+    const color = GAS_COLORS[boom.colour];
+    drawEdgePointer(scene, p, screen, color, state.time);
+    for (const offset of [0, 0.5]) {
+      const t = (state.time * 0.7 + offset) % 1;
+      scene.circle(p.x, p.y, 8 + 18 * t).stroke({ color, width: 2, alpha: 0.7 * (1 - t) });
+    }
+    scene.poly([p.x - 5, p.y - 13, p.x, p.y - 19, p.x + 5, p.y - 13]).fill({ color, alpha: 0.95 });
+  }
 }
 
 /**
  * Each contract's destination: a slowly pulsing gold diamond, with a faint dashed bearing from
  * the ship's system when it lies off screen or far away.
  */
-function drawContractMarkers(scene: Graphics, state: GameState, viewport: Viewport) {
+function drawContractMarkers(
+  scene: Graphics,
+  state: GameState,
+  viewport: Viewport,
+  screen: Screen
+) {
   const here = worldToScreen(viewport, currentSystem(state).position);
   const pulse = 0.5 + 0.5 * Math.sin(state.time * 4);
   const seen = new Set<string>();
@@ -53,6 +112,7 @@ function drawContractMarkers(scene: Graphics, state: GameState, viewport: Viewpo
     if (seen.has(contract.toSystemId)) continue;
     seen.add(contract.toSystemId);
     const p = worldToScreen(viewport, findSystem(state.galaxy, contract.toSystemId).position);
+    drawEdgePointer(scene, p, screen, COLORS.contract, state.time);
     const dx = p.x - here.x;
     const dy = p.y - here.y;
     const length = Math.hypot(dx, dy);

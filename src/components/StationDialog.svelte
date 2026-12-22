@@ -168,13 +168,19 @@
           {@const paid = snapshot.ship.paid[quote.resource]}
           {@const uncontained = info.tier > snapshot.stats.maxGasTier}
           {@const best = snapshot.bestKnown[quote.resource]}
+          {@const boom = snapshot.booms.find((b) => b.here && b.colour === info.colour)}
           {@const margin = paid !== undefined && quote.sell !== null ? quote.sell - paid : null}
           <tr
             data-testid="market-{quote.resource}"
             class:profitable={margin !== null && margin > 0}
             class:losing={margin !== null && margin < 0}
           >
-            <td><span class="gas-dot gas-{info.colour}" aria-hidden="true"></span>{info.name}</td>
+            <td>
+              <span class="gas-dot gas-{info.colour}" aria-hidden="true"></span>{info.name}
+              {#if boom && quote.sell !== null}<span class="boom-tag">
+                  BOOM ×{boom.factor}
+                </span>{/if}
+            </td>
             <td data-testid="stock-{quote.resource}">{quote.stock}</td>
             <td>
               {quote.buy ?? '—'}

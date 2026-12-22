@@ -22,7 +22,13 @@ import { cargoOf } from '../domain/ship/ship';
 import { jumpsLeft, type Contract } from '../domain/trade/contracts';
 import { STREAK_HEAT, streakBonus, type Streak } from '../domain/career/streak';
 import { priceFor } from '../domain/economy/economy';
-import { GAS_COLOURS, type GasColour, type ResourceId } from '../domain/economy/resources';
+import { boomBonus, type Boom } from '../domain/trade/booms';
+import {
+  GAS_COLOURS,
+  RESOURCES,
+  type GasColour,
+  type ResourceId
+} from '../domain/economy/resources';
 import {
   currentSystem,
   dockedAt,
@@ -100,6 +106,8 @@ export type GameSnapshot = {
   })[];
   /** Contracts posted where the ship is docked (settlements only). */
   offers: (Contract & { jumpsLeft: number })[];
+  /** Market booms running, soonest to end first, with the jumps they have left. */
+  booms: (Boom & { jumpsLeft: number; here: boolean })[];
   /** Salvage caches left in this system. */
   caches: GameState['caches'];
   /** The encounter awaiting a choice, if any. */
@@ -182,7 +190,8 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
           system.economy,
           docked.stock,
           state.ship.cargo,
-          career.totalBonus
+          (resource) =>
+            career.totalBonus + boomBonus(state.booms, state.systemId, RESOURCES[resource].colour)
         )
       : [],
     services:
@@ -223,6 +232,13 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
       ...c,
       jumpsLeft: jumpsLeft(c, state.jumps)
     })),
+    booms: [...state.booms]
+      .sort((a, b) => a.expires - b.expires)
+      .map((b) => ({
+        ...b,
+        jumpsLeft: b.expires - state.jumps,
+        here: b.systemId === state.systemId
+      })),
     caches: state.caches,
     encounter: state.encounter,
     fx: state.fx,

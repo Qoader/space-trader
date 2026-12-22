@@ -107,12 +107,13 @@ export function marketQuotes(
   economy: SystemEconomy,
   stock: Stock,
   held: Partial<Record<ResourceId, number>> = {},
-  saleBonus = 0
+  saleBonus: number | ((resource: ResourceId) => number) = 0
 ): Quote[] {
+  const bonusFor = typeof saleBonus === 'number' ? () => saleBonus : saleBonus;
   const buysHeld = market.kind === 'settlement';
   return RESOURCE_IDS.filter((id) => stock[id] > 0 || (buysHeld && (held[id] ?? 0) > 0)).map(
     (resource) => {
-      const { buy, sell } = marketPrice(market, economy, resource, saleBonus);
+      const { buy, sell } = marketPrice(market, economy, resource, bonusFor(resource));
       return { resource, stock: stock[resource], buy: stock[resource] > 0 ? buy : null, sell };
     }
   );

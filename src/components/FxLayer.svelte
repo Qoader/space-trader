@@ -118,6 +118,15 @@
             <strong>{event.contract.qty} {RESOURCES[event.contract.resource].name}</strong>
           </span>
           <span class="fx-reward">+{fmt(event.contract.reward)} cr</span>
+        {:else if event.kind === 'boom'}
+          <span class="fx-icon" aria-hidden="true">📈</span>
+          <span class="fx-text">
+            <small>Market boom</small>
+            <strong>
+              {event.boom.systemName} pays ×{event.boom.factor} for {event.boom.colour} gas
+            </strong>
+          </span>
+          <span class="gas-dot gas-{event.boom.colour} fx-boom-dot" aria-hidden="true"></span>
         {:else if event.kind === 'cache'}
           <span class="fx-icon fx-cache-icon" aria-hidden="true">✧</span>
           <span class="fx-text">

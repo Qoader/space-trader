@@ -54,6 +54,10 @@ Docking at a settlement teaches you its system's prices: the galaxy map then mar
 with a chevron in the colour it pays most for, selecting it lists what it pays, and gas in your
 hold shows the best price you know elsewhere.
 
+Market booms come and go: word spreads that a system pays ×1.6–2.2 for one imported colour, for
+a limited number of jumps. The map rings booming systems in the gas's colour, the HUD counts
+down each boom, and the market tags boosted gas. Up to two run at once; a new game starts with one.
+
 Play it at <https://qoader.github.io/space-trader/>.
 
 ## Development
@@ -144,7 +148,7 @@ played out in the world.
     by cell, range tiers; see [the plan](docs/procedural-generation.md)),
     `systemGeneration.ts` (what a system holds), `names.ts`, `starColor.ts`.
 - `trade/market.ts`: the `Market` on a body (a settlement or a refinery), the per-planet
-  stocks rebuilt on each arrival, its prices and the quotes it shows. `trade/trading.ts`: buying and selling gas. `trade/contracts.ts`: delivery contracts (which a settlement posts on each visit,
+  stocks rebuilt on each arrival, its prices and the quotes it shows. `trade/trading.ts`: buying and selling gas. `trade/booms.ts`: market booms (where they start, their bonus and end). `trade/contracts.ts`: delivery contracts (which a settlement posts on each visit,
   their rewards, deadlines and delivery).
 - `career/streak.ts`: the trade streak: how sales grow it, arrivals cool it and its bonus.
 - `career/career.ts`: the captain's career: lifetime stats, the three goal tracks and their

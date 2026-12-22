@@ -9,10 +9,11 @@ import type { Contract } from '../domain/trade/contracts';
 import type { Encounter } from '../domain/travel/encounters';
 import type { Streak } from '../domain/career/streak';
 import type { Cache } from '../domain/travel/caches';
+import type { Boom } from '../domain/trade/booms';
 import { RESOURCE_IDS } from '../domain/economy/resources';
 
 /** Bump when `SavedGame` or anything it holds (e.g. `Ship`) changes shape. */
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 
 /**
  * A game session as stored between visits: the whole state except the galaxy, which is rebuilt
@@ -41,6 +42,7 @@ export type SavedGame = {
   offers: Record<string, Contract[]>;
   encounter: Encounter | null;
   caches: Cache[];
+  booms: Boom[];
 };
 
 export function saveGame(state: GameState): SavedGame {
@@ -65,7 +67,8 @@ export function saveGame(state: GameState): SavedGame {
     contracts: state.contracts,
     offers: state.offers,
     encounter: state.encounter,
-    caches: state.caches
+    caches: state.caches,
+    booms: state.booms
   };
 }
 
@@ -145,6 +148,13 @@ const CACHE_KINDS: readonly unknown[] = ['credits', 'gas', 'data'];
 const isCache = (value: unknown): value is Cache =>
   isRecord(value) && typeof value.planetId === 'string' && CACHE_KINDS.includes(value.kind);
 
+const isBoom = (value: unknown): value is Boom =>
+  isRecord(value) &&
+  ['id', 'systemId', 'systemName'].every((key) => typeof value[key] === 'string') &&
+  ['red', 'green', 'blue'].includes(value.colour as string) &&
+  isNumber(value.factor) &&
+  isNumber(value.expires);
+
 const isJump = (value: unknown): value is JumpInProgress | null =>
   value === null ||
   (isRecord(value) &&
@@ -193,6 +203,8 @@ export function parseSave(text: string | null): SavedGame | null {
     Object.values(value.offers).every(isContracts) &&
     isEncounter(value.encounter) &&
     Array.isArray(value.caches) &&
-    value.caches.every(isCache);
+    value.caches.every(isCache) &&
+    Array.isArray(value.booms) &&
+    value.booms.every(isBoom);
   return valid ? (value as SavedGame) : null;
 }

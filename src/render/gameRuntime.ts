@@ -115,7 +115,10 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
     if (app.canvas.dataset.target !== target) app.canvas.dataset.target = target;
     if (state.view === 'galaxy') {
       systems.show(state, viewport, app.screen.width, app.screen.height);
-      drawGalaxyView(scene, shipLayer, state, viewport);
+      drawGalaxyView(scene, shipLayer, state, viewport, {
+        width: app.screen.width,
+        height: app.screen.height
+      });
     } else {
       systems.hide();
       drawSystemView(scene, state, viewport);

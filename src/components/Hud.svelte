@@ -153,6 +153,20 @@
       </p>
     {/key}
   {/if}
+  {#if snapshot.booms.length > 0}
+    <ul class="boom-chips" aria-label="Market booms">
+      {#each snapshot.booms as boom (boom.id)}
+        <li class="boom-chip" class:here={boom.here}>
+          <span class="boom-icon" aria-hidden="true">📈</span>
+          <span class="gas-dot gas-{boom.colour}" aria-hidden="true"></span>
+          <span class="chip-text">
+            ×{boom.factor} at {boom.here ? 'this system!' : boom.systemName}
+          </span>
+          <span class="chip-left">{boom.jumpsLeft}j</span>
+        </li>
+      {/each}
+    </ul>
+  {/if}
   {#if snapshot.contracts.length > 0}
     <ul class="contract-chips" aria-label="Contracts">
       {#each snapshot.contracts as contract (contract.id)}

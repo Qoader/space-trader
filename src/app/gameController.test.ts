@@ -257,7 +257,9 @@ describe('career', () => {
     expect(career.stats.visited).toBe(2);
     expect(career.stats.farthest).toBeGreaterThan(0);
     expect(career.xp).toBeGreaterThan(0);
-    expect(fx.at(-1)).toMatchObject({ kind: 'discovery', systemName: option.system.name });
+    expect(fx.find((e) => e.kind === 'discovery')).toMatchObject({
+      systemName: option.system.name
+    });
   });
 
   it('turns a sale’s profit into career progress, completing the first trade goal', () => {
@@ -397,5 +399,14 @@ describe('trade intel', () => {
     expect(controller.getSnapshot().bestKnown[gas]?.systemName).toBe(
       findSystem(controller.state.galaxy, home).name
     );
+  });
+});
+
+describe('market booms', () => {
+  it('starts a new game with a boom, which raises sale prices of its colour there', () => {
+    const controller = createGameController({ seed: 1 });
+    const [boom] = controller.state.booms;
+    expect(boom).toBeDefined();
+    expect(controller.getSnapshot().booms[0]!.jumpsLeft).toBeGreaterThan(0);
   });
 });

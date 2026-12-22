@@ -1620,3 +1620,63 @@ button.danger {
   color: var(--good);
   font-size: 0.75rem;
 }
+
+/* Market booms */
+.boom-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0.3rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.boom-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid #ffd36e55;
+  border-radius: 1rem;
+  background: #2a2410cc;
+  font-size: 0.68rem;
+  animation: goal-in 0.45s var(--ease-spring);
+}
+.boom-chip .gas-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  margin: 0;
+}
+.boom-chip .chip-left {
+  color: var(--gold);
+}
+.boom-chip.here {
+  border-color: var(--gold);
+  box-shadow: 0 0 12px #ffd36e66;
+  animation:
+    goal-in 0.45s var(--ease-spring),
+    goal-glow 1.2s ease-in-out infinite;
+}
+.boom-icon {
+  font-size: 0.7rem;
+}
+.boom-tag {
+  display: inline-block;
+  margin-left: 0.3rem;
+  padding: 0 0.3rem;
+  border-radius: 0.3rem;
+  color: #1a1408;
+  background: var(--gold);
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  animation: blink 1.2s ease-in-out infinite;
+}
+.jump-boom {
+  color: var(--gold) !important;
+  font-size: 0.85rem;
+}
+.fx-boom-dot {
+  width: 1rem !important;
+  height: 1rem !important;
+}

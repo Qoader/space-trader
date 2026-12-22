@@ -7,6 +7,7 @@ import type { SavedGame } from './save';
 import { newCareer } from '../domain/career/career';
 import { newStreak } from '../domain/career/streak';
 import { cachesFor } from '../domain/travel/caches';
+import { rollBoom } from '../domain/trade/booms';
 import type { GameState } from './state';
 
 /**
@@ -19,6 +20,7 @@ export function newGameState(galaxy: Galaxy): GameState {
   const start = startingPlanet(galaxy);
   const startPose = orbitPose(start.planet, 0);
   const ship = createShip();
+  const boom = rollBoom(galaxy, start.system, ship, 0, [], true);
   return {
     galaxy,
     time: 0,
@@ -40,6 +42,7 @@ export function newGameState(galaxy: Galaxy): GameState {
     streak: newStreak(),
     contracts: [],
     offers: {},
+    booms: boom ? [boom] : [],
     caches: cachesFor(galaxy.seed, start.system, 0, ship).filter(
       (c) => c.planetId !== start.planet.id
     ),
@@ -88,6 +91,7 @@ export function restoredState(galaxy: Galaxy, saved: SavedGame): GameState {
     streak: saved.streak,
     contracts: saved.contracts,
     offers: saved.offers,
+    booms: saved.booms,
     caches: saved.caches,
     encounter: saved.encounter,
     fx: [],
