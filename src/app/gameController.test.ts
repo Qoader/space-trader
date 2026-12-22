@@ -431,3 +431,27 @@ describe('routes', () => {
     expect(snapshot.selectedRoute!.hops).toBe(route.hops - 1);
   });
 });
+
+describe('investments', () => {
+  it('buys a stake at the producing start planet, which pays a dividend on each jump', () => {
+    const controller = createGameController({ seed: 1 });
+    controller.dock();
+    const stake = controller.getSnapshot().stake!;
+    expect(stake.level).toBe(0);
+    const credits = controller.state.ship.credits;
+    controller.invest();
+    const snapshot = controller.getSnapshot();
+    expect(snapshot.ship.credits).toBe(credits - stake.cost!);
+    expect(snapshot.stake!.level).toBe(1);
+    expect(snapshot.income).toBe(stake.next);
+
+    controller.undock();
+    controller.showGalaxy();
+    const option = controller.getSnapshot().jumps.find((j) => j.inRange)!;
+    const before = controller.state.ship.credits;
+    controller.jumpTo(option.system.id);
+    runFor(controller, JUMP_SECONDS + 0.1);
+    expect(controller.state.ship.credits).toBeGreaterThanOrEqual(before + stake.next);
+    expect(controller.getSnapshot().fx.some((e) => e.kind === 'dividend')).toBe(true);
+  });
+});

@@ -24,6 +24,13 @@ import { STREAK_HEAT, streakBonus, type Streak } from '../domain/career/streak';
 import { priceFor } from '../domain/economy/economy';
 import { boomBonus, type Boom } from '../domain/trade/booms';
 import {
+  dividend,
+  MAX_STAKE,
+  stakeCost,
+  totalDividends,
+  type Holding
+} from '../domain/economy/investments';
+import {
   GAS_COLOURS,
   RESOURCES,
   type GasColour,
@@ -111,6 +118,14 @@ export type GameSnapshot = {
   })[];
   /** Contracts posted where the ship is docked (settlements only). */
   offers: (Contract & { jumpsLeft: number })[];
+  /** Stakes owned, and what they pay per jump altogether. */
+  holdings: Holding[];
+  income: number;
+  /**
+   * The stake on offer where the ship is docked (producing settlements only): the level owned,
+   * what the next level costs and what each pays per jump; `cost` is null at the top level.
+   */
+  stake: { level: number; max: number; cost: number | null; pays: number; next: number } | null;
   /** Market booms running, soonest to end first, with the jumps they have left. */
   booms: (Boom & { jumpsLeft: number; here: boolean })[];
   /** Salvage caches left in this system. */
@@ -141,6 +156,19 @@ function careerSnapshot(state: GameState): GameSnapshot['career'] {
     totalBonus: saleBonus(rank) + streakBonus(state.streak),
     goals: TRACK_IDS.map((id) => currentGoal(career, id)),
     stats: career.stats
+  };
+}
+
+function stakeOffer(state: GameState, docked: ReturnType<typeof dockedAt>): GameSnapshot['stake'] {
+  if (docked?.market.kind !== 'settlement' || !docked.market.civilization.produces) return null;
+  const { techLevel } = docked.market.civilization;
+  const level = state.holdings.find((h) => h.planetId === docked.planet.id)?.level ?? 0;
+  return {
+    level,
+    max: MAX_STAKE,
+    cost: level < MAX_STAKE ? stakeCost(techLevel, level) : null,
+    pays: dividend(techLevel, level),
+    next: dividend(techLevel, Math.min(MAX_STAKE, level + 1))
   };
 }
 
@@ -249,6 +277,9 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
       ...c,
       jumpsLeft: jumpsLeft(c, state.jumps)
     })),
+    holdings: state.holdings,
+    income: totalDividends(state.holdings),
+    stake: stakeOffer(state, docked),
     booms: [...state.booms]
       .sort((a, b) => a.expires - b.expires)
       .map((b) => ({

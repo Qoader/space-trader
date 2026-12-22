@@ -61,6 +61,10 @@ down each boom, and the market tags boosted gas. Up to two run at once; a new ga
 Select a system beyond jump range and the map plots the route with the fewest jumps; "Jump
 toward" takes the first hop, and the destination stays selected for the next one.
 
+Producing settlements sell stakes in their refinery, in five levels: each pays a dividend on
+every jump you make, wherever you are (shown as +N/j under your credits). Richer refineries
+cost more and pay more; a stake pays for itself in about 20–35 jumps.
+
 Play it at <https://qoader.github.io/space-trader/>.
 
 ## Development
@@ -132,7 +136,8 @@ played out in the world.
 
 - `economy/resources.ts`: the gases (colour × tier) and the tier price ladder.
   `economy/civilizations.ts`: civilization data and names. `economy/refineries.ts`: refineries
-  (owner, tech level, price factor) and their prices. `economy/economy.ts`: each system's
+  (owner, tech level, price factor) and their prices. `economy/investments.ts`: refinery stakes, their cost and
+  dividends. `economy/economy.ts`: each system's
   gas economy (demand and seeded base price per colour, shared by its planets) and the fixed
   prices derived from it.
 - `ship/ship.ts`: ship state, the grade of the part in each slot and the stats derived from them.

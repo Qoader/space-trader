@@ -10,10 +10,11 @@ import type { Encounter } from '../domain/travel/encounters';
 import type { Streak } from '../domain/career/streak';
 import type { Cache } from '../domain/travel/caches';
 import type { Boom } from '../domain/trade/booms';
+import { MAX_STAKE, type Holding } from '../domain/economy/investments';
 import { RESOURCE_IDS } from '../domain/economy/resources';
 
 /** Bump when `SavedGame` or anything it holds (e.g. `Ship`) changes shape. */
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 
 /**
  * A game session as stored between visits: the whole state except the galaxy, which is rebuilt
@@ -43,6 +44,7 @@ export type SavedGame = {
   encounter: Encounter | null;
   caches: Cache[];
   booms: Boom[];
+  holdings: Holding[];
 };
 
 export function saveGame(state: GameState): SavedGame {
@@ -68,7 +70,8 @@ export function saveGame(state: GameState): SavedGame {
     offers: state.offers,
     encounter: state.encounter,
     caches: state.caches,
-    booms: state.booms
+    booms: state.booms,
+    holdings: state.holdings
   };
 }
 
@@ -155,6 +158,14 @@ const isBoom = (value: unknown): value is Boom =>
   isNumber(value.factor) &&
   isNumber(value.expires);
 
+const isHolding = (value: unknown): value is Holding =>
+  isRecord(value) &&
+  ['planetId', 'planetName', 'systemName'].every((key) => typeof value[key] === 'string') &&
+  isNumber(value.techLevel) &&
+  Number.isInteger(value.level) &&
+  (value.level as number) >= 1 &&
+  (value.level as number) <= MAX_STAKE;
+
 const isJump = (value: unknown): value is JumpInProgress | null =>
   value === null ||
   (isRecord(value) &&
@@ -205,6 +216,8 @@ export function parseSave(text: string | null): SavedGame | null {
     Array.isArray(value.caches) &&
     value.caches.every(isCache) &&
     Array.isArray(value.booms) &&
-    value.booms.every(isBoom);
+    value.booms.every(isBoom) &&
+    Array.isArray(value.holdings) &&
+    value.holdings.every(isHolding);
   return valid ? (value as SavedGame) : null;
 }

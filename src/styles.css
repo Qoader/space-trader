@@ -1686,3 +1686,105 @@ button.danger {
   color: var(--gold);
   font-size: 0.7rem;
 }
+
+/* Investments */
+.gauges dd .income {
+  display: inline-block;
+  margin-left: 0.25rem;
+  color: var(--good);
+  font-size: 0.62rem;
+  animation: blink 2.4s ease-in-out infinite;
+}
+.invest-lead {
+  margin: 0.4rem 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.stake-meter {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.3rem;
+  margin: 0.6rem 0;
+}
+.stake-meter span {
+  height: 0.7rem;
+  border: 1px solid #6b5a2a;
+  border-radius: 0.3rem;
+  background: #ffffff0d;
+}
+.stake-meter span.owned {
+  border-color: var(--gold);
+  background: linear-gradient(90deg, #c9952e, var(--gold));
+  box-shadow: 0 0 10px #ffd36e55;
+  animation: rise-in 0.4s var(--ease-spring) backwards;
+}
+.invest-figures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.3rem 1rem;
+  margin: 0 0 0.6rem;
+}
+.invest-figures div {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid #1d2648;
+  font-size: 0.85rem;
+}
+.invest-figures dt {
+  color: var(--muted);
+}
+.invest-figures dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.invest-figures .gain {
+  color: var(--good);
+}
+.invest-button {
+  width: 100%;
+}
+.invest-total {
+  margin: 0.6rem 0 0;
+  color: var(--muted);
+}
+.invest-total strong {
+  color: var(--good);
+}
+.portfolio {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.portfolio li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #1d2648;
+  font-size: 0.85rem;
+}
+.stake-pips {
+  display: inline-flex;
+  gap: 3px;
+}
+.stake-pips i {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 2px;
+  background: #ffffff1a;
+}
+.stake-pips i.owned {
+  background: var(--gold);
+}
+.fx-float.fx-dividend {
+  top: 18%;
+  left: 20%;
+  font-size: 1.2rem;
+}
+.fx-banner.fx-stake {
+  border-color: var(--gold);
+}
+.fx-stake .fx-icon {
+  color: var(--gold);
+}

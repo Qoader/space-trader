@@ -39,7 +39,7 @@
     untrack(() => {
       let bannerDelay = 0;
       for (const event of fresh) {
-        if (event.kind === 'sale') {
+        if (event.kind === 'sale' || event.kind === 'dividend') {
           floats = [...floats, { key: event.id, event, delay: 0 }];
           later(1800, () => (floats = floats.filter((f) => f.key !== event.id)));
         } else if (event.kind === 'rank') {
@@ -75,6 +75,11 @@
       <div class="fx-float" class:loss={event.profit < 0}>
         {event.profit >= 0 ? '+' : '−'}{fmt(Math.abs(event.profit))} cr
         <small>{event.qty}× {RESOURCES[event.resource].name}</small>
+      </div>
+    {:else if event.kind === 'dividend'}
+      <div class="fx-float fx-dividend">
+        +{fmt(event.amount)} cr
+        <small>dividends</small>
       </div>
     {/if}
   {/each}
@@ -118,6 +123,13 @@
             <strong>{event.contract.qty} {RESOURCES[event.contract.resource].name}</strong>
           </span>
           <span class="fx-reward">+{fmt(event.contract.reward)} cr</span>
+        {:else if event.kind === 'stake'}
+          <span class="fx-icon" aria-hidden="true">◈</span>
+          <span class="fx-text">
+            <small>Stake raised</small>
+            <strong>{event.holding.planetName} refinery · level {event.holding.level}</strong>
+          </span>
+          <span class="fx-reward">{event.holding.level}/5</span>
         {:else if event.kind === 'boom'}
           <span class="fx-icon" aria-hidden="true">📈</span>
           <span class="fx-text">

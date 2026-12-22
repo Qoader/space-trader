@@ -45,6 +45,7 @@ import { createRandom, hashSeed } from '../core/random';
 import { cachesFor, collectCache } from '../domain/travel/caches';
 import { boomBonus, boomEnded, rollBoom } from '../domain/trade/booms';
 import { planRoute } from '../domain/travel/route';
+import { MAX_STAKE, stakeCost, totalDividends } from '../domain/economy/investments';
 import { shipStats } from '../domain/ship/ship';
 
 /** How many recent events the state keeps for the UI. */
@@ -170,12 +171,18 @@ export function createGameController({
     const discovered = !state.visited.has(to.id);
     state.visited.add(to.id);
     if (discovered) fx({ kind: 'discovery', systemName: to.name, xp: NEW_SYSTEM_XP });
+    const dividends = totalDividends(state.holdings);
+    if (dividends > 0) {
+      state.ship = { ...state.ship, credits: state.ship.credits + dividends };
+      fx({ kind: 'dividend', amount: dividends });
+    }
     progress({
       stats: {
+        profit: dividends,
         visited: discovered ? 1 : 0,
         farthest: Math.round(distance(to.position, { x: 0, y: 0 }))
       },
-      xp: discovered ? NEW_SYSTEM_XP : 0
+      xp: (discovered ? NEW_SYSTEM_XP : 0) + Math.round(dividends / 2)
     });
     state.jumps++;
     state.stocks = restockSystem(to, seed, state.jumps);
@@ -364,6 +371,28 @@ export function createGameController({
       const { planet, civilization } = dockedCivilization();
       const offered = hullsOffered(galaxy.seed, planet.id);
       applyTrade(refit(state.ship, civilization, offered, look), 'Refit complete.');
+    },
+    /** Raises the stake in the refinery of the producing settlement the ship is docked at. */
+    invest() {
+      const { planet, civilization } = dockedCivilization();
+      if (!civilization.produces) return say('This settlement has no refinery to invest in.');
+      const held = state.holdings.find((h) => h.planetId === planet.id);
+      const level = held?.level ?? 0;
+      if (level >= MAX_STAKE) return say('You already own the largest stake.');
+      const cost = stakeCost(civilization.techLevel, level);
+      if (cost > state.ship.credits) return say('Not enough credits.');
+      const holding = {
+        planetId: planet.id,
+        planetName: planet.name,
+        systemName: currentSystem(state).name,
+        techLevel: civilization.techLevel,
+        level: level + 1
+      };
+      state.ship = { ...state.ship, credits: state.ship.credits - cost };
+      state.holdings = [...state.holdings.filter((h) => h.planetId !== planet.id), holding];
+      fx({ kind: 'stake', holding });
+      progress({ xp: Math.round(cost / 4) });
+      say(`Stake in ${planet.name} raised to ${holding.level}.`);
     },
     /** Takes on a contract posted where the ship is docked. */
     acceptContract(id: string) {

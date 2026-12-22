@@ -14,6 +14,7 @@ import type { Encounter } from '../domain/travel/encounters';
 import type { Streak } from '../domain/career/streak';
 import type { Cache } from '../domain/travel/caches';
 import type { Boom } from '../domain/trade/booms';
+import type { Holding } from '../domain/economy/investments';
 
 export type View = 'system' | 'galaxy';
 
@@ -32,6 +33,8 @@ export type FxEvent = { id: number } & (
   | { kind: 'contract'; contract: Contract; profit: number }
   | { kind: 'expired'; contract: Contract }
   | { kind: 'jump' }
+  | { kind: 'dividend'; amount: number }
+  | { kind: 'stake'; holding: Holding }
   | { kind: 'boom'; boom: Boom }
   | { kind: 'cache'; cache: Cache; got: number }
   | { kind: 'streak'; count: number; bonus: number }
@@ -79,6 +82,8 @@ export type GameState = {
   contracts: Contract[];
   /** Contracts posted at the current system's settlements, by planet, filled on first docking. */
   offers: Record<string, Contract[]>;
+  /** Stakes in refineries: each pays a dividend on every jump. */
+  holdings: Holding[];
   /** Market booms running across the galaxy. */
   booms: Boom[];
   /** Salvage caches left in the current system; flying to one's body collects it. */

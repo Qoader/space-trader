@@ -61,6 +61,10 @@
         return ['cooled'];
       case 'boom':
         return ['discovery'];
+      case 'dividend':
+        return ['coin', 1];
+      case 'stake':
+        return ['contract'];
       default:
         return [event.kind];
     }

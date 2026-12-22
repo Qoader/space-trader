@@ -5,8 +5,16 @@
   let {
     career,
     seed,
+    holdings,
+    income,
     onClose
-  }: { career: GameSnapshot['career']; seed: number; onClose: () => void } = $props();
+  }: {
+    career: GameSnapshot['career'];
+    seed: number;
+    holdings: GameSnapshot['holdings'];
+    income: number;
+    onClose: () => void;
+  } = $props();
   let dialog: HTMLDialogElement;
 
   $effect(() => {
@@ -93,6 +101,22 @@
       </li>
     {/each}
   </ol>
+
+  {#if holdings.length > 0}
+    <h3>Stakes · +{fmt(income)} cr per jump</h3>
+    <ul class="portfolio">
+      {#each holdings as holding (holding.planetId)}
+        <li>
+          <span>{holding.planetName} <small>{holding.systemName}</small></span>
+          <span class="stake-pips" aria-label="Level {holding.level}">
+            {#each Array.from({ length: 5 }, (_, i) => i) as i (i)}
+              <i class:owned={i < holding.level}></i>
+            {/each}
+          </span>
+        </li>
+      {/each}
+    </ul>
+  {/if}
 
   <h3>Log</h3>
   <dl class="career-stats">

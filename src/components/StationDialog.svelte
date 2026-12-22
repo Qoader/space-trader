@@ -16,7 +16,7 @@
   import { MAX_ACTIVE_CONTRACTS } from '../domain/trade/contracts';
 
   let { snapshot, controller }: { snapshot: GameSnapshot; controller: GameController } = $props();
-  let tab = $state<'market' | 'contracts' | 'shipyard' | 'appearance'>('market');
+  let tab = $state<'market' | 'contracts' | 'invest' | 'shipyard' | 'appearance'>('market');
   const deliverable = $derived(snapshot.contracts.filter((c) => c.deliverable));
   /** Contracts for this system whose gas is not all aboard yet. */
   const shortHere = $derived(snapshot.contracts.filter((c) => c.here && !c.deliverable));
@@ -99,6 +99,11 @@
         {/if}
       </button>
     {/if}
+    {#if snapshot.stake}
+      <button role="tab" aria-selected={tab === 'invest'} onclick={() => (tab = 'invest')}>
+        Invest
+      </button>
+    {/if}
     {#if shipyard}
       <button role="tab" aria-selected={tab === 'shipyard'} onclick={() => (tab = 'shipyard')}>
         Shipyard
@@ -145,7 +150,7 @@
       </span>
     {/if}
   </p>
-  {#if buysGas && !snapshot.career.streak.countedHere}
+  {#if tab === 'market' && buysGas && !snapshot.career.streak.countedHere}
     <p class="streak-hint">
       🔥 {snapshot.career.streak.count > 0
         ? `Sell at a profit here to grow your streak to ×${snapshot.career.streak.count + 1}`
@@ -252,6 +257,53 @@
     {#if snapshot.quotes.length === 0}
       <p class="market-note">Nothing for sale here.</p>
     {/if}
+  {:else if tab === 'invest' && snapshot.stake}
+    {@const stake = snapshot.stake}
+    <div class="invest">
+      <p class="invest-lead">
+        Buy into {planet.name}'s refinery: every level pays a dividend on each jump you make,
+        wherever you are.
+      </p>
+      <div class="stake-meter" aria-label="Stake level {stake.level} of {stake.max}">
+        {#each Array.from({ length: stake.max }, (_, i) => i) as i (i)}
+          <span class:owned={i < stake.level}></span>
+        {/each}
+      </div>
+      <dl class="invest-figures">
+        <div>
+          <dt>Stake</dt>
+          <dd>{stake.level}/{stake.max}</dd>
+        </div>
+        <div>
+          <dt>Pays now</dt>
+          <dd>{stake.pays} cr/jump</dd>
+        </div>
+        {#if stake.cost !== null}
+          <div>
+            <dt>Next level</dt>
+            <dd class="gain">{stake.next} cr/jump</dd>
+          </div>
+          <div>
+            <dt>Pays back in</dt>
+            <dd>{Math.ceil(stake.cost / (stake.next - stake.pays))} jumps</dd>
+          </div>
+        {/if}
+      </dl>
+      {#if stake.cost !== null}
+        <button
+          class="primary invest-button"
+          disabled={stake.cost > snapshot.ship.credits}
+          onclick={() => controller.invest()}
+        >
+          Invest {stake.cost} cr
+        </button>
+      {:else}
+        <p class="invest-lead">You own the largest stake. ★</p>
+      {/if}
+      {#if snapshot.income > 0}
+        <p class="invest-total">All stakes: <strong>+{snapshot.income} cr</strong> per jump</p>
+      {/if}
+    </div>
   {:else if tab === 'contracts'}
     <h3 class="services-heading">Posted here</h3>
     {#if snapshot.offers.length === 0}

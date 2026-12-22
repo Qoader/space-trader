@@ -99,6 +99,9 @@
       <dd>
         <span class="sr-only" data-testid="credits">{snapshot.ship.credits}</span>
         <span aria-hidden="true">{Math.round(shownCredits.current).toLocaleString('en-US')}</span>
+        {#if snapshot.income > 0}
+          <small class="income" title="Dividends per jump">+{snapshot.income}/j</small>
+        {/if}
       </dd>
     </div>
     <div class:warn={hullPct < 50} class:pulse-down={hullHit}>
@@ -216,5 +219,11 @@
 </nav>
 
 {#if careerOpen}
-  <CareerPanel career={snapshot.career} seed={snapshot.seed} onClose={() => (careerOpen = false)} />
+  <CareerPanel
+    career={snapshot.career}
+    seed={snapshot.seed}
+    holdings={snapshot.holdings}
+    income={snapshot.income}
+    onClose={() => (careerOpen = false)}
+  />
 {/if}

@@ -45,6 +45,7 @@ export function newGameState(galaxy: Galaxy): GameState {
     contracts: [],
     offers: {},
     booms: boom ? [boom] : [],
+    holdings: [],
     caches: cachesFor(galaxy.seed, start.system, 0, ship).filter(
       (c) => c.planetId !== start.planet.id
     ),
@@ -96,6 +97,7 @@ export function restoredState(galaxy: Galaxy, saved: SavedGame): GameState {
     contracts: saved.contracts,
     offers: saved.offers,
     booms: saved.booms,
+    holdings: saved.holdings,
     caches: saved.caches,
     encounter: saved.encounter,
     fx: [],
