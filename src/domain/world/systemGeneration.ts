@@ -11,7 +11,6 @@ import {
   BINARY_CHANCE,
   BINARY_CLEARANCE,
   binaryReach,
-  INHABITED_SYSTEM_CHANCE,
   MAX_BELTS,
   MOON_CIVILIZATION_CHANCE,
   MOON_KINDS,
@@ -47,7 +46,13 @@ const techLevelFor = (random: Random, tier: number) =>
  * planet (the first with a shipyard, `startingPlanet`) always produces at tech level 1: markets
  * sell only their tech level's tier, so there is gas a new ship can carry from the start.
  */
-function settleIndustry(random: Random, planets: Planet[], tier: number, start: boolean) {
+function settleIndustry(
+  random: Random,
+  planets: Planet[],
+  tier: number,
+  start: boolean,
+  industry: boolean
+) {
   const bodies = planets.flatMap((planet) => [planet, ...planet.moons]);
   const civilizations = bodies.flatMap((body) => (body.civilization ? [body.civilization] : []));
   for (const civilization of civilizations) civilization.produces = random.chance(PRODUCER_CHANCE);
@@ -58,6 +63,8 @@ function settleIndustry(random: Random, planets: Planet[], tier: number, start: 
   }
 
   const inhabited = civilizations.length > 0;
+  // No man's land: nobody builds refineries there.
+  if (!industry) return;
   if (!random.chance(inhabited ? REFINERY_CHANCE.inhabited : REFINERY_CHANCE.empty)) return;
   const count = !inhabited && random.chance(SECOND_REFINERY_CHANCE) ? 2 : 1;
   for (let i = 0; i < count; i++) {
@@ -109,7 +116,8 @@ const STAR_CLEARANCE = 20;
 export function generateSystem(
   random: Random,
   { id, position, tier }: StarSite,
-  requireShipyard: boolean
+  requireShipyard: boolean,
+  settlement: { chance: number; industry: boolean }
 ): StarSystem {
   const name = starName(random);
   const starType = pickStarType(random);
@@ -130,8 +138,8 @@ export function generateSystem(
     };
   }
   const reach = companion ? binaryReach(starRadius, companion) : starRadius;
-  // The start system is always inhabited: it needs a shipyard.
-  const inhabited = random.chance(INHABITED_SYSTEM_CHANCE) || requireShipyard;
+  // The start system is always inhabited: it needs a shipyard. Its region sets the odds.
+  const inhabited = random.chance(settlement.chance) || requireShipyard;
 
   const planets: Planet[] = [];
   const planetCount = random.int(...info.planets);
@@ -244,7 +252,7 @@ export function generateSystem(
       produces: false
     };
   }
-  settleIndustry(random, planets, tier, requireShipyard);
+  settleIndustry(random, planets, tier, requireShipyard, settlement.industry);
   const produced = producedColour(economy);
   return {
     id,

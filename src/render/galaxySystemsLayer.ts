@@ -1,8 +1,14 @@
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, Text } from 'pixi.js';
+import { cssColor } from '../core/color';
 import { fogVersion } from '../domain/travel/exploration';
 import type { GameState } from '../app/state';
-import { HOSTILE_BELOW } from '../domain/politics/reputation';
-import { drawGalaxySystems, type WorldRect } from './draw/galaxyView';
+import { HOSTILE_BELOW, STANDINGS } from '../domain/politics/reputation';
+
+const ALLIED_AT = STANDINGS.at(-1)!.min;
+import { drawGalaxySystems, type MapTerritory, type WorldRect } from './draw/galaxyView';
+import type { Faction } from '../domain/politics/factions';
+import { territoryShape } from '../domain/politics/territory';
+import { worldToScreen } from './viewport';
 import { screenToWorld, type Viewport } from './viewport';
 
 /** Screen pixels drawn beyond each edge of the screen, so small pans need no redraw. */
@@ -21,16 +27,52 @@ const MAX_RESCALE = 1.25;
  */
 export function createGalaxySystemsLayer() {
   const graphics = new Graphics();
+  const labels = new Container();
   const layer = new Container();
-  layer.addChild(graphics);
+  layer.addChild(graphics, labels);
+  /** One name label per faction, kept between redraws. */
+  const texts = new Map<string, Text>();
+
+  /** Writes each territory's name across it, when it is wide enough on screen to hold it. */
+  const placeLabels = (territories: MapTerritory[], viewport: Viewport) => {
+    for (const text of texts.values()) text.visible = false;
+    for (const { shape, charted } of territories) {
+      const width = (shape.bounds.x1 - shape.bounds.x0) * viewport.scale;
+      if (width < 90) continue;
+      let text = texts.get(shape.faction.id);
+      if (!text) {
+        text = new Text({
+          text: shape.faction.name.toUpperCase(),
+          style: {
+            fill: cssColor(shape.faction.color),
+            fontFamily: 'system-ui, sans-serif',
+            fontSize: 13,
+            fontWeight: '600',
+            letterSpacing: 4,
+            dropShadow: { color: '#05070f', blur: 4, distance: 0, alpha: 1 }
+          }
+        });
+        text.anchor.set(0.5);
+        texts.set(shape.faction.id, text);
+        labels.addChild(text);
+      }
+      const p = worldToScreen(viewport, shape.label);
+      text.position.set(p.x, p.y);
+      text.scale.set(Math.min(1.6, Math.max(0.8, width / 260)));
+      text.alpha = charted ? 0.6 : 0.42;
+      text.visible = true;
+    }
+  };
   let drawn: { viewport: Viewport; rect: WorldRect; fog: string } | null = null;
+  /** Territories in view whose shapes are not worked out yet. */
+  let pending: Faction[] = [];
   /** What the drawing depends on besides the viewport: the fog and the known prices. */
   const version = (state: GameState) =>
     `${fogVersion(state)}|${state.known.size}|${state.outposts.length}|${Object.entries(
       state.reputation
     )
-      .filter(([, value]) => value < HOSTILE_BELOW)
-      .map(([id]) => id)
+      .filter(([, value]) => value < HOSTILE_BELOW || value >= ALLIED_AT)
+      .map(([id, value]) => `${id}${value < HOSTILE_BELOW ? '-' : '+'}`)
       .join()}`;
 
   const screenRect = (viewport: Viewport, width: number, height: number, margin: number) => {
@@ -45,6 +87,12 @@ export function createGalaxySystemsLayer() {
     /** Shows the systems for `viewport` on a `width` × `height` screen. */
     show(state: GameState, viewport: Viewport, width: number, height: number) {
       layer.visible = true;
+      // Work out one territory still missing, then draw again with it.
+      const next = pending.shift();
+      if (next) {
+        territoryShape(state.galaxy, next);
+        drawn = null;
+      }
       const visible = screenRect(viewport, width, height, 0);
       const k = drawn ? viewport.scale / drawn.viewport.scale : 1;
       const covered =
@@ -59,7 +107,9 @@ export function createGalaxySystemsLayer() {
       if (!covered) {
         const rect = screenRect(viewport, width, height, MARGIN_PX);
         drawn = { viewport, rect, fog: version(state) };
-        drawGalaxySystems(graphics, state, viewport, rect);
+        const drawnNow = drawGalaxySystems(graphics, state, viewport, rect);
+        placeLabels(drawnNow.territories, viewport);
+        pending = drawnNow.pending;
       }
       // Drawn at screen point s for the drawing's viewport; now at centre + (s − centre₀)·k.
       const scale = drawn ? viewport.scale / drawn.viewport.scale : 1;

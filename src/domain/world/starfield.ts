@@ -338,3 +338,46 @@ function grow(field: Starfield, cell: Cell, parent: Neighbour | null): Vec2[] {
   }
   return own;
 }
+
+/** The positions of every star within `radius` of `point`, before any system is generated. */
+export function starsNear(field: Starfield, point: Vec2, radius: number): StarSite[] {
+  const found: StarSite[] = [];
+  for (const { cx, cy } of sectorsNear(field.seed, point, radius))
+    for (const site of sectorStars(field, cx, cy))
+      if (distance(site.position, point) <= radius) found.push(site);
+  return found;
+}
+
+/**
+ * The spacing the starfield aims for at `p` in ordinary space, from its noise fields alone (no
+ * cell edges, no borderlands): cheap enough to sample many times without growing any star.
+ */
+export function nominalSpacingAt(seed: number, p: Vec2): number {
+  const tier = Math.min(MAX_TIER, Math.floor(Math.hypot(p.x, p.y) / TIER_WIDTH));
+  const range = RANGE_TIERS[tier] ?? 0;
+  const sparse = SPARSE_SHARE * range;
+  const cloud = cloudNoise(seed, p.x / CLOUD_SCALE, p.y / CLOUD_SCALE);
+  let spacing =
+    DENSE_SPACING + (sparse - DENSE_SPACING) * Math.min(1, Math.max(0, (cloud - 0.25) / 0.5));
+  const empty = valueNoise(seed ^ 0x2f6b, p.x / VOID_SCALE, p.y / VOID_SCALE);
+  if (empty > VOID_THRESHOLD && Math.hypot(p.x, p.y) > CALM_RADIUS)
+    spacing = Math.max(spacing, VOID_SHARE * range);
+  return Math.max(MIN_SYSTEM_SPACING, spacing);
+}
+
+/** Stars per square light year around `p`, estimated from the noise over a disc of `radius`. */
+export function nominalDensity(seed: number, p: Vec2, radius: number): number {
+  let sum = 0;
+  let n = 0;
+  for (let i = -3; i <= 3; i++)
+    for (let j = -3; j <= 3; j++) {
+      if (i * i + j * j > 10) continue;
+      const s = nominalSpacingAt(seed, { x: p.x + (i * radius) / 3, y: p.y + (j * radius) / 3 });
+      sum += 1 / (s * s);
+      n++;
+    }
+  return (DENSITY_PER_SPACING * sum) / n;
+}
+
+/** Stars per square of the spacing that Bridson sampling packs, measured on real fields. */
+const DENSITY_PER_SPACING = 0.56;

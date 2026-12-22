@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { settlementAt } from './regions';
 import { producedColour } from '../economy/economy';
 import { findSystem, generateGalaxy, sectorSystems, startingPlanet, systemsNear } from './galaxy';
 import { MAX_TIER, MIN_SYSTEM_SPACING, RANGE_TIERS, SECTOR_SIZE } from './starfield';
@@ -212,7 +213,12 @@ describe('planetPosition', () => {
   });
 
   it('puts refineries on empty bodies, mostly in systems without civilizations', () => {
-    const systems = systemsNear(generateGalaxy(11), origin, SECTOR_SIZE * 6);
+    const all = systemsNear(generateGalaxy(11), origin, SECTOR_SIZE * 6);
+    // No man's land has no refinery at all; elsewhere empty systems often have one.
+    const lawless = all.filter((s) => !settlementAt(11, s.position).industry);
+    expect(lawless.length).toBeGreaterThan(50);
+    for (const s of lawless) expect(systemBodies(s).some((b) => b.refinery)).toBe(false);
+    const systems = all.filter((s) => settlementAt(11, s.position).industry);
     const share = (inhabited: boolean) => {
       const group = systems.filter(
         (s) => systemBodies(s).some((b) => b.civilization) === inhabited

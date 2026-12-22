@@ -103,8 +103,17 @@ jumps)`) like contracts, and cleared on arrival. Seeds 3, 4, 10, 11 start with t
 - "Planet" in code means a planet or a moon. `system.planets` holds planets only (jumps arrive
   at the last one); iterate `systemBodies(system)` for everything the ship can orbit or dock at,
   and space planets with `planetExtent`, which includes their moons.
-- Most systems are empty: only `INHABITED_SYSTEM_CHANCE` (25 %) of them roll civilizations, and
-  an inhabited one always gets at least one; the start system is always inhabited. About one
+- Most systems are empty: `settlementAt` (`world/regions.ts`) gives the chance a system rolls
+  civilizations: 45 % inside a realm, 2.5 % on its frontier, 0 in no man's land (which also gets
+  no refinery). An inhabited one always gets at least one; the start system is always inhabited.
+  Realm radii come from the starfield's noise (`nominalDensity`), never from grown stars: growing
+  stars around far realms made a cold far query take over a second.
+- Factions are realms (`r{ring}_{slot}`, the start's is `r0_0`). A faction claims inhabited systems
+  nearest its capital (`claimOf`, which runs `systemsNear` over the realm: cached, but ~100 ms
+  cold); its size comes from what it claims, and a realm with fewer than 5 settled bodies forms no
+  faction. `factionOf` is null for independents; `territoryOf` and `localTerritory` are null
+  outside every territory, so code that reads a faction must handle lawless space. The map works
+  out at most one new territory shape per frame (`galaxySystemsLayer.ts`). About one
   system in six has no inhabited neighbour within tier 0's range, so tests that need a market
   next door should search for one rather than assume it.
 - A system may have two stars (`system.companion`): draw and reason about stars through
@@ -197,10 +206,10 @@ jumps)`) like contracts, and cleared on arrival. Seeds 3, 4, 10, 11 start with t
   a test without a seed starts with nothing saved.
 - New saved state with a sensible default gets a migration in `MIGRATIONS` (`app/save.ts`) along
   with the `SAVE_VERSION` bump, so players keep their game; a plain bump discards every save.
-- Factions (`domain/politics/`) are computed from the seed and a position, never stored in
-  systems: an empty system still lies in a territory (`territoryOf`), but only inhabited ones
-  have a faction (`factionOf`). Reputation spills to all eight neighbours, so factions never
-  visited can appear in `state.reputation`.
+- Factions (`domain/politics/`) are computed from the galaxy, never stored in systems: an empty
+  system may lie in a territory (`territoryOf`), but only claimed inhabited ones have a faction
+  (`factionOf`). Reputation spills to neighbouring realms, so factions never visited can appear in
+  `state.reputation`. Stakes (`Holding.factionId`) need Allied standing; turning hostile seizes them.
 - Bump `GENERATOR_VERSION` (`domain/world/galaxy.ts`) whenever a seed would build a different galaxy, and
   `SAVE_VERSION` (`app/save.ts`) whenever `SavedGame` or the `Ship` it holds changes shape: old saves
   are then discarded instead of pointing at systems that no longer exist.

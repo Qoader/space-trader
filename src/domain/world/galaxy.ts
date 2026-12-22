@@ -5,6 +5,7 @@ import type { Planet } from './bodies';
 import { createStarfield, sectorsNear, sectorStars, TIER_WIDTH, type Starfield } from './starfield';
 import { generateBlackHole, generateSystem } from './systemGeneration';
 import { sectorBlackHole } from './blackHoles';
+import { settlementAt } from './regions';
 import type { StarSystem } from './system';
 
 /**
@@ -19,7 +20,7 @@ export type Galaxy = Starfield & { sectors: Map<string, StarSystem[]> };
  * discarded, since their ids would point into a different galaxy. `generation.test.ts` records
  * what each version builds.
  */
-export const GENERATOR_VERSION = 11;
+export const GENERATOR_VERSION = 12;
 
 /** Sectors kept in the cache; older ones are rebuilt when needed again. */
 const SECTOR_CACHE_LIMIT = 256;
@@ -68,7 +69,12 @@ function buildSector(galaxy: Galaxy, cx: number, cy: number): StarSystem[] {
     const random = createRandom(hashSeed(galaxy.seed, 'system', s.id));
     return s.id === hole?.starId
       ? generateBlackHole(random, s, hole.twinId)
-      : generateSystem(random, s, cx === 0 && cy === 0 && i === 0);
+      : generateSystem(
+          random,
+          s,
+          cx === 0 && cy === 0 && i === 0,
+          settlementAt(galaxy.seed, s.position)
+        );
   });
 }
 

@@ -30,12 +30,21 @@
         <span class="faction-flag" aria-hidden="true">{f.ethosIcon}</span>
         {f.name} · <strong>{f.standing.name}</strong>
         {#if !f.same && f.relation === 'war'}<span class="relation war">
-            at war with {snapshot.faction.name}
+            at war with {snapshot.faction?.name}
           </span>
         {:else if !f.same && f.relation === 'pact'}<span class="relation pact">
-            pact with {snapshot.faction.name}
+            pact with {snapshot.faction?.name}
           </span>{/if}
         {#if f.hostile}<span class="relation war">bans you</span>{/if}
+      </p>
+    {:else if snapshot.selectedSpace && snapshot.selectedSpace.kind !== 'territory'}
+      {@const space = snapshot.selectedSpace}
+      <p class="jump-space space-{space.kind}">
+        <span class="space-icon" aria-hidden="true">
+          {space.kind === 'independent' ? '☠' : space.kind === 'void' ? '◌' : '⚑'}
+        </span>
+        {space.label}
+        <span class="relation war">pirates {Math.round(space.piracy * 100)}%</span>
       </p>
     {/if}
     {#if snapshot.selectedPrices}

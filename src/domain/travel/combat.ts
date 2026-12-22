@@ -49,7 +49,7 @@ export type Battle = {
   /** Credits a win pays. */
   bounty: number;
   /** The faction whose space it is (pirates) or whose patrol it is. */
-  factionId: string;
+  factionId: string | null;
   /** The last round's events, to animate. */
   events: BattleEvent[];
   /** Set once it is over; the dialog shows the result until dismissed. */
@@ -111,7 +111,7 @@ export function startBattle(
   options: {
     bounty: number;
     escape: number;
-    factionId: string;
+    factionId: string | null;
     boost?: { attack: number; shield: number; dodge: number };
   }
 ): Battle {

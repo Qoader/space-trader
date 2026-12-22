@@ -1,41 +1,61 @@
 import { remember } from '../../core/cache';
 import { hslToRgb } from '../../core/color';
 import { createRandom, hashSeed } from '../../core/random';
-import type { Vec2 } from '../../core/vector';
+import { distance, type Vec2 } from '../../core/vector';
+import { systemsNear, type Galaxy } from '../world/galaxy';
+import {
+  findRealm,
+  FRONTIER_REACH,
+  REALM_PLANETS,
+  realmSpacing,
+  realmsNear,
+  regionAt,
+  type Realm,
+  type RealmSize
+} from '../world/regions';
 import { systemBodies, type StarSystem } from '../world/system';
 
 /**
- * Factions: the powers that span many systems. Space is split into faction territories around
- * capitals scattered on a coarse grid (a Voronoi diagram with wavy borders); every settlement in
- * a territory answers to its faction. Neighbouring factions are at war, bound by a pact, or
- * indifferent, so helping one may anger another.
+ * Factions: the powers that span many systems. Each grows in a realm (`world/regions.ts`) and
+ * claims its inhabited systems nearest the realm's centre, up to the number of settled bodies its
+ * size allows: a small faction 5–10, a medium one 10–20, a big one 20–50. Settlements beyond the
+ * claim are independent: no faction protects them, so pirates roam there. Between realms lies no
+ * man's land, where nobody lives at all.
  *
- * Computed from the galaxy's seed alone, outside generation: changing factions moves no star,
- * planet or civilization, and needs no `GENERATOR_VERSION` bump.
+ * A faction's territory is the space around its claimed systems (a smooth blob, `territory.ts`),
+ * which the galaxy map outlines in its colour. Neighbouring factions are at war, bound by a pact,
+ * or indifferent, so helping one may anger another.
+ *
+ * Names, colours and claims come from the seed and the generated systems, outside generation:
+ * only the realms themselves shape what a seed builds.
  */
 export type Ethos = 'mercantile' | 'militarist' | 'scholarly' | 'zealot';
 
 export type Faction = {
-  /** Names its capital's grid cell: `f2_-1`. */
+  /** Its realm's id: `r2_5`; the start faction is `r0_0`. */
   id: string;
   name: string;
   /** Map and badge colour, 0xrrggbb. */
   color: number;
   ethos: Ethos;
+  /** Where its realm is centred: its claims grow from here. */
   capital: Vec2;
-  cell: { i: number; j: number };
+  realm: Realm;
 };
 
 export type Relation = 'war' | 'pact' | 'neutral';
-
-/** Spacing of faction capitals, in light years: a territory spans about this much. */
-export const FACTION_CELL = 130;
 
 export const ETHOS_INFO: Record<Ethos, { name: string; icon: string; likes: string }> = {
   mercantile: { name: 'Mercantile', icon: '⚖', likes: 'Trade with them' },
   militarist: { name: 'Militarist', icon: '⚔', likes: 'Fight pirates in their space' },
   scholarly: { name: 'Scholarly', icon: '✦', likes: 'Chart their systems' },
   zealot: { name: 'Zealot', icon: '☼', likes: 'Deliver their contracts' }
+};
+
+export const SIZE_INFO: Record<RealmSize, { name: string }> = {
+  small: { name: 'Minor power' },
+  medium: { name: 'Regional power' },
+  big: { name: 'Great power' }
 };
 
 const ETHOS_IDS: readonly Ethos[] = ['mercantile', 'militarist', 'scholarly', 'zealot'];
@@ -50,66 +70,116 @@ const TITLES: Record<Ethos, readonly string[]> = {
 
 const factionCache = new Map<string, Faction>();
 
-/** The faction whose capital sits in grid cell (i, j). */
-export function factionInCell(seed: number, i: number, j: number): Faction {
-  return remember(factionCache, `${seed}:${i},${j}`, 512, () => {
-    const random = createRandom(hashSeed(seed, 'faction', i, j));
+/** The faction of a realm. */
+export function factionOfRealm(seed: number, realm: Realm): Faction {
+  return remember(factionCache, `${seed}:${realm.id}`, 1024, () => {
+    const random = createRandom(hashSeed(seed, 'faction', realm.id));
     const ethos = random.pick(ETHOS_IDS);
     const name = `${random.pick(ROOTS)}${random.pick(ENDS)} ${random.pick(TITLES[ethos])}`;
+    // Hues step by the golden angle around each ring, so neighbours rarely look alike.
+    const hue = (realm.ring * 97 + realm.slot * 137.508 + random.range(-12, 12) + 720) % 360;
     return {
-      id: `f${i}_${j}`,
+      id: realm.id,
       name,
-      color: hslToRgb(random.range(0, 360), 0.75, 0.62),
+      color: hslToRgb(hue, 0.78, 0.6),
       ethos,
-      capital: {
-        x: (i + random.range(-0.35, 0.35)) * FACTION_CELL,
-        y: (j + random.range(-0.35, 0.35)) * FACTION_CELL
-      },
-      cell: { i, j }
+      capital: realm.centre,
+      realm
     };
   });
 }
 
-/** Borders wave instead of running straight: the point is nudged before the nearest capital wins. */
-function warp(seed: number, p: Vec2): Vec2 {
-  const a = (seed % 997) / 97;
-  return {
-    x: p.x + 22 * Math.sin(p.y / 37 + a) + 9 * Math.sin(p.y / 13 - a),
-    y: p.y + 22 * Math.cos(p.x / 41 - a) + 9 * Math.cos(p.x / 11 + a)
-  };
+/** A faction by id (`r2_5`). */
+export function findFaction(galaxy: Galaxy, id: string): Faction {
+  const realm = findRealm(galaxy.seed, id);
+  if (!realm) throw new Error(`Unknown faction ${id}`);
+  return factionOfRealm(galaxy.seed, realm);
 }
 
-/** The faction whose territory holds `point`. */
-export function factionAt(seed: number, point: Vec2): Faction {
-  const p = warp(seed, point);
-  const ci = Math.round(p.x / FACTION_CELL);
-  const cj = Math.round(p.y / FACTION_CELL);
-  let best: Faction | null = null;
-  let bestD = Infinity;
-  for (let di = -1; di <= 1; di++)
-    for (let dj = -1; dj <= 1; dj++) {
-      const f = factionInCell(seed, ci + di, cj + dj);
-      const d = (f.capital.x - p.x) ** 2 + (f.capital.y - p.y) ** 2;
-      if (d < bestD) {
-        bestD = d;
-        best = f;
-      }
+/** Every faction whose realm may reach within `radius` of `point`. */
+export const factionsNear = (galaxy: Galaxy, point: Vec2, radius: number): Faction[] =>
+  realmsNear(galaxy.seed, point, radius).map((realm) => factionOfRealm(galaxy.seed, realm));
+
+const inhabitedBodies = (system: StarSystem): number =>
+  systemBodies(system).filter((body) => body.civilization).length;
+
+/** Fewest settled bodies that make a faction: a realm that musters fewer has none. */
+export const MIN_FACTION_PLANETS = REALM_PLANETS.small[0];
+
+/** A faction's size, by the settled bodies it holds. */
+export const sizeFor = (planets: number): RealmSize =>
+  planets > REALM_PLANETS.medium[1] ? 'big' : planets > REALM_PLANETS.small[1] ? 'medium' : 'small';
+
+/** The systems a faction claims, nearest its capital first, and the settled bodies they hold. */
+export type Claim = {
+  faction: Faction;
+  systems: StarSystem[];
+  ids: ReadonlySet<string>;
+  planets: number;
+  /** Whether the faction exists at all: a realm that musters too few worlds leaves them independent. */
+  exists: boolean;
+  size: RealmSize;
+  /** Inhabited systems near the claim that it does not hold: independents and other factions'. */
+  others: StarSystem[];
+};
+
+const claimCache = new Map<string, Claim>();
+
+/**
+ * What a faction claims: the inhabited systems of its realm and frontier nearest its capital,
+ * as long as their settled bodies stay within its size's maximum, until it holds its quota.
+ */
+export function claimOf(galaxy: Galaxy, faction: Faction): Claim {
+  return remember(claimCache, `${galaxy.seed}:${faction.id}`, 256, () => {
+    const { realm } = faction;
+    const max = REALM_PLANETS.big[1];
+    const around = systemsNear(galaxy, realm.centre, realm.radius * FRONTIER_REACH * 1.3).filter(
+      (s) => inhabitedBodies(s) > 0
+    );
+    around.sort((a, b) => distance(a.position, realm.centre) - distance(b.position, realm.centre));
+    const systems: StarSystem[] = [];
+    const others: StarSystem[] = [];
+    let planets = 0;
+    for (const system of around) {
+      const n = inhabitedBodies(system);
+      const mine = regionAt(galaxy.seed, system.position).realm?.id === realm.id;
+      if (mine && planets < realm.planets && planets + n <= max) {
+        systems.push(system);
+        planets += n;
+      } else others.push(system);
     }
-  return best!;
+    const exists = planets >= MIN_FACTION_PLANETS;
+    return {
+      faction,
+      systems: exists ? systems : [],
+      ids: new Set(exists ? systems.map((s) => s.id) : []),
+      planets: exists ? planets : 0,
+      exists,
+      size: sizeFor(planets),
+      others: exists ? others : around
+    };
+  });
 }
 
-/** The faction a system's settlements answer to, or null where nobody lives. */
-export function factionOf(seed: number, system: StarSystem): Faction | null {
-  return systemBodies(system).some((b) => b.civilization) ? factionAt(seed, system.position) : null;
+/** The faction a system's settlements answer to, or null if it is empty or independent. */
+export function factionOf(galaxy: Galaxy, system: StarSystem): Faction | null {
+  if (inhabitedBodies(system) === 0) return null;
+  const realm = regionAt(galaxy.seed, system.position).realm;
+  if (!realm) return null;
+  const faction = factionOfRealm(galaxy.seed, realm);
+  return claimOf(galaxy, faction).ids.has(system.id) ? faction : null;
 }
 
-/** The faction holding the territory a system lies in, inhabited or not. */
-export const territoryOf = (seed: number, system: StarSystem): Faction =>
-  factionAt(seed, system.position);
+/** Whether a system has settlements that answer to no faction. */
+export const isIndependent = (galaxy: Galaxy, system: StarSystem): boolean =>
+  inhabitedBodies(system) > 0 && factionOf(galaxy, system) === null;
 
-/** Whether two factions share a border, roughly: their capitals sit in neighbouring cells. */
-const adjacent = (a: Faction, b: Faction) =>
-  a.id !== b.id && Math.abs(a.cell.i - b.cell.i) <= 1 && Math.abs(a.cell.j - b.cell.j) <= 1;
+/** Whether two factions share a border, roughly: their realms are close around their rings. */
+function adjacent(a: Faction, b: Faction): boolean {
+  if (a.id === b.id) return false;
+  const r = (Math.hypot(a.capital.x, a.capital.y) + Math.hypot(b.capital.x, b.capital.y)) / 2;
+  return distance(a.capital, b.capital) < 1.45 * realmSpacing(r);
+}
 
 /** How two factions stand: only neighbours have relations; a third of them are at war. */
 export function relationBetween(seed: number, a: Faction, b: Faction): Relation {
@@ -121,22 +191,11 @@ export function relationBetween(seed: number, a: Faction, b: Faction): Relation 
 
 /** The neighbours of a faction and how it stands with each. */
 export function neighbours(
-  seed: number,
+  galaxy: Galaxy,
   faction: Faction
 ): { faction: Faction; relation: Relation }[] {
-  const found: { faction: Faction; relation: Relation }[] = [];
-  for (let di = -1; di <= 1; di++)
-    for (let dj = -1; dj <= 1; dj++) {
-      if (di === 0 && dj === 0) continue;
-      const other = factionInCell(seed, faction.cell.i + di, faction.cell.j + dj);
-      found.push({ faction: other, relation: relationBetween(seed, faction, other) });
-    }
-  return found;
-}
-
-/** A faction by id (`f2_-1`). */
-export function findFaction(seed: number, id: string): Faction {
-  const match = /^f(-?\d+)_(-?\d+)$/.exec(id);
-  if (!match) throw new Error(`Unknown faction ${id}`);
-  return factionInCell(seed, Number(match[1]), Number(match[2]));
+  const r = Math.hypot(faction.capital.x, faction.capital.y);
+  return factionsNear(galaxy, faction.capital, 0.5 * realmSpacing(r))
+    .filter((other) => adjacent(faction, other) && claimOf(galaxy, other).exists)
+    .map((other) => ({ faction: other, relation: relationBetween(galaxy.seed, faction, other) }));
 }

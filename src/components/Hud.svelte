@@ -65,24 +65,49 @@
 <header class="hud-top">
   <div class="title-row">
     <h1 data-testid="system-name">{snapshot.system.name}</h1>
-    {#key snapshot.faction.id + snapshot.faction.standing.id}
-      <button
-        class="faction-chip standing-{snapshot.faction.standing.id}"
-        style:--faction={snapshot.faction.color}
-        aria-label="{snapshot.faction.name}: {snapshot.faction.standing.name}"
-        title="{snapshot.faction.ethosName} · {snapshot.faction.likes}"
-        onclick={() => (careerOpen = true)}
-      >
-        <span class="faction-flag" aria-hidden="true">{snapshot.faction.ethosIcon}</span>
-        <span class="faction-name">{snapshot.faction.name}</span>
-        <span class="faction-standing" data-testid="standing">
-          {snapshot.faction.standing.name}
+    {#if snapshot.faction}
+      {@const faction = snapshot.faction}
+      {#key faction.id + faction.standing.id}
+        <button
+          class="faction-chip standing-{faction.standing.id}"
+          style:--faction={faction.color}
+          aria-label="{faction.name}: {faction.standing.name}"
+          title="{faction.ethosName} · {faction.likes}"
+          onclick={() => (careerOpen = true)}
+        >
+          <span class="faction-flag" aria-hidden="true">{faction.ethosIcon}</span>
+          <span class="faction-name">{faction.name}</span>
+          <span class="faction-standing" data-testid="standing">
+            {faction.standing.name}
+          </span>
+          <span class="faction-bar" aria-hidden="true">
+            <span style:--fill={faction.fraction}></span>
+          </span>
+        </button>
+      {/key}
+    {:else}
+      {#key snapshot.space.kind}
+        <span
+          class="space-chip space-{snapshot.space.kind}"
+          data-testid="space"
+          title="Pirates stop about {Math.round(
+            snapshot.space.piracy * 100
+          )}% of loaded arrivals here"
+        >
+          <span class="space-icon" aria-hidden="true">
+            {snapshot.space.kind === 'independent'
+              ? '☠'
+              : snapshot.space.kind === 'void'
+                ? '◌'
+                : '⚑'}
+          </span>
+          <span class="space-name">{snapshot.space.label}</span>
+          <span class="space-risk">
+            {snapshot.space.kind === 'independent' ? 'Pirate haven' : 'No patrols'}
+          </span>
         </span>
-        <span class="faction-bar" aria-hidden="true">
-          <span style:--fill={snapshot.faction.fraction}></span>
-        </span>
-      </button>
-    {/key}
+      {/key}
+    {/if}
     <span class="seed">Galaxy <span data-testid="seed">{snapshot.seed}</span></span>
     <button
       class="mute"
@@ -259,7 +284,7 @@
         </small>
       </button>
     {/if}
-    {#if snapshot.orbiting?.civilization && snapshot.faction.amnesty !== null && !snapshot.docked}
+    {#if snapshot.orbiting?.civilization && snapshot.faction && snapshot.faction.amnesty !== null && !snapshot.docked}
       <button
         class="primary danger amnesty-button"
         disabled={snapshot.ship.credits < snapshot.faction.amnesty}

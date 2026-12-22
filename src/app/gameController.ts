@@ -29,7 +29,8 @@ import {
   partsForSale,
   saleBonusFor
 } from './state';
-import { findFaction, territoryOf } from '../domain/politics/factions';
+import { findFaction, isIndependent, type Faction } from '../domain/politics/factions';
+import { territoryOf } from '../domain/politics/territory';
 import {
   crewBonus,
   recruitsAt,
@@ -58,8 +59,10 @@ import {
   rescue,
   RESCUE_DETAIL,
   resolveEncounter,
-  type EncounterChoice
+  type EncounterChoice,
+  type Law
 } from '../domain/travel/encounters';
+import type { StarSystem } from '../domain/world/system';
 import { battleRound, makeFoe, startBattle, type BattleAction } from '../domain/travel/combat';
 import { createRandom, hashSeed } from '../core/random';
 import { cachesFor, collectCache } from '../domain/travel/caches';
@@ -75,7 +78,7 @@ import {
   type Outpost
 } from '../domain/trade/outposts';
 import { newAchievements } from '../domain/career/achievements';
-import { MAX_STAKE, stakeCost, totalDividends } from '../domain/economy/investments';
+import { MAX_STAKE, seizeHoldings, stakeCost, totalDividends } from '../domain/economy/investments';
 import { shipStats } from '../domain/ship/ship';
 
 /** How many recent events the state keeps for the UI. */
@@ -157,13 +160,30 @@ export function createGameController({
    * either way is announced. Returns the change with the faction itself.
    */
   function shiftReputation(factionId: string, delta: number): number {
-    const result = adjustReputation(state.reputation, seed, factionId, delta);
+    const result = adjustReputation(state.reputation, galaxy, factionId, delta);
     state.reputation = result.reputation;
     for (const { faction, from, to } of result.changes) {
       const before = standingFor(from);
       const after = standingFor(to);
       if (before !== after)
         fx({ kind: 'standing', faction, standing: after, up: after.min > before.min });
+      // Turned hostile: the faction seizes every stake it sold the captain.
+      if (from >= HOSTILE_BELOW && to < HOSTILE_BELOW) {
+        const { kept, seized } = seizeHoldings(state.holdings, faction.id);
+        if (seized.length > 0) {
+          state.holdings = kept;
+          const value = seized.reduce(
+            (sum, h) =>
+              sum +
+              Array.from({ length: h.level }, (_, l) => stakeCost(h.techLevel, l)).reduce(
+                (a, b) => a + b,
+                0
+              ),
+            0
+          );
+          fx({ kind: 'seized', faction, holdings: seized, value });
+        }
+      }
     }
     const own = result.changes.find((c) => c.faction.id === factionId);
     if (result.changes.length > 0) checkAchievements();
@@ -226,6 +246,12 @@ export function createGameController({
     say(null);
   }
 
+  /** Who keeps order in `system`: its territory's patrols, nobody, or nobody among independents. */
+  function lawOf(system: StarSystem, territory: Faction | null): Law {
+    if (territory) return 'patrolled';
+    return isIndependent(galaxy, system) ? 'lawless' : 'unpatrolled';
+  }
+
   /**
    * Ends the jump under way: the ship arrives orbiting the target system's outermost planet, on
    * the side facing away from the star.
@@ -252,15 +278,16 @@ export function createGameController({
     state.visited.add(to.id);
     const explore = 1 + crewBonus(state.crew).explore;
     if (discovered) fx({ kind: 'discovery', systemName: to.name });
-    const territory = territoryOf(seed, to);
-    state.reputation = meet(state.reputation, territory.id);
-    if (territory.id !== fromTerritory.id)
+    const territory = territoryOf(galaxy, to);
+    if (territory) state.reputation = meet(state.reputation, territory.id);
+    if (territory?.id !== fromTerritory?.id)
       fx({
         kind: 'territory',
         faction: territory,
-        standing: standingFor(reputationWith(state.reputation, territory.id))
+        standing: territory && standingFor(reputationWith(state.reputation, territory.id))
       });
-    if (discovered && territory.ethos === 'scholarly') shiftReputation(territory.id, 2);
+    if (territory && discovered && territory.ethos === 'scholarly')
+      shiftReputation(territory.id, 2);
     const found = discovered ? anomalyAt(seed, to) : null;
     // The scout's eye gets more out of a find.
     const anomaly = found && { ...found, credits: Math.round(found.credits * explore) };
@@ -298,14 +325,14 @@ export function createGameController({
     if (discovered) train('scout', anomaly ? 90 : 30);
     for (const contract of state.contracts.filter((c) => isExpired(c, state.jumps))) {
       fx({ kind: 'expired', contract });
-      const client = territoryOf(seed, findSystem(galaxy, contract.toSystemId));
-      shiftReputation(client.id, -5);
+      const client = territoryOf(galaxy, findSystem(galaxy, contract.toSystemId));
+      if (client) shiftReputation(client.id, -5);
     }
     state.contracts = state.contracts.filter((c) => !isExpired(c, state.jumps));
-    const encounter = encounterOnArrival(seed, state.jumps, state.ship, to);
-    const mood = reputationWith(state.reputation, territory.id);
+    const encounter = encounterOnArrival(seed, state.jumps, state.ship, to, lawOf(to, territory));
+    const mood = territory ? reputationWith(state.reputation, territory.id) : 0;
     const patrol =
-      mood < -10
+      territory && mood < -10
         ? patrolOnArrival(
             seed,
             state.jumps,
@@ -626,6 +653,10 @@ export function createGameController({
     invest() {
       const { planet, civilization } = dockedCivilization();
       if (!civilization.produces) return say('This settlement has no refinery to invest in.');
+      const faction = localFaction(state);
+      if (!faction) return say('Independent worlds sell no stakes: nobody would honour them.');
+      if (standingFor(reputationWith(state.reputation, faction.id)).id !== 'allied')
+        return say(`The ${faction.name} sells stakes only to its allies.`);
       const held = state.holdings.find((h) => h.planetId === planet.id);
       const level = held?.level ?? 0;
       if (level >= MAX_STAKE) return say('You already own the largest stake.');
@@ -633,6 +664,7 @@ export function createGameController({
       if (cost > state.ship.credits) return say('Not enough credits.');
       const holding = {
         planetId: planet.id,
+        factionId: faction.id,
         planetName: planet.name,
         systemName: currentSystem(state).name,
         techLevel: civilization.techLevel,
@@ -798,7 +830,7 @@ export function createGameController({
         state.battle = startBattle(state.ship, foe, {
           bounty: pirates ? encounter.bounty : Math.round(encounter.fine * 0.8),
           escape: pirates ? encounter.escape : Math.min(0.9, 0.3 + 0.08 * state.ship.parts.engine),
-          factionId: pirates ? localTerritory(state).id : encounter.factionId,
+          factionId: pirates ? (localTerritory(state)?.id ?? null) : encounter.factionId,
           boost: {
             attack: crewBonus(state.crew).attack,
             shield: crewBonus(state.crew).shield,
@@ -838,7 +870,8 @@ export function createGameController({
       const { outcome, foe, bounty, factionId } = result.battle;
       if (!outcome) return say(null);
       const pirates = foe.kind === 'pirates';
-      const militarist = findFaction(seed, factionId).ethos === 'militarist';
+      const militarist =
+        factionId !== null && findFaction(galaxy, factionId).ethos === 'militarist';
       const wanted = result.battle.bountyId
         ? state.bounties.find((b) => b.id === result.battle.bountyId)
         : undefined;
@@ -853,7 +886,7 @@ export function createGameController({
         fx({ kind: 'battle', outcome, foe: foe.name, credits });
         // Pirates downed please the local power; downing a patrol angers its own.
         const rep = pirates ? (militarist ? 8 : 4) : -8;
-        shiftReputation(factionId, outcome === 'won' ? rep : rep / 2);
+        if (factionId) shiftReputation(factionId, outcome === 'won' ? rep : rep / 2);
         train('gunner', outcome === 'won' ? 60 : 30);
         progress({ encounters: 1, victories: 1 });
       } else if (outcome === 'lost') {

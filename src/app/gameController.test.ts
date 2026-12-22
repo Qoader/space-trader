@@ -1,7 +1,9 @@
 import { anomalyAt } from '../domain/travel/anomalies';
 import { describe, expect, it } from 'vitest';
 import { createGameController } from './gameController';
-import { findSystem, systemsNear } from '../domain/world/galaxy';
+import { findSystem, generateGalaxy, startingPlanet, systemsNear } from '../domain/world/galaxy';
+import { makeFoe, startBattle } from '../domain/travel/combat';
+import { createRandom } from '../core/random';
 import { fogVersion } from '../domain/travel/exploration';
 import { shipStats } from '../domain/ship/ship';
 import { distance } from '../core/vector';
@@ -155,10 +157,9 @@ describe('moons', () => {
   /** A seed whose start system has a moon with a producing civilization, and that moon. */
   const withMoonOutpost = () => {
     for (let seed = 1; ; seed++) {
-      const controller = createGameController({ seed, speedMultiplier: 10 });
-      const system = findSystem(controller.state.galaxy, controller.state.systemId);
+      const { system } = startingPlanet(generateGalaxy(seed));
       const moon = systemBodies(system).find((b) => b.parentId && b.civilization?.produces);
-      if (moon) return { controller, moon };
+      if (moon) return { controller: createGameController({ seed, speedMultiplier: 10 }), moon };
     }
   };
 
@@ -437,11 +438,54 @@ describe('routes', () => {
 });
 
 describe('investments', () => {
-  it('buys a stake at the producing start planet, which pays a dividend on each jump', () => {
+  it('sells stakes only to allies', () => {
     const controller = createGameController({ seed: 1 });
     controller.dock();
     const stake = controller.getSnapshot().stake!;
+    expect(stake.locked).toMatch(/only to its allies/);
+    const credits = controller.state.ship.credits;
+    controller.invest();
+    expect(controller.state.ship.credits).toBe(credits);
+    expect(controller.state.holdings).toHaveLength(0);
+  });
+
+  it('loses every stake a faction sold once it turns hostile', () => {
+    const controller = createGameController({ seed: 1 });
+    controller.state.reputation = { r0_0: 90 };
+    controller.state.ship = { ...controller.state.ship, credits: 5000 };
+    controller.dock();
+    controller.invest();
+    expect(controller.state.holdings).toHaveLength(1);
+    expect(controller.state.holdings[0]!.factionId).toBe('r0_0');
+    // Down one of its patrols while already wary: the standing falls past hostile.
+    controller.undock();
+    controller.state.reputation = { r0_0: -25 };
+    controller.state.fx = [];
+    const foe = makeFoe(createRandom(1), 'patrol', 0, 'Test patrol');
+    controller.state.battle = startBattle(
+      controller.state.ship,
+      { ...foe, hull: 1, shield: 0 },
+      {
+        bounty: 10,
+        escape: 0,
+        factionId: 'r0_0'
+      }
+    );
+    for (let i = 0; i < 30 && !controller.state.battle?.outcome; i++)
+      controller.battleAction('fire');
+    expect(controller.state.battle?.outcome).toBe('won');
+    expect(controller.state.reputation.r0_0).toBeLessThan(-30);
+    expect(controller.state.holdings).toHaveLength(0);
+    expect(controller.state.fx.some((e) => e.kind === 'seized')).toBe(true);
+  });
+
+  it('buys a stake at the producing start planet, which pays a dividend on each jump', () => {
+    const controller = createGameController({ seed: 1 });
+    controller.state.reputation = { r0_0: 90 };
+    controller.dock();
+    const stake = controller.getSnapshot().stake!;
     expect(stake.level).toBe(0);
+    expect(stake.locked).toBeNull();
     const credits = controller.state.ship.credits;
     controller.invest();
     const snapshot = controller.getSnapshot();
@@ -493,28 +537,28 @@ describe('factions in play', () => {
 
   it('starts friendly-ish with the home faction and raises standing on profitable sales', () => {
     const controller = createGameController({ seed: 1 });
-    const home = controller.getSnapshot().faction;
+    const home = controller.getSnapshot().faction!;
     expect(home.reputation).toBe(10);
     const gas = importedGas(controller);
     controller.state.ship = { ...controller.state.ship, cargo: { [gas]: 4 }, paid: { [gas]: 1 } };
     controller.dock();
     controller.sell(gas, 4);
-    expect(controller.getSnapshot().faction.reputation).toBeGreaterThan(10);
+    expect(controller.getSnapshot().faction!.reputation).toBeGreaterThan(10);
     expect(controller.state.fx.at(-1)).toBeDefined();
   });
 
   it('bans docking at a hostile faction until the amnesty fee is paid', () => {
     const controller = createGameController({ seed: 1 });
-    const id = controller.getSnapshot().faction.id;
+    const id = controller.getSnapshot().faction!.id;
     controller.state.reputation = { [id]: -60 };
     controller.state.ship = { ...controller.state.ship, credits: 5000 };
     controller.dock();
     expect(controller.getSnapshot().docked).toBe(false);
-    const fee = controller.getSnapshot().faction.amnesty!;
+    const fee = controller.getSnapshot().faction!.amnesty!;
     expect(fee).toBeGreaterThan(0);
     controller.payAmnesty();
     expect(controller.getSnapshot().ship.credits).toBe(5000 - fee);
-    expect(controller.getSnapshot().faction.amnesty).toBeNull();
+    expect(controller.getSnapshot().faction!.amnesty).toBeNull();
     controller.dock();
     expect(controller.getSnapshot().docked).toBe(true);
   });
@@ -523,7 +567,7 @@ describe('factions in play', () => {
     const quote = (rep: number) => {
       const controller = createGameController({ seed: 1 });
       const gas = importedGas(controller);
-      controller.state.reputation = { [controller.getSnapshot().faction.id]: rep };
+      controller.state.reputation = { [controller.getSnapshot().faction!.id]: rep };
       controller.state.ship = { ...controller.state.ship, cargo: { [gas]: 1 }, paid: { [gas]: 1 } };
       controller.dock();
       return controller.getSnapshot().quotes.find((q) => q.resource === gas)!.sell!;
@@ -673,7 +717,7 @@ describe('bounties in play', () => {
         systemId: target.id,
         systemName: target.name,
         reward: 900,
-        factionId: controller.getSnapshot().faction.id,
+        factionId: controller.getSnapshot().faction!.id,
         factionName: 'Test',
         deadline: 10,
         menace: 1.3

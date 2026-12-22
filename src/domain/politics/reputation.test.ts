@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { factionAt, neighbours } from './factions';
+import { findFaction, neighbours } from './factions';
+import { generateGalaxy } from '../world/galaxy';
 import { adjustReputation, meet, nextStanding, STANDINGS, standingFor } from './reputation';
 
 describe('reputation', () => {
@@ -17,12 +18,13 @@ describe('reputation', () => {
   it('spills over: pact partners gain, enemies lose', () => {
     // Find a seed whose home faction has both an ally and an enemy.
     for (let seed = 1; seed < 100; seed++) {
-      const home = factionAt(seed, { x: 0, y: 0 });
-      const around = neighbours(seed, home);
+      const galaxy = generateGalaxy(seed);
+      const home = findFaction(galaxy, 'r0_0');
+      const around = neighbours(galaxy, home);
       const ally = around.find((n) => n.relation === 'pact');
       const enemy = around.find((n) => n.relation === 'war');
       if (!ally || !enemy) continue;
-      const { reputation, changes } = adjustReputation({}, seed, home.id, 10);
+      const { reputation, changes } = adjustReputation({}, galaxy, home.id, 10);
       expect(reputation[home.id]).toBe(10);
       expect(reputation[ally.faction.id]).toBe(5);
       expect(reputation[enemy.faction.id]).toBe(-5);
@@ -33,8 +35,9 @@ describe('reputation', () => {
   });
 
   it('clamps to ±100 and records factions met', () => {
-    const home = factionAt(1, { x: 0, y: 0 });
-    const { reputation } = adjustReputation({ [home.id]: 95 }, 1, home.id, 20);
+    const galaxy = generateGalaxy(1);
+    const home = findFaction(galaxy, 'r0_0');
+    const { reputation } = adjustReputation({ [home.id]: 95 }, galaxy, home.id, 20);
     expect(reputation[home.id]).toBe(100);
     expect(meet({}, 'f9_9')).toEqual({ f9_9: 0 });
     expect(meet({ f9_9: 30 }, 'f9_9', 5)).toEqual({ f9_9: 30 });

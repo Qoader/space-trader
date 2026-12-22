@@ -103,12 +103,6 @@ export const MOON_KINDS: Record<Zone, Partial<Record<PlanetKind, number>>> = {
 };
 
 /**
- * Chance that a system is inhabited at all. Most of space is empty: an uninhabited system has
- * no civilization, while an inhabited one has at least one.
- */
-export const INHABITED_SYSTEM_CHANCE = 0.25;
-
-/**
  * Chance that a moon in each zone of an inhabited system hosts a civilization: an outpost with
  * a market only.
  */

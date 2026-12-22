@@ -1,13 +1,13 @@
 import { orbitPose } from '../domain/travel/flight';
 import { startingPlanet, findSystem, type Galaxy } from '../domain/world/galaxy';
-import { findPlanet } from '../domain/world/system';
+import { findPlanet, type StarSystem } from '../domain/world/system';
 import { marketAt, restockSystem } from '../domain/trade/market';
 import { createShip } from '../domain/ship/ship';
 import type { SavedGame } from './save';
 import { newCareer } from '../domain/career/career';
 import { cachesFor } from '../domain/travel/caches';
 import type { GameState } from './state';
-import { territoryOf } from '../domain/politics/factions';
+import { territoryOf } from '../domain/politics/territory';
 import { HOME_REPUTATION } from '../domain/politics/reputation';
 
 /**
@@ -44,7 +44,7 @@ export function newGameState(galaxy: Galaxy): GameState {
     offers: {},
     holdings: [],
     achievements: new Set(),
-    reputation: { [territoryOf(galaxy.seed, start.system).id]: HOME_REPUTATION },
+    reputation: homeReputation(galaxy, start.system),
     caches: cachesFor(galaxy.seed, start.system, 0, ship).filter(
       (c) => c.planetId !== start.planet.id
     ),
@@ -114,4 +114,10 @@ export function restoredState(galaxy: Galaxy, saved: SavedGame): GameState {
     fx: [],
     message: null
   };
+}
+
+/** The start faction already knows the captain a little. */
+function homeReputation(galaxy: Galaxy, system: StarSystem): Record<string, number> {
+  const home = territoryOf(galaxy, system);
+  return home ? { [home.id]: HOME_REPUTATION } : {};
 }

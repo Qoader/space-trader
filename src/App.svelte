@@ -68,6 +68,8 @@
         return [event.up ? 'goal' : 'bad'];
       case 'territory':
         return ['herald'];
+      case 'seized':
+        return ['bad'];
       case 'warp':
         return ['rank'];
       case 'bounty':

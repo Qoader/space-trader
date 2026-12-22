@@ -53,9 +53,10 @@ hold shows the best price you know elsewhere.
 Select a system beyond jump range and the map plots the route with the fewest jumps; "Jump
 toward" takes the first hop, and the destination stays selected for the next one.
 
-Producing settlements sell stakes in their refinery, in five levels: each pays a dividend on
-every jump you make, wherever you are (shown as +N/j under your credits). Richer refineries
-cost more and pay more; a stake pays for itself in about 20–35 jumps.
+Producing settlements sell stakes in their refinery, in five levels, to captains their faction
+counts as Allied: each pays a dividend on every jump you make, wherever you are (shown as +N/j
+under your credits). Richer refineries cost more and pay more; a stake pays for itself in about
+20–35 jumps. Fall to Hostile with that faction and it seizes them all.
 
 Achievements are one-off feats beside the career goals (a 500 cr sale, a rush delivery, three
 stakes, a full stake…): each shows in the career panel once earned.
@@ -103,14 +104,21 @@ crosshair; arriving there brings the captain out for a fight to the end against 
 A win pays the bounty, far more than ordinary pirates, and raises your standing with the faction
 that posted it. A bounty lapses after a number of jumps.
 
-Factions span the galaxy: every inhabited system answers to the power whose territory it lies
-in (a Combine, a Hegemony, a Concord…), and neighbouring factions are at war, bound by a pact or
-indifferent. Your standing with each runs from Hostile to Allied: profitable sales, deliveries,
-parts bought and the deed a faction's ethos favours (trade, fighting pirates in its space,
-charting its systems, its contracts) raise it, and every change spills over: half to its pact
-partners, minus half to its enemies. Better standing pays more for imports, posts richer
-contracts and discounts parts; a hostile faction bans you from docking until you pay an
-amnesty fee. The map rings inhabited systems in their faction's colour.
+Factions hold realms, homelands scattered on rings around the start and sized to the local star
+density: a minor power holds 5–10 settled worlds, a regional power 10–20, a great power 20–50,
+claimed nearest its capital first. The galaxy map fills each charted territory with its
+faction's colour inside a glowing border (the one you are in shimmers), and shows rumoured
+realms as dashed outlines with their names. Settlements a faction does not claim are
+independent: no patrol protects them, so pirates prowl there (a broken red ring on the map, a
+skull in the HUD). Between realms lies no man's land: stars and planets, but no settlement and no
+refinery, a quiet place for your own outposts, with only the odd pirate to meet. Neighbouring
+factions are at war, bound by a pact or indifferent. Your standing with each runs from Hostile to
+Allied: profitable sales, deliveries, parts bought and the deed a faction's ethos favours (trade,
+fighting pirates in its space, charting its systems, its contracts) raise it, and every change
+spills over: half to its pact partners, minus half to its enemies. Better standing pays more for
+imports, posts richer contracts and discounts parts; a hostile faction bans you from docking until
+you pay an amnesty fee. Only allies may buy refinery stakes, and a faction you turn hostile to
+seizes every stake it sold you.
 
 Play it at <https://qoader.github.io/space-trader/>.
 
@@ -206,8 +214,13 @@ played out in the world.
 - `trade/market.ts`: the `Market` on a body (a settlement or a refinery), the per-planet
   stocks rebuilt on each arrival, its prices and the quotes it shows. `trade/trading.ts`: buying and selling gas. `trade/contracts.ts`: delivery contracts (which a settlement posts on each visit,
   their rewards, deadlines and delivery).
-- `politics/factions.ts`: faction territories (a wavy Voronoi of capitals on a coarse grid,
-  from the seed alone, outside generation), names, ethos and relations between neighbours.
+- `world/regions.ts`: realms (homelands laid out on rings around the start, sized to the star
+  density), their frontiers and the no man's land between them; generation asks it how likely a
+  system is to be settled.
+- `politics/factions.ts`: the faction of each realm, its name, ethos, the systems it claims
+  (nearest its capital, up to its size) and relations between neighbours.
+  `politics/territory.ts`: a faction's territory (a smooth field around its claimed systems, which
+  independents push back), its outline for the map, and what kind of space a system lies in.
   `politics/reputation.ts`: the captain's standing with each faction, its perks and spillover.
 - `crew/crew.ts`: crew roles, recruits posted per settlement and visit, levels and training,
   the bonus a crew gives and its wages.

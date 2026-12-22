@@ -1,3 +1,4 @@
+import type { Galaxy } from '../world/galaxy';
 import { findFaction, neighbours, type Faction } from './factions';
 
 /**
@@ -71,7 +72,7 @@ const clamp = (v: number) => Math.max(-100, Math.min(100, Math.round(v * 10) / 1
  */
 export function adjustReputation(
   reputation: Reputation,
-  seed: number,
+  galaxy: Galaxy,
   factionId: string,
   delta: number
 ): { reputation: Reputation; changes: ReputationChange[] } {
@@ -85,9 +86,9 @@ export function adjustReputation(
     next[faction.id] = to;
     changes.push({ faction, from, to });
   };
-  const faction = findFaction(seed, factionId);
+  const faction = findFaction(galaxy, factionId);
   apply(faction, delta);
-  for (const { faction: other, relation } of neighbours(seed, faction)) {
+  for (const { faction: other, relation } of neighbours(galaxy, faction)) {
     if (relation === 'pact') apply(other, delta * SPILLOVER);
     else if (relation === 'war') apply(other, -delta * SPILLOVER);
   }

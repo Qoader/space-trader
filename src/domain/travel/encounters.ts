@@ -28,8 +28,24 @@ export type EncounterChoice = 'accept' | 'refuse';
 
 /** Jumps before the first encounter can happen. */
 export const QUIET_JUMPS = 2;
-/** Chance that an arrival brings an encounter. */
-export const ENCOUNTER_CHANCE = 0.35;
+/**
+ * Who keeps order where the ship arrives: a faction's patrols, nobody (empty space outside every
+ * territory), or nobody where people still live (independent worlds, where pirates sell their loot).
+ */
+export type Law = 'patrolled' | 'unpatrolled' | 'lawless';
+
+/** Chance that an arrival brings an encounter, by the law where it arrives. */
+export const ENCOUNTER_CHANCE: Record<Law, number> = {
+  patrolled: 0.35,
+  unpatrolled: 0.45,
+  lawless: 0.6
+};
+/** Share of encounters that are pirates, by the law (with cargo aboard; half that without). */
+export const PIRATE_SHARE: Record<Law, number> = {
+  patrolled: 0.3,
+  unpatrolled: 0.5,
+  lawless: 0.72
+};
 /** What a rescue costs when the hull gives out: this share of the credits. */
 export const RESCUE_FEE = 0.25;
 /** The hull a rescue patches the ship up to, as a share of its maximum. */
@@ -49,21 +65,29 @@ export const plated = (ship: Ship, damage: number): number =>
 /** How rich the neighbourhood is: rewards follow the gas prices of the system's tier. */
 const scale = (system: StarSystem): number => tierMultiplier(Math.min(5, system.tier + 1) as Tier);
 
-function rollEncounter(random: Random, ship: Ship, system: StarSystem): Encounter | null {
+function rollEncounter(random: Random, ship: Ship, system: StarSystem, law: Law): Encounter | null {
   const stats = shipStats(ship);
   const loaded = cargoUsed(ship.cargo) > 0;
   const roll = random.next();
   const s = scale(system);
-  if (loaded && roll < 0.3) {
+  // Where nobody keeps order, pirates stop even an empty hold, for a toll on the credits.
+  const pirates = loaded ? PIRATE_SHARE[law] : law === 'patrolled' ? 0 : PIRATE_SHARE[law] / 2;
+  if (roll < pirates) {
     const value = cargoValue(ship, system);
     return {
       kind: 'pirates',
-      demand: Math.max(20, Math.round((value * random.range(0.25, 0.45)) / 5) * 5),
+      demand: Math.max(
+        20,
+        Math.round(((loaded ? value : ship.credits * 0.3) * random.range(0.25, 0.45)) / 5) * 5
+      ),
       bounty: Math.round((random.range(80, 200) * s) / 5) * 5,
       escape: Math.min(0.9, 0.4 + 0.1 * ship.parts.engine + 0.05 * ship.parts.hull)
     };
   }
-  if (roll < 0.55) {
+  // The rest share what is left: derelicts, storms, beacons (patrolled space keeps its old odds).
+  const patrolled = law === 'patrolled';
+  const rest = patrolled ? roll : (roll - pirates) / (1 - pirates);
+  if (rest < (patrolled ? 0.55 : 0.36)) {
     const tier = random.int(1, stats.maxGasTier) as Tier;
     const colour = random.chance(0.5)
       ? producedColour(system.economy)
@@ -75,7 +99,7 @@ function rollEncounter(random: Random, ship: Ship, system: StarSystem): Encounte
       risk: random.range(0.15, 0.35)
     };
   }
-  if (roll < 0.75) return { kind: 'storm', damage: random.int(8, 22) };
+  if (rest < (patrolled ? 0.75 : 0.64)) return { kind: 'storm', damage: random.int(8, 22) };
   return {
     kind: 'beacon',
     reward: Math.round((random.range(60, 160) * s) / 5) * 5,
@@ -88,12 +112,13 @@ export function encounterOnArrival(
   seed: number,
   jumps: number,
   ship: Ship,
-  system: StarSystem
+  system: StarSystem,
+  law: Law = 'patrolled'
 ): Encounter | null {
   if (jumps <= QUIET_JUMPS) return null;
   const random = createRandom(hashSeed(seed, 'encounter', jumps, system.id));
-  if (!random.chance(ENCOUNTER_CHANCE)) return null;
-  return rollEncounter(random, ship, system);
+  if (!random.chance(ENCOUNTER_CHANCE[law])) return null;
+  return rollEncounter(random, ship, system, law);
 }
 
 /** How an encounter ended, for the UI to tell. */

@@ -4,13 +4,26 @@ import { findSystem, systemsNear } from '../../domain/world/galaxy';
 import { systemBodies, type StarSystem } from '../../domain/world/system';
 import { shipStats } from '../../domain/ship/ship';
 import { JUMP_CHARGE_SECONDS, JUMP_TRAVEL_SECONDS } from '../../domain/travel/navigation';
-import { currentSystem, type GameState, type JumpInProgress } from '../../app/state';
+import {
+  currentSystem,
+  localTerritory,
+  type GameState,
+  type JumpInProgress
+} from '../../app/state';
 import { COLORS, GAS_COLORS } from '../palette';
 import { GAS_COLOURS } from '../../domain/economy/resources';
 import { anomalyAt } from '../../domain/travel/anomalies';
 import { isBlackHole } from '../../domain/travel/singularities';
-import { factionAt } from '../../domain/politics/factions';
-import { HOSTILE_BELOW, reputationWith } from '../../domain/politics/reputation';
+import {
+  claimOf,
+  factionOf,
+  factionsNear,
+  isIndependent,
+  type Faction
+} from '../../domain/politics/factions';
+import { cachedTerritoryShape, type TerritoryShape } from '../../domain/politics/territory';
+import { FRONTIER_REACH } from '../../domain/world/regions';
+import { HOSTILE_BELOW, reputationWith, standingFor } from '../../domain/politics/reputation';
 import { worldToScreen, type Viewport } from '../viewport';
 import type { Vec2 } from '../../core/vector';
 import { drawShipJumping, drawShipMarker } from './ship';
@@ -45,9 +58,42 @@ export function drawGalaxyView(
         .stroke({ color: COLORS.selection, width: 1.5, alpha: 0.8 });
     scene.circle(t.x, t.y, 9).stroke({ color: COLORS.selection, width: 2 });
   }
+  drawHomeBorder(scene, state, viewport);
   drawContractMarkers(scene, state, viewport, screen);
   drawBountyMarkers(scene, state, viewport, screen);
   drawShipMarker(shipLayer, state.ship.look, here);
+}
+
+/**
+ * The border of the territory the ship is in, alive: bright waves run along it, so the eye finds
+ * where the faction's protection ends.
+ */
+function drawHomeBorder(scene: Graphics, state: GameState, viewport: Viewport) {
+  const faction = localTerritory(state);
+  const shape = faction && cachedTerritoryShape(state.galaxy, faction);
+  if (!shape) return;
+  const border = shape.border;
+  const k = viewport.scale;
+  const ox = viewport.centerX;
+  const oy = viewport.centerY;
+  // Segments sorted into a few brightness bands, one stroke each.
+  const BANDS = 4;
+  const bands: number[][] = Array.from({ length: BANDS }, () => []);
+  for (let i = 0; i < border.length; i += 4) {
+    const x = border[i]!;
+    const y = border[i + 1]!;
+    const wave = Math.sin(state.time * 2.2 - (x + y) / 18);
+    if (wave < 0.2) continue;
+    bands[Math.min(BANDS - 1, Math.floor(((wave - 0.2) / 0.8) * BANDS))]!.push(i);
+  }
+  bands.forEach((band, b) => {
+    if (band.length === 0) return;
+    for (const i of band)
+      scene
+        .moveTo(ox + border[i]! * k, oy + border[i + 1]! * k)
+        .lineTo(ox + border[i + 2]! * k, oy + border[i + 3]! * k);
+    scene.stroke({ color: 0xffffff, width: 1.5 + b * 0.6, alpha: 0.12 + 0.16 * b, cap: 'round' });
+  });
 }
 
 /**
@@ -201,17 +247,116 @@ function drawBlackHoleMark(g: Graphics, state: GameState, viewport: Viewport, sy
   g.circle(p.x, p.y, 3.5).fill(0x000000);
 }
 
+/** A territory on the map, and whether the captain has charted it (scanned one of its worlds). */
+export type MapTerritory = { shape: TerritoryShape; charted: boolean };
+
+/**
+ * The territories around the view whose shapes are ready, and the factions whose shapes still
+ * need working out: each costs a scan of its realm, so the map works out one per frame.
+ */
+export function territoriesInView(
+  state: GameState,
+  rect: WorldRect,
+  systems: StarSystem[],
+  scanned: ReadonlySet<string>
+): { territories: MapTerritory[]; pending: Faction[] } {
+  const centre = { x: (rect.x0 + rect.x1) / 2, y: (rect.y0 + rect.y1) / 2 };
+  const radius = Math.hypot(rect.x1 - rect.x0, rect.y1 - rect.y0) / 2;
+  const territories: MapTerritory[] = [];
+  const pending: Faction[] = [];
+  for (const faction of factionsNear(state.galaxy, centre, radius)) {
+    const { centre: c, radius: r } = faction.realm;
+    const reach = r * FRONTIER_REACH;
+    if (
+      c.x + reach < rect.x0 ||
+      c.x - reach > rect.x1 ||
+      c.y + reach < rect.y0 ||
+      c.y - reach > rect.y1
+    )
+      continue;
+    const shape = cachedTerritoryShape(state.galaxy, faction);
+    if (!shape) {
+      pending.push(faction);
+      continue;
+    }
+    if (shape.fills.length === 0) continue;
+    const charted = systems.some(
+      (s) => scanned.has(s.id) && claimOf(state.galaxy, faction).ids.has(s.id)
+    );
+    territories.push({ shape, charted });
+  }
+  // Nearest the middle of the view first.
+  const d = (f: Faction) => (f.capital.x - centre.x) ** 2 + (f.capital.y - centre.y) ** 2;
+  pending.sort((a, b) => d(a) - d(b));
+  return { territories, pending };
+}
+
+/** How a territory's border looks: its colour, or a warning when its faction bans the captain. */
+function borderStyle(state: GameState, faction: Faction) {
+  const value = reputationWith(state.reputation, faction.id);
+  return {
+    hostile: value < HOSTILE_BELOW,
+    allied: standingFor(value).id === 'allied'
+  };
+}
+
+/**
+ * A territory: a faint wash of its faction's colour inside a glowing border. One not charted yet
+ * shows only a thin dashed border, as rumoured on old charts.
+ */
+function drawTerritory(
+  g: Graphics,
+  state: GameState,
+  viewport: Viewport,
+  { shape, charted }: MapTerritory
+) {
+  const { color } = shape.faction;
+  const { hostile, allied } = borderStyle(state, shape.faction);
+  const k = viewport.scale;
+  const ox = viewport.centerX;
+  const oy = viewport.centerY;
+  const border = shape.border;
+  if (!charted) {
+    // Every other segment: a dashed line.
+    for (let i = 0; i < border.length; i += 8)
+      g.moveTo(ox + border[i]! * k, oy + border[i + 1]! * k).lineTo(
+        ox + border[i + 2]! * k,
+        oy + border[i + 3]! * k
+      );
+    g.stroke({ color, width: 1.4, alpha: 0.6 });
+    return;
+  }
+  for (const poly of shape.fills) {
+    const points = poly.map((v, i) => (i % 2 === 0 ? ox + v * k : oy + v * k));
+    g.poly(points);
+  }
+  g.fill({ color, alpha: hostile ? 0.05 : 0.085 });
+  const stroke = (width: number, c: number, alpha: number) => {
+    for (let i = 0; i < border.length; i += 4)
+      g.moveTo(ox + border[i]! * k, oy + border[i + 1]! * k).lineTo(
+        ox + border[i + 2]! * k,
+        oy + border[i + 3]! * k
+      );
+    g.stroke({ color: c, width, alpha, cap: 'round' });
+  };
+  stroke(7, allied ? COLORS.selection : color, allied ? 0.16 : 0.1);
+  stroke(1.6, hostile ? COLORS.hostile : color, 0.8);
+}
+
 export function drawGalaxySystems(
   g: Graphics,
   state: GameState,
   viewport: Viewport,
   rect: WorldRect
-) {
+): { territories: MapTerritory[]; pending: Faction[] } {
   g.clear();
   const centre = { x: (rect.x0 + rect.x1) / 2, y: (rect.y0 + rect.y1) / 2 };
   const radius = Math.hypot(rect.x1 - rect.x0, rect.y1 - rect.y0) / 2;
   const scanned = scannedNear(state, centre, radius);
-  for (const system of systemsNear(state.galaxy, centre, radius)) {
+  const systems = systemsNear(state.galaxy, centre, radius);
+  const inView = territoriesInView(state, rect, systems, scanned);
+  for (const territory of inView.territories) drawTerritory(g, state, viewport, territory);
+  for (const system of systems) {
     const { x, y } = system.position;
     if (x < rect.x0 || x > rect.x1 || y < rect.y0 || y > rect.y1) continue;
     const p = worldToScreen(viewport, system.position);
@@ -227,15 +372,24 @@ export function drawGalaxySystems(
     }
     g.circle(p.x, p.y, 3.5).fill(system.starColor);
     if (systemBodies(system).some((body) => body.civilization)) {
-      // Ringed in its faction's colour; a hostile faction's systems get a red cross-hatch.
-      const faction = factionAt(state.galaxy.seed, system.position);
-      g.circle(p.x, p.y, 6).stroke({ color: faction.color, width: 1.5, alpha: 0.85 });
-      if (reputationWith(state.reputation, faction.id) < HOSTILE_BELOW)
-        g.moveTo(p.x - 6, p.y - 6)
-          .lineTo(p.x + 6, p.y + 6)
-          .moveTo(p.x + 6, p.y - 6)
-          .lineTo(p.x - 6, p.y + 6)
-          .stroke({ color: COLORS.hostile, width: 1.5, alpha: 0.8 });
+      // Ringed in its faction's colour; a hostile faction's systems get a red cross; an
+      // independent world, a broken red ring: pirates' country.
+      const faction = factionOf(state.galaxy, system);
+      if (faction) {
+        g.circle(p.x, p.y, 6).stroke({ color: faction.color, width: 1.5, alpha: 0.85 });
+        if (reputationWith(state.reputation, faction.id) < HOSTILE_BELOW)
+          g.moveTo(p.x - 6, p.y - 6)
+            .lineTo(p.x + 6, p.y + 6)
+            .moveTo(p.x + 6, p.y - 6)
+            .lineTo(p.x - 6, p.y + 6)
+            .stroke({ color: COLORS.hostile, width: 1.5, alpha: 0.8 });
+      } else if (isIndependent(state.galaxy, system)) {
+        for (let a = 0; a < 6; a++) {
+          const a0 = (a / 6) * Math.PI * 2 + 0.2;
+          g.moveTo(p.x + Math.cos(a0) * 6, p.y + Math.sin(a0) * 6).arc(p.x, p.y, 6, a0, a0 + 0.6);
+        }
+        g.stroke({ color: COLORS.hostile, width: 1.5, alpha: 0.9 });
+      }
     }
     if (!state.visited.has(system.id) && anomalyAt(state.galaxy.seed, system)) {
       // A sensor echo: a violet four-point glint beside the star, unclaimed until visited.
@@ -274,6 +428,7 @@ export function drawGalaxySystems(
         COLORS.refinery
       );
   }
+  return inView;
 }
 
 const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);

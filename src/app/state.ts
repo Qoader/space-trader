@@ -19,7 +19,8 @@ import type { Anomaly } from '../domain/travel/anomalies';
 import type { Outpost } from '../domain/trade/outposts';
 import type { Bounty } from '../domain/travel/bounties';
 import type { Reputation, Standing } from '../domain/politics/reputation';
-import { factionOf, territoryOf, type Faction } from '../domain/politics/factions';
+import { factionOf, type Faction } from '../domain/politics/factions';
+import { territoryOf } from '../domain/politics/territory';
 import { reputationWith, standingFor } from '../domain/politics/reputation';
 
 export type View = 'system' | 'galaxy';
@@ -48,7 +49,8 @@ export type FxEvent = { id: number } & (
   | { kind: 'anomaly'; anomaly: Anomaly; systemName: string }
   | { kind: 'dividend'; amount: number }
   | { kind: 'standing'; faction: Faction; standing: Standing; up: boolean }
-  | { kind: 'territory'; faction: Faction; standing: Standing }
+  | { kind: 'territory'; faction: Faction | null; standing: Standing | null }
+  | { kind: 'seized'; faction: Faction; holdings: Holding[]; value: number }
   | { kind: 'battle'; outcome: BattleOutcome; foe: string; credits: number }
   | {
       kind: 'outpost';
@@ -160,13 +162,13 @@ export function partsForSale(state: GameState, planetId: string, civ: Civilizati
     .map((offer) => ({ ...offer, price: Math.round((offer.price * (1 - discount)) / 10) * 10 }));
 }
 
-/** The faction the current system's settlements answer to, or null in an empty system. */
+/** The faction the current system's settlements answer to, or null if empty or independent. */
 export const localFaction = (state: GameState): Faction | null =>
-  factionOf(state.galaxy.seed, currentSystem(state));
+  factionOf(state.galaxy, currentSystem(state));
 
-/** The faction whose territory the ship is in, inhabited system or not. */
-export const localTerritory = (state: GameState): Faction =>
-  territoryOf(state.galaxy.seed, currentSystem(state));
+/** The faction whose territory the ship is in, inhabited system or not; null in lawless space. */
+export const localTerritory = (state: GameState): Faction | null =>
+  territoryOf(state.galaxy, currentSystem(state));
 
 /** The captain's standing with the local faction, or null in an empty system. */
 export function localStanding(state: GameState) {

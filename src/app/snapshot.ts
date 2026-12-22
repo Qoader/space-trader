@@ -60,6 +60,7 @@ import {
   dockedAt,
   orbitingPlanet,
   partsForSale,
+  localFaction,
   localTerritory,
   saleBonusFor,
   type FxEvent,
@@ -89,8 +90,11 @@ import {
   nextStanding,
   reputationWith,
   standingFor,
+  STANDINGS,
   type Standing
 } from '../domain/politics/reputation';
+import { spaceOf, type Space } from '../domain/politics/territory';
+import { ENCOUNTER_CHANCE, PIRATE_SHARE } from '../domain/travel/encounters';
 
 /** A crew member as the UI shows them. */
 export type CrewView = CrewMember & {
@@ -112,6 +116,36 @@ const crewView = (member: CrewMember): CrewView => ({
   wage: wageOf(member),
   next: xpToNext(member)
 });
+
+/** A kind of space as the HUD shows it. */
+export type SpaceView = {
+  kind: Space['kind'];
+  label: string;
+  /** Chance that an arrival with cargo aboard meets pirates, 0 to 1. */
+  piracy: number;
+};
+
+const SPACE_LABELS: Record<Space['kind'], string> = {
+  territory: 'Patrolled space',
+  independent: 'Independent world',
+  frontier: 'Unclaimed space',
+  void: "No man's land"
+};
+
+function spaceView(state: GameState, system: StarSystem): SpaceView {
+  const space = spaceOf(state.galaxy, system);
+  const law =
+    space.kind === 'territory'
+      ? 'patrolled'
+      : space.kind === 'independent'
+        ? 'lawless'
+        : 'unpatrolled';
+  return {
+    kind: space.kind,
+    label: space.kind === 'territory' ? space.faction.name : SPACE_LABELS[space.kind],
+    piracy: ENCOUNTER_CHANCE[law] * PIRATE_SHARE[law]
+  };
+}
 
 /** A faction as the UI shows it, with the captain's standing. */
 export type FactionView = {
@@ -168,13 +202,19 @@ export type GameSnapshot = {
    * when none was found.
    */
   selectedRoute: { hops: number; next: { id: string; name: string } } | null;
-  /** The territory the ship is in: its faction and the captain's standing with it. */
-  faction: FactionView & {
-    /** Whether the current system has settlements answering to it. */
-    inhabited: boolean;
-    /** What lifting a docking ban costs here, if banned. */
-    amnesty: number | null;
-  };
+  /** The territory the ship is in: its faction and the captain's standing with it; null outside. */
+  faction:
+    | (FactionView & {
+        /** Whether the current system has settlements answering to it. */
+        inhabited: boolean;
+        /** What lifting a docking ban costs here, if banned. */
+        amnesty: number | null;
+      })
+    | null;
+  /** What kind of space the ship is in, and how likely an arrival here is to meet pirates. */
+  space: SpaceView;
+  /** The same for the selected system, once scanned. */
+  selectedSpace: SpaceView | null;
   /** The selected system's faction (scanned, inhabited systems only) and how it stands with the local one. */
   selectedFaction: (FactionView & { relation: Relation; same: boolean }) | null;
   /** Every faction met, best standing first. */
@@ -235,7 +275,18 @@ export type GameSnapshot = {
    * The stake on offer where the ship is docked (producing settlements only): the level owned,
    * what the next level costs and what each pays per jump; `cost` is null at the top level.
    */
-  stake: { level: number; max: number; cost: number | null; pays: number; next: number } | null;
+  stake: {
+    level: number;
+    max: number;
+    cost: number | null;
+    pays: number;
+    next: number;
+    /** Why the stake cannot be raised here (not allied, or an independent world), if so. */
+    locked: string | null;
+    /** The selling faction's colour and the captain's progress toward allied, 0 to 1. */
+    color: string | null;
+    trust: number;
+  } | null;
   /** Salvage caches left in this system. */
   caches: GameState['caches'];
   /** The encounter awaiting a choice, if any. */
@@ -253,7 +304,7 @@ export type GameSnapshot = {
 };
 
 function factionView(state: GameState, id: string): FactionView {
-  const faction = findFaction(state.galaxy.seed, id);
+  const faction = findFaction(state.galaxy, id);
   const reputation = reputationWith(state.reputation, id);
   const standing = standingFor(reputation);
   const next = nextStanding(standing);
@@ -274,18 +325,32 @@ function factionView(state: GameState, id: string): FactionView {
   };
 }
 
+function territoryView(state: GameState, system: StarSystem): GameSnapshot['faction'] {
+  const territory = localTerritory(state);
+  if (!territory) return null;
+  const local = factionOf(state.galaxy, system);
+  return {
+    ...factionView(state, territory.id),
+    inhabited: local !== null,
+    amnesty:
+      local && reputationWith(state.reputation, local.id) < HOSTILE_BELOW
+        ? amnestyFee(system.tier)
+        : null
+  };
+}
+
 function selectedFactionView(
   state: GameState,
   system: Parameters<typeof factionOf>[1] | null
 ): GameSnapshot['selectedFaction'] {
   if (!system || !isScanned(state, system)) return null;
-  const faction = factionOf(state.galaxy.seed, system);
+  const faction = factionOf(state.galaxy, system);
   if (!faction) return null;
   const local = localTerritory(state);
   return {
     ...factionView(state, faction.id),
-    relation: relationBetween(state.galaxy.seed, local, faction),
-    same: local.id === faction.id
+    relation: local ? relationBetween(state.galaxy.seed, local, faction) : 'neutral',
+    same: local?.id === faction.id
   };
 }
 
@@ -359,12 +424,23 @@ function stakeOffer(state: GameState, docked: ReturnType<typeof dockedAt>): Game
   if (docked?.market.kind !== 'settlement' || !docked.market.civilization.produces) return null;
   const { techLevel } = docked.market.civilization;
   const level = state.holdings.find((h) => h.planetId === docked.planet.id)?.level ?? 0;
+  const faction = localFaction(state);
+  const reputation = faction ? reputationWith(state.reputation, faction.id) : 0;
+  const allied = standingFor(reputation).id === 'allied';
+  const alliedAt = STANDINGS.at(-1)!.min;
   return {
     level,
     max: MAX_STAKE,
     cost: level < MAX_STAKE ? stakeCost(techLevel, level) : null,
     pays: dividend(techLevel, level),
-    next: dividend(techLevel, Math.min(MAX_STAKE, level + 1))
+    next: dividend(techLevel, Math.min(MAX_STAKE, level + 1)),
+    locked: !faction
+      ? 'Independent worlds sell no stakes: nobody would honour them.'
+      : allied
+        ? null
+        : `The ${faction.name} sells stakes only to its allies.`,
+    color: faction ? cssColor(faction.color) : null,
+    trust: faction ? Math.max(0, Math.min(1, (reputation + 100) / (alliedAt + 100))) : 0
   };
 }
 
@@ -448,15 +524,12 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
         : null,
     jumps,
     selectedJump,
-    faction: {
-      ...factionView(state, localTerritory(state).id),
-      inhabited: factionOf(state.galaxy.seed, system) !== null,
-      amnesty:
-        factionOf(state.galaxy.seed, system) &&
-        reputationWith(state.reputation, localTerritory(state).id) < HOSTILE_BELOW
-          ? amnestyFee(system.tier)
-          : null
-    },
+    faction: territoryView(state, system),
+    space: spaceView(state, system),
+    selectedSpace:
+      selectedJump && isScanned(state, selectedJump.system)
+        ? spaceView(state, selectedJump.system)
+        : null,
     selectedFaction: selectedFactionView(state, selectedJump?.system ?? null),
     factions: Object.keys(state.reputation)
       .map((id) => factionView(state, id))

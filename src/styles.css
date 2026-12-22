@@ -1907,3 +1907,84 @@ button.danger {
     box-shadow: 0 0 0 7px #58c4ff00;
   }
 }
+
+/* Lawless space: the HUD chip outside every territory. */
+.space-chip {
+  --space: #9aa6cc;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  max-width: 48vw;
+  min-height: 1.5rem;
+  padding: 0.1rem 0.5rem 0.2rem 0.35rem;
+  border: 1px dashed color-mix(in srgb, var(--space) 60%, transparent);
+  border-radius: 999px;
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--space) 10%, transparent) 0 6px,
+      transparent 6px 12px
+    ),
+    #0e1428cc;
+  background-size: 17px 17px;
+  font-size: 0.68rem;
+  overflow: hidden;
+  animation:
+    faction-in 0.55s var(--ease-spring),
+    hazard-slide 3s linear infinite;
+}
+.space-chip .space-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.space-chip .space-risk {
+  color: var(--space);
+  white-space: nowrap;
+}
+.space-icon {
+  color: var(--space);
+  text-shadow: 0 0 8px var(--space);
+}
+.space-independent {
+  --space: var(--bad);
+}
+.space-chip.space-independent .space-icon {
+  display: inline-block;
+  animation: skull-wobble 1.8s ease-in-out infinite;
+}
+.space-void {
+  --space: #7d86a8;
+}
+.space-frontier {
+  --space: #ffb36b;
+}
+.jump-space {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+}
+@keyframes hazard-slide {
+  to {
+    background-position: 17px 0;
+  }
+}
+@keyframes skull-wobble {
+  0%,
+  100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(8deg) scale(1.12);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .space-chip,
+  .space-chip .space-icon {
+    animation: none !important;
+  }
+}

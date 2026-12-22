@@ -13,7 +13,10 @@ const DIGESTS: Record<number, Record<number, string>> = {
   // 10 turned one star in some sectors into a black hole, twinned with another far away.
   10: { 1: 'bb017087f6ebb893', 42: '27e7b0eb3dbb71f4' },
   // 11 set the start civilization's tech level to 1 (seeds 1 and 42 already had it).
-  11: { 1: 'bb017087f6ebb893', 42: '27e7b0eb3dbb71f4' }
+  11: { 1: 'bb017087f6ebb893', 42: '27e7b0eb3dbb71f4' },
+  // 12 settled space by realms: dense around faction homelands, sparse on their frontiers,
+  // empty (no settlement, no refinery) in the no man's land between them.
+  12: { 1: '8bbdad56a478e97e', 42: '1721b1780c132496' }
 };
 
 function digest(seed: number): string {

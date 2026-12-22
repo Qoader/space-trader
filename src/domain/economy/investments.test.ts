@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dividend, MAX_STAKE, stakeCost, totalDividends } from './investments';
+import { dividend, MAX_STAKE, seizeHoldings, stakeCost, totalDividends } from './investments';
 
 describe('investments', () => {
   it('makes every level dearer and better paid, paying back in a reasonable number of jumps', () => {
@@ -16,9 +16,23 @@ describe('investments', () => {
   });
 
   it('adds up what all holdings pay', () => {
-    const holding = { planetId: 'p', planetName: 'P', systemName: 'S', techLevel: 1, level: 2 };
+    const holding = {
+      planetId: 'p',
+      factionId: 'r0_0',
+      planetName: 'P',
+      systemName: 'S',
+      techLevel: 1,
+      level: 2
+    };
     expect(totalDividends([holding, { ...holding, level: 1 }])).toBe(
       dividend(1, 2) + dividend(1, 1)
     );
+  });
+
+  it('lets a faction seize only the stakes it sold', () => {
+    const base = { planetName: 'P', systemName: 'S', techLevel: 1, level: 1 };
+    const a = { ...base, planetId: 'a', factionId: 'r1_0' };
+    const b = { ...base, planetId: 'b', factionId: 'r1_1' };
+    expect(seizeHoldings([a, b], 'r1_0')).toEqual({ kept: [b], seized: [a] });
   });
 });
