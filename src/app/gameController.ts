@@ -12,7 +12,7 @@ import { planetPosition } from '../domain/world/bodies';
 import { marketAt, restockSystem } from '../domain/trade/market';
 import { JUMP_SECONDS, jump } from '../domain/travel/navigation';
 import { diveDamage, isBlackHole, WARP_SECONDS } from '../domain/travel/singularities';
-import { RESOURCES, type ResourceId } from '../domain/economy/resources';
+import type { ResourceId } from '../domain/economy/resources';
 import { newGameState, restoredState } from './newGame';
 import { saveGame, type SavedGame } from './save';
 import { SLOTS, type ShipResult, type SlotId } from '../domain/ship/ship';
@@ -60,13 +60,7 @@ import {
   resolveEncounter,
   type EncounterChoice
 } from '../domain/travel/encounters';
-import {
-  battleRound,
-  lootLabel,
-  makeFoe,
-  startBattle,
-  type BattleAction
-} from '../domain/travel/combat';
+import { battleRound, makeFoe, startBattle, type BattleAction } from '../domain/travel/combat';
 import { createRandom, hashSeed } from '../core/random';
 import { cachesFor, collectCache } from '../domain/travel/caches';
 import { planRoute } from '../domain/travel/route';
@@ -198,6 +192,10 @@ export function createGameController({
       : null;
   }
 
+  /**
+   * Sets the refusal reason the station dialog shows (null clears it). There are no other
+   * messages: arrivals, purchases and outcomes show through the HUD, the dialogs and `state.fx`.
+   */
   function say(message: string | null) {
     state.message = message;
     publish();
@@ -222,10 +220,10 @@ export function createGameController({
     return { planet, civilization: market.civilization };
   }
 
-  function applyTrade(result: ShipResult, success: string) {
+  function applyTrade(result: ShipResult) {
     if (!result.ok) return say(result.reason);
     state.ship = result.ship;
-    say(success);
+    say(null);
   }
 
   /**
@@ -446,7 +444,7 @@ export function createGameController({
         state.ship = collected.ship;
         fx({ kind: 'cache', cache: found, got: collected.got });
       }
-      say(`Orbiting ${findPlanet(system, planetId).name}.`);
+      say(null);
     },
 
     /** The ship is always orbiting a planet or flying to one: there is no flying to a point. */
@@ -474,14 +472,14 @@ export function createGameController({
       if (state.encounter || state.battle || state.jump) return;
       const planet = orbitingPlanet(state);
       const market = planet && marketAt(planet);
-      if (!planet || !market) return say('Nobody to dock with here.');
+      if (!planet || !market) return say(null);
       const faction = localFaction(state);
       if (
         market.kind === 'settlement' &&
         faction &&
         reputationWith(state.reputation, faction.id) < HOSTILE_BELOW
       )
-        return say(`The ${faction.name} refuses you docking rights. Pay the amnesty fee first.`);
+        return say(null);
       state.docked = true;
       if (market.kind === 'settlement' && !state.known.has(state.systemId))
         state.known = new Set([...state.known, state.systemId]);
@@ -528,10 +526,10 @@ export function createGameController({
       const faction = localFaction(state);
       if (!faction || reputationWith(state.reputation, faction.id) >= HOSTILE_BELOW) return;
       const fee = amnestyFee(currentSystem(state).tier);
-      if (state.ship.credits < fee) return say(`The amnesty fee is ${fee} cr.`);
+      if (state.ship.credits < fee) return say(null);
       state.ship = { ...state.ship, credits: state.ship.credits - fee };
       shiftReputation(faction.id, HOSTILE_BELOW + 5 - reputationWith(state.reputation, faction.id));
-      say(`The ${faction.name} lifts its ban.`);
+      say(null);
     },
     undock() {
       state.docked = false;
@@ -578,7 +576,7 @@ export function createGameController({
       const { planet, market, stock } = docked();
       const result = buy(state.ship, market, currentSystem(state).economy, stock, resource, qty);
       if (result.ok) state.stocks = { ...state.stocks, [planet.id]: result.stock };
-      applyTrade(result, `Bought ${qty} ${RESOURCES[resource].name}.`);
+      applyTrade(result);
     },
     sell(resource: ResourceId, qty: number) {
       const { market } = docked();
@@ -601,10 +599,9 @@ export function createGameController({
       fx({ kind: 'sale', resource, qty, profit: result.profit, rep });
       if (result.profit > 0) train('trader', Math.min(150, Math.max(3, result.profit / 5)));
       progress({ profit, sales: 1, bestSale: profit });
-      say(`Sold ${qty} ${RESOURCES[resource].name}.`);
+      say(null);
     },
-    repair: () =>
-      applyTrade(repair(state.ship, dockedCivilization().civilization), 'Hull repaired.'),
+    repair: () => applyTrade(repair(state.ship, dockedCivilization().civilization)),
     /** Buys the part this shipyard sells for `slot` and fits it; the old part is scrapped. */
     buyPart(slot: SlotId) {
       const { planet, civilization } = dockedCivilization();
@@ -617,13 +614,13 @@ export function createGameController({
       if (faction) shiftReputation(faction.id, 2);
       state.ship = result.ship;
       progress({ parts: 1 });
-      say(`${offer.name} fitted.`);
+      say(null);
     },
     /** Changes the hull shape or paint, for a price, at the shipyard the ship is docked at. */
     refit(look: ShipLook) {
       const { planet, civilization } = dockedCivilization();
       const offered = hullsOffered(galaxy.seed, planet.id);
-      applyTrade(refit(state.ship, civilization, offered, look), 'Refit complete.');
+      applyTrade(refit(state.ship, civilization, offered, look));
     },
     /** Raises the stake in the refinery of the producing settlement the ship is docked at. */
     invest() {
@@ -645,7 +642,7 @@ export function createGameController({
       state.holdings = [...state.holdings.filter((h) => h.planetId !== planet.id), holding];
       fx({ kind: 'stake', holding });
       checkAchievements();
-      say(`Stake in ${planet.name} raised to ${holding.level}.`);
+      say(null);
     },
     /** Builds a refinery outpost on the planet the ship orbits. */
     buildOutpost() {
@@ -663,7 +660,7 @@ export function createGameController({
       state.outposts = [...state.outposts, result.outpost];
       fx({ kind: 'outpost', change: 'built', outpost: result.outpost, qty: 0 });
       checkAchievements();
-      say(`Outpost raised on ${planet.name}.`);
+      say(null);
     },
     /** Upgrades the outpost on the planet the ship orbits. */
     upgradeOutpost() {
@@ -700,7 +697,7 @@ export function createGameController({
         ...state.bountyOffers,
         [planet.id]: state.bountyOffers[planet.id]!.filter((b) => b.id !== id)
       };
-      say(`Bounty accepted: ${bounty.target}, last seen at ${bounty.systemName}.`);
+      say(null);
     },
     /** Signs on a recruit waiting where the ship is docked, for their fee. One officer per role. */
     hire(id: string) {
@@ -720,14 +717,14 @@ export function createGameController({
       };
       fx({ kind: 'crew', change: 'hired', member });
       checkAchievements();
-      say(`${member.name} signs on as ${ROLES[member.role].name.toLowerCase()}.`);
+      say(null);
     },
     /** Lets a crew member go. */
     dismiss(id: string) {
       const member = state.crew.find((m) => m.id === id);
       if (!member) return;
       state.crew = state.crew.filter((m) => m.id !== id);
-      say(`${member.name} leaves the ship.`);
+      say(null);
     },
     /** Takes on a contract posted where the ship is docked. */
     acceptContract(id: string) {
@@ -741,7 +738,7 @@ export function createGameController({
         ...state.offers,
         [planet.id]: state.offers[planet.id]!.filter((c) => c.id !== id)
       };
-      say(`Contract accepted: deliver to ${offer.toName}.`);
+      say(null);
     },
     /** Hands over a contract's gas at a settlement of its destination. */
     deliverContract(id: string) {
@@ -759,7 +756,7 @@ export function createGameController({
       if (client) shiftReputation(client.id, client.ethos === 'zealot' ? 8 : 4);
       fx({ kind: 'contract', contract, profit });
       progress({ contracts: 1, rushes: contract.rush ? 1 : 0, profit });
-      say(`Contract fulfilled: ${contract.reward} cr.`);
+      say(null);
     },
     /** Answers the encounter met on arrival: accept (pay, salvage, answer) or refuse (run, leave). */
     resolveEncounter(choice: EncounterChoice) {
@@ -768,7 +765,7 @@ export function createGameController({
       if (encounter.kind === 'wanted') {
         const bounty = state.bounties.find((b) => b.id === encounter.bountyId);
         state.encounter = null;
-        if (choice === 'refuse' || !bounty) return say(`${encounter.target} slips away… for now.`);
+        if (choice === 'refuse' || !bounty) return say(null);
         const random = createRandom(hashSeed(seed, 'foe', state.jumps));
         const foe = makeFoe(
           random,
@@ -826,7 +823,7 @@ export function createGameController({
       fx({ kind: 'notice', tone: result.tone, title: result.title, detail: result.detail });
       if (met.kind === 'patrol') shiftReputation(met.factionId, 6);
       progress({ encounters: result.rescued ? 0 : 1 });
-      say(`${result.title}: ${result.detail}`);
+      say(null);
     },
     /** Plays one round of the battle under way. */
     battleAction(action: BattleAction) {
@@ -868,7 +865,7 @@ export function createGameController({
         train('pilot', 40);
         progress({ encounters: 1 });
       }
-      say(result.battle.loot ? `Loot: ${lootLabel(result.battle.loot)}.` : null);
+      say(null);
     },
     /** Dismisses a finished battle's result. */
     closeBattle() {

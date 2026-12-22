@@ -11,7 +11,9 @@ const DIGESTS: Record<number, Record<number, string>> = {
   // 9 added range tier 5, beyond the regions digested here.
   9: { 1: '231a52ba8d6227ef', 42: 'a8b2f767abb13052' },
   // 10 turned one star in some sectors into a black hole, twinned with another far away.
-  10: { 1: 'bb017087f6ebb893', 42: '27e7b0eb3dbb71f4' }
+  10: { 1: 'bb017087f6ebb893', 42: '27e7b0eb3dbb71f4' },
+  // 11 set the start civilization's tech level to 1 (seeds 1 and 42 already had it).
+  11: { 1: 'bb017087f6ebb893', 42: '27e7b0eb3dbb71f4' }
 };
 
 function digest(seed: number): string {

@@ -20,10 +20,10 @@ const economy: SystemEconomy = {
 };
 
 describe('market stocks', () => {
-  it('hold the produced colour up to the tech level, and nothing else', () => {
+  it('hold the produced colour only in the tier of its tech level, and nothing else', () => {
     for (const market of [settlement(3), refinery(3)]) {
       const stock = restock(market, economy, 7);
-      for (const tier of TIERS) expect(stock[`red${tier}`] > 0).toBe(tier <= 3);
+      for (const tier of TIERS) expect(stock[`red${tier}`] > 0).toBe(tier === 3);
       for (const id of RESOURCE_IDS) if (RESOURCES[id].colour !== 'red') expect(stock[id]).toBe(0);
     }
   });
@@ -36,7 +36,8 @@ describe('market stocks', () => {
   it('are larger at refineries and at higher tech', () => {
     const total = (market: Market) => {
       let sum = 0;
-      for (let seed = 0; seed < 200; seed++) sum += restock(market, economy, seed).red1;
+      for (let seed = 0; seed < 200; seed++)
+        sum += Object.values(restock(market, economy, seed)).reduce((a, n) => a + n, 0);
       return sum;
     };
     expect(total(refinery(2))).toBeGreaterThan(total(settlement(2)));
@@ -66,10 +67,7 @@ describe('market quotes', () => {
     const market = refinery(2, 0.8);
     const stock = restock(market, economy, 3);
     const quotes = marketQuotes(market, economy, stock, { blue4: 2 });
-    expect(quotes).toEqual([
-      { resource: 'red1', stock: stock.red1, buy: Math.round(7 * 0.8), sell: null },
-      { resource: 'red2', stock: stock.red2, buy: 56, sell: null }
-    ]);
+    expect(quotes).toEqual([{ resource: 'red2', stock: stock.red2, buy: 56, sell: null }]);
   });
 });
 

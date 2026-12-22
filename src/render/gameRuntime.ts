@@ -165,6 +165,8 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
     if (app.canvas.dataset.zoom !== zoom) app.canvas.dataset.zoom = zoom;
     const target = tapTarget(viewport);
     if (app.canvas.dataset.target !== target) app.canvas.dataset.target = target;
+    const orbiting = state.mode.kind === 'orbiting' ? state.mode.planetId : '';
+    if (app.canvas.dataset.orbiting !== orbiting) app.canvas.dataset.orbiting = orbiting;
     if (state.view === 'galaxy') {
       systems.show(state, viewport, app.screen.width, app.screen.height);
       drawGalaxyView(scene, shipLayer, state, viewport, {

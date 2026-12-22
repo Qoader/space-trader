@@ -111,8 +111,14 @@ async function openGalaxyMap(page: Page) {
 
 test('flies to another planet in the system', async ({ page }) => {
   await page.goto(GAME_URL);
+  const canvas = page.getByTestId('game-canvas');
+  await expect(canvas).toHaveAttribute('data-orbiting', /.+/);
+  const start = (await canvas.getAttribute('data-orbiting'))!;
   await tapTarget(page);
-  await expect(page.getByRole('status')).toContainText('Orbiting ');
+  await expect(canvas).toHaveAttribute('data-orbiting', /.+/);
+  await expect(canvas).not.toHaveAttribute('data-orbiting', start);
+  // No message on arrival.
+  await expect(page.getByRole('status')).toHaveCount(0);
 });
 
 test('jumps to another star system from the galaxy map', async ({ page }) => {

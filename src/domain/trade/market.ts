@@ -46,9 +46,10 @@ const techLevelOf = (market: Market) =>
 const sells = (market: Market) => market.kind === 'refinery' || market.civilization.produces;
 
 /**
- * A freshly restocked market: a seeded amount of every tier of the system's produced colour up
- * to its tech level, more at higher tech levels; nothing else. A settlement that does not
- * produce holds nothing.
+ * A freshly restocked market: a seeded amount of the system's produced colour in the one tier
+ * matching its tech level (the most advanced it refines), more at higher tech levels; nothing
+ * else. Trading in advanced markets therefore needs better gas containment. A settlement that
+ * does not produce holds nothing.
  */
 export function restock(market: Market, economy: SystemEconomy, seed: number): Stock {
   const random = createRandom(seed);
@@ -59,7 +60,7 @@ export function restock(market: Market, economy: SystemEconomy, seed: number): S
   for (const id of RESOURCE_IDS) {
     const { colour, tier } = RESOURCES[id];
     const amount = Math.round(MEAN_STOCK[market.kind] * depth * random.range(0.5, 1.5));
-    stock[id] = sells(market) && colour === produced && tier <= techLevel ? amount : 0;
+    stock[id] = sells(market) && colour === produced && tier === techLevel ? amount : 0;
   }
   return stock;
 }

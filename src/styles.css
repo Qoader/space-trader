@@ -317,33 +317,6 @@ small {
   font-variant-numeric: tabular-nums;
 }
 
-.toast {
-  position: absolute;
-  top: 7.6rem;
-  animation: toast-in 0.35s var(--ease-spring);
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  max-width: calc(100% - 2rem);
-  padding: 0.2rem 0.2rem 0.2rem 0.8rem;
-  border: 1px solid var(--line);
-  border-radius: 0.6rem;
-  background: var(--panel);
-}
-@keyframes toast-in {
-  from {
-    transform: translate(-50%, -10px) scale(0.92);
-    opacity: 0;
-  }
-}
-.toast button {
-  min-width: 2.75rem;
-  border: 0;
-  background: none;
-}
-
 .hud-bottom {
   position: absolute;
   left: 0;

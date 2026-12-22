@@ -19,7 +19,7 @@ export type Galaxy = Starfield & { sectors: Map<string, StarSystem[]> };
  * discarded, since their ids would point into a different galaxy. `generation.test.ts` records
  * what each version builds.
  */
-export const GENERATOR_VERSION = 10;
+export const GENERATOR_VERSION = 11;
 
 /** Sectors kept in the cache; older ones are rebuilt when needed again. */
 const SECTOR_CACHE_LIMIT = 256;

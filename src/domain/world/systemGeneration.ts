@@ -44,15 +44,18 @@ const techLevelFor = (random: Random, tier: number) =>
 /**
  * Decides which settlements produce gas and places refineries on empty bodies. Its draws come
  * after every other draw of the system, so it never moves a planet or civilization. The start
- * planet (the first with a shipyard, `startingPlanet`) always produces: there is gas to buy
- * from the start.
+ * planet (the first with a shipyard, `startingPlanet`) always produces at tech level 1: markets
+ * sell only their tech level's tier, so there is gas a new ship can carry from the start.
  */
 function settleIndustry(random: Random, planets: Planet[], tier: number, start: boolean) {
   const bodies = planets.flatMap((planet) => [planet, ...planet.moons]);
   const civilizations = bodies.flatMap((body) => (body.civilization ? [body.civilization] : []));
   for (const civilization of civilizations) civilization.produces = random.chance(PRODUCER_CHANCE);
   const startCivilization = start ? planets.find((p) => p.civilization?.hasShipyard) : undefined;
-  if (startCivilization?.civilization) startCivilization.civilization.produces = true;
+  if (startCivilization?.civilization) {
+    startCivilization.civilization.produces = true;
+    startCivilization.civilization.techLevel = 1;
+  }
 
   const inhabited = civilizations.length > 0;
   if (!random.chance(inhabited ? REFINERY_CHANCE.inhabited : REFINERY_CHANCE.empty)) return;

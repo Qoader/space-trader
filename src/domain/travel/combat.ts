@@ -1,7 +1,7 @@
 import type { Random } from '../../core/random';
 import type { ShipLook } from '../ship/appearance';
 import { freeCargo, PLATING_ABSORB, shipStats, type Ship } from '../ship/ship';
-import { RESOURCES, type ResourceId, type Tier } from '../economy/resources';
+import type { ResourceId, Tier } from '../economy/resources';
 
 /**
  * Space battles: a short turn-based duel. Each round the captain picks an action (micro loop):
@@ -255,7 +255,3 @@ export function battleRound(
     ship: next
   };
 }
-
-/** What winning paid, in words, for the result screen. */
-export const lootLabel = (loot: NonNullable<Battle['loot']>): string =>
-  `${loot.qty} ${RESOURCES[loot.resource].name}`;

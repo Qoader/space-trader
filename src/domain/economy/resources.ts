@@ -2,7 +2,7 @@ export const GAS_COLOURS = ['red', 'green', 'blue'] as const;
 export type GasColour = (typeof GAS_COLOURS)[number];
 
 /**
- * Gas tiers. A civilization refines every tier up to its tech level; a ship carries tiers above
+ * Gas tiers. A market sells only the tier of its tech level; a ship carries tiers above
  * 1 only with a gas containment part of that grade.
  */
 export const TIERS = [1, 2, 3, 4, 5] as const;

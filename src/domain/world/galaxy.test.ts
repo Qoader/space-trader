@@ -87,11 +87,13 @@ describe('generateGalaxy', () => {
     expect(galaxy.sectors.size).toBeLessThanOrEqual(256);
   });
 
-  it('starts every galaxy at a civilization with a shipyard', () => {
+  it('starts every galaxy at a producing tech-1 civilization with a shipyard', () => {
     for (let seed = 1; seed <= 50; seed++) {
       const { system, planet } = startingPlanet(generateGalaxy(seed));
       expect(planet.civilization?.hasShipyard).toBe(true);
       expect(planet.civilization?.produces).toBe(true);
+      // Markets sell only their tech level's tier: a new ship must find tier 1 at home.
+      expect(planet.civilization?.techLevel).toBe(1);
       expect(system.tier).toBe(0);
     }
   });

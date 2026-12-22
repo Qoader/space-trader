@@ -203,15 +203,6 @@
   {/if}
 </header>
 
-{#if snapshot.message && !snapshot.docked}
-  {#key snapshot.message}
-    <div class="toast" role="status">
-      <span>{snapshot.message}</span>
-      <button aria-label="Dismiss message" onclick={() => controller.dismissMessage()}>×</button>
-    </div>
-  {/key}
-{/if}
-
 <nav class="hud-bottom" aria-label="Ship controls">
   {#if snapshot.view === 'system' && snapshot.warping}
     <p class="warp-note" role="status">Crossing the event horizon…</p>

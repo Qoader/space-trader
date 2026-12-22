@@ -129,7 +129,7 @@ describe('shipyard parts', () => {
     const offer = offers[0]!;
     controller.buyPart(offer.slot);
     const after = controller.getSnapshot();
-    expect(after.message).toBe(`${offer.name} fitted.`);
+    expect(after.message).toBeNull();
     expect(after.ship.parts[offer.slot]).toBe(offer.grade);
     expect(after.ship.credits).toBe(before.ship.credits - offer.price);
     expect(after.services!.shipyard!.parts).toEqual(offers.slice(1));

@@ -15,6 +15,8 @@ pnpm test:e2e      # Playwright; also runs in CI
 - Vitest and the Vite build strip types without checking them. Only `pnpm check` type-checks.
 - In `App.svelte`, keep the session in `$state.raw`: a deep `$state` proxy would wrap the
   controller's mutable state, which the render loop reads and the controller mutates directly.
+- Vitest hides `console.log` from passing tests here: a throwaway probe test should write its
+  findings to a file (outside the repo) instead.
 - Prettier is enforced in CI (`pnpm format:check`). Run `pnpm format` before committing.
 - `src/architecture.test.ts` enforces the layers (`docs/architecture.md`): core → domain → app →
   render/platform → ui → root, the domain slices economy → ship → world → trade/travel, and
@@ -59,7 +61,9 @@ pnpm test:e2e      # Playwright; also runs in CI
   carries them, and sounds (`App.svelte`), particles (`gameRuntime.ts`) and `CoinShower` play
   those with an id they have not seen. They are not saved. There are no notification popups
   (removed on purpose, with experience, ranks, the trade streak and market booms): don't add
-  banners back for new events; tell an outcome the player must know through `say()`.
+  banners back for new events. The HUD message toast ("Orbiting X", "Sold 5 …") is gone too:
+  `say()` now only sets a refusal reason, shown inside the station dialog (`state.message`);
+  every success and outcome calls `say(null)`. Show outcomes in the HUD or a dialog instead.
 - `CoinShower` is a manual popover so it can draw above the modal station dialog (top layer); it
   is shown again on each payout to stay above dialogs opened since. Screenshots on the dev VM take
   hundreds of milliseconds, so a capture "250 ms" after an event may catch a fade already late.
@@ -121,7 +125,8 @@ jumps)`) like contracts, and cleared on arrival. Seeds 3, 4, 10, 11 start with t
   switch back for 400 ms, so e2e tests retry the wheel with `toPass()`.
 - A single canvas tap acts after 250 ms (`DOUBLE_TAP_MS`), because a second tap close by makes
   it a double tap, which resets the camera instead. The canvas exposes the current zoom as
-  `data-zoom` (`"1.00"` = whole view) for e2e tests, and `data-target` (`"x,y"`, canvas pixels) for something to tap: the nearest
+  `data-zoom` (`"1.00"` = whole view) for e2e tests, `data-orbiting` (the orbited planet's id,
+  empty in flight), and `data-target` (`"x,y"`, canvas pixels) for something to tap: the nearest
   system in jump range on the galaxy map, or a planet the ship does not orbit. The HUD has no
   planet or system lists and no "Galaxy map" button: tests tap `data-target` and zoom out with
   the wheel.
@@ -173,10 +178,11 @@ jumps)`) like contracts, and cleared on arrival. Seeds 3, 4, 10, 11 start with t
   and civilizations in place (but still bump `GENERATOR_VERSION`).
 - Trade goods are gases: `ResourceId` is colour + tier (`red1` … `blue5`), labelled
   "Red gas T1" in the UI, so e2e buttons read e.g. "Buy 1 Blue gas T1". Markets list only gases in
-  stock or, at a settlement, in the hold, and each market stocks only tiers up to its tech level. The UI does not show a system's demand, so the e2e trading test
+  stock or, at a settlement, in the hold, and each market stocks only the tier of its tech level (the start planet is tech level 1). The UI does not show a system's demand, so the e2e trading test
   trades the best-stocked tier 1 gas instead of hard-coding a colour, because every generator
   change moves seed 1's economy.
-  Unit tests can use the produced colour's tier 1, which every producer in the system sells.
+  Unit tests can buy the produced colour's tier 1 at the start planet (tech level 1); other
+  markets of the start system may sell tier 2 instead.
 - The ship's look (`ship.look`: hull, paint, accent) is cosmetic. Colours sell at every shipyard
   for one flat fee; each shipyard builds two or three hulls, drawn from
   `hashSeed(seed, 'hulls', planetId)` outside generation, so changing that list needs no

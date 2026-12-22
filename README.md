@@ -12,7 +12,8 @@ Ships have six slots (engine, hull plating, cargo bay, gas containment, sensors,
 one part of grade 0 (stock) to 5. A shipyard sells up to two parts, for different slots, all of
 the grade matching its tech level, at its own prices; each is a single unit that never comes
 back once bought. A part is fitted only if it beats the one in its slot, which is scrapped. Gas comes in three colours (red, green, blue) and five tiers; each
-tier is worth ten times the one below, and a civilization refines every tier up to its tech level.
+tier is worth ten times the one below, and a market sells only the tier of its tech level, so
+trading in more advanced markets needs better gas containment (the start planet sells tier 1).
 Every settlement buys every gas, but only producers (those with a refinery) sell any: their
 system's produced colour. The others live on imports. Refineries stand on otherwise empty
 planets and moons, mostly in systems with no civilization (independent ones), rarely owned by
