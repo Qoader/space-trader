@@ -42,6 +42,9 @@ export type ShipStats = {
  */
 export const sensorRangeAt = (grade: number): number => 25 + grade * 10;
 
+/** Share of each hit that each grade of hull plating absorbs. */
+export const PLATING_ABSORB = 0.12;
+
 /** Jump range, in light years, of an engine of `grade`. The galaxy's range tiers follow it. */
 export const jumpRangeAt = (grade: number): number => 22 + grade * 8;
 
@@ -79,3 +82,21 @@ export function createShip(): Ship {
 export const freeCargo = (ship: Ship): number =>
   shipStats(ship).cargoCapacity - cargoUsed(ship.cargo);
 export const cargoOf = (ship: Ship, resource: ResourceId): number => ship.cargo[resource] ?? 0;
+
+/** What fitting a part of `grade` in `slot` would change, e.g. "Jump range 22 → 30 ly". */
+export function partEffect(ship: Ship, slot: SlotId, grade: number): string {
+  const before = shipStats(ship);
+  const after = shipStats({ ...ship, parts: { ...ship.parts, [slot]: grade } });
+  switch (slot) {
+    case 'engine':
+      return `Jump range ${before.jumpRange} → ${after.jumpRange} ly`;
+    case 'hull':
+      return `Hull ${before.maxHull} → ${after.maxHull}, −${Math.round(grade * PLATING_ABSORB * 100)}% damage`;
+    case 'cargo':
+      return `Cargo ${before.cargoCapacity} → ${after.cargoCapacity}`;
+    case 'containment':
+      return `Carries gas up to T${after.maxGasTier}`;
+    case 'sensors':
+      return `Sensor range ${before.sensorRange} → ${after.sensorRange} ly`;
+  }
+}

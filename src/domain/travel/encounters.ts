@@ -8,7 +8,7 @@ import {
   type ResourceId,
   type Tier
 } from '../economy/resources';
-import { freeCargo, shipStats, type Ship } from '../ship/ship';
+import { freeCargo, PLATING_ABSORB, shipStats, type Ship } from '../ship/ship';
 import type { StarSystem } from '../world/system';
 
 /**
@@ -42,7 +42,7 @@ const cargoValue = (ship: Ship, system: StarSystem): number =>
 
 /** Damage after plating: each grade of hull plating absorbs a share. */
 export const plated = (ship: Ship, damage: number): number =>
-  Math.max(1, Math.round(damage * (1 - 0.12 * ship.parts.hull)));
+  Math.max(1, Math.round(damage * (1 - PLATING_ABSORB * ship.parts.hull)));
 
 /** How rich the neighbourhood is: rewards follow the gas prices of the system's tier. */
 const scale = (system: StarSystem): number => tierMultiplier(Math.min(5, system.tier + 1) as Tier);

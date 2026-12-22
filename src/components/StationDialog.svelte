@@ -365,6 +365,7 @@
                   ? ''
                   : ' · fitted part is as good'}
               </small>
+              {#if offer.improves}<small class="part-effect">▲ {offer.effect}</small>{/if}
             </span>
             <button disabled={!offer.improves} onclick={() => controller.buyPart(offer.slot)}>
               Buy {offer.name} ({offer.price} cr)

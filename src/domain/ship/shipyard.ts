@@ -10,7 +10,15 @@ import {
   type HullId,
   type ShipLook
 } from './appearance';
-import { shipStats, SLOT_IDS, SLOTS, type Ship, type ShipResult, type SlotId } from './ship';
+import {
+  partEffect,
+  shipStats,
+  SLOT_IDS,
+  SLOTS,
+  type Ship,
+  type ShipResult,
+  type SlotId
+} from './ship';
 import { basePartPrice, isUsefulPart, partName } from './parts';
 
 export const REPAIR_PRICE_PER_POINT = 4;
@@ -141,7 +149,7 @@ export type StationServices = {
     /** The part fitted in each slot. */
     fitted: { slot: SlotId; slotName: string; grade: number; name: string }[];
     /** Parts still for sale here; `improves` is false where the fitted part is as good. */
-    parts: (PartOffer & { improves: boolean })[];
+    parts: (PartOffer & { improves: boolean; effect: string })[];
     /** Hull shapes built here, with their prices. */
     hulls: { id: HullId; name: string; price: number }[];
   } | null;
@@ -165,7 +173,8 @@ export function stationServices(
           })),
           parts: parts.map((offer) => ({
             ...offer,
-            improves: offer.grade > ship.parts[offer.slot]
+            improves: offer.grade > ship.parts[offer.slot],
+            effect: partEffect(ship, offer.slot, offer.grade)
           })),
           hulls: hulls.map((id) => ({ ...HULLS[id] }))
         }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Civilization } from '../economy/civilizations';
-import { createShip, MAX_GRADE, shipStats, SLOT_IDS } from './ship';
+import { createShip, MAX_GRADE, partEffect, shipStats, SLOT_IDS } from './ship';
 import {
   buyPart,
   hullsOffered,
@@ -171,5 +171,12 @@ describe('refit', () => {
       hulls.forEach((h) => seen.add(h));
     }
     expect(seen).toEqual(new Set(HULL_IDS));
+  });
+});
+
+describe('part effects', () => {
+  it('names what a part would change', () => {
+    expect(partEffect(createShip(), 'engine', 1)).toBe('Jump range 22 → 30 ly');
+    expect(partEffect(createShip(), 'cargo', 2)).toBe('Cargo 20 → 50');
   });
 });

@@ -1615,3 +1615,8 @@ button.danger {
 .market .best-known {
   color: #9fd8ff;
 }
+
+.services .part-effect {
+  color: var(--good);
+  font-size: 0.75rem;
+}
