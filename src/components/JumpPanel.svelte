@@ -36,6 +36,9 @@
     {:else if snapshot.selectedScanned && target.system.planets.some((p) => p.civilization || p.moons.some((m) => m.civilization))}
       <p class="jump-prices unknown">Inhabited · dock there to learn its prices</p>
     {/if}
+    {#if snapshot.selectedAnomaly}
+      <p class="jump-anomaly">✺ Sensor echo: an unclaimed anomaly. Be the first to visit.</p>
+    {/if}
     {#each snapshot.booms.filter((b) => b.systemId === target.system.id) as boom (boom.id)}
       <p class="jump-boom">
         📈 Boom: pays ×{boom.factor} for

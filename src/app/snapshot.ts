@@ -25,6 +25,7 @@ import { STREAK_HEAT, streakBonus, type Streak } from '../domain/career/streak';
 import { priceFor } from '../domain/economy/economy';
 import { boomBonus, type Boom } from '../domain/trade/booms';
 import { ACHIEVEMENTS } from '../domain/career/achievements';
+import { anomalyAt } from '../domain/travel/anomalies';
 import {
   dividend,
   MAX_STAKE,
@@ -84,6 +85,8 @@ export type GameSnapshot = {
    * when none was found.
    */
   selectedRoute: { hops: number; next: { id: string; name: string } } | null;
+  /** Whether sensors pick up an unclaimed anomaly in the selected system. */
+  selectedAnomaly: boolean;
   /** Whether the sensors have scanned the selected system; if not, the map hides its details. */
   selectedScanned: boolean;
   /**
@@ -245,6 +248,11 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
         : null,
     jumps,
     selectedJump,
+    selectedAnomaly:
+      selectedJump !== null &&
+      !state.visited.has(selectedJump.system.id) &&
+      isScanned(state, selectedJump.system) &&
+      anomalyAt(state.galaxy.seed, selectedJump.system) !== null,
     selectedRoute:
       selectedJump && state.route && state.route.length >= 2
         ? {

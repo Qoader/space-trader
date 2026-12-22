@@ -483,6 +483,8 @@ describe('anomalies', () => {
         .jumps.find((j) => j.inRange && anomalyAt(seed, j.system));
       if (!target) continue;
       const anomaly = anomalyAt(seed, target.system)!;
+      controller.selectSystem(target.system.id);
+      expect(controller.getSnapshot().selectedAnomaly).toBe(true);
       const before = controller.state.ship.credits;
       controller.jumpTo(target.system.id);
       runFor(controller, JUMP_SECONDS + 0.1);
