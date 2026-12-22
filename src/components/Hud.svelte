@@ -24,6 +24,9 @@
   const pct = (value: number, max: number) => Math.round((value / max) * 100);
   let careerOpen = $state(false);
   let legendOpen = $state(false);
+  /** The political era whose news the captain has read in the career panel. */
+  let newsRead = $state(0);
+  const unreadNews = $derived(snapshot.news.era > newsRead && snapshot.news.items.length > 0);
 
   // The shown credits roll toward the real figure; the test id carries the exact value.
   const shownCredits = new Tween(0, { duration: 650, easing: cubicOut });
@@ -78,6 +81,12 @@
         >
           <span class="faction-flag" aria-hidden="true">{faction.ethosIcon}</span>
           <span class="faction-name">{faction.name}</span>
+          {#if faction.standing.id === 'allied'}<span
+              class="escort-shield"
+              title="Allied: escorts keep pirates away"
+            >
+              🛡
+            </span>{/if}
           <span class="faction-standing" data-testid="standing">
             {faction.standing.name}
           </span>
@@ -142,8 +151,16 @@
       <dd data-testid="cargo">{cargo}/{snapshot.stats.cargoCapacity}</dd>
     </div>
     <div class="career-cell">
-      <button class="career-badge" aria-label="Career" onclick={() => (careerOpen = true)}>
+      <button
+        class="career-badge"
+        aria-label="Career"
+        onclick={() => {
+          careerOpen = true;
+          newsRead = snapshot.news.era;
+        }}
+      >
         <span class="label"><span aria-hidden="true">★</span> Career</span>
+        {#if unreadNews}<span class="news-dot" aria-hidden="true">⚑</span>{/if}
         <span class="value">
           {snapshot.achievements.filter((a) => a.done).length}/{snapshot.achievements.length}
         </span>
@@ -341,6 +358,7 @@
     seed={snapshot.seed}
     holdings={snapshot.holdings}
     factions={snapshot.factions}
+    news={snapshot.news}
     crew={snapshot.crew}
     outposts={snapshot.outposts}
     wages={snapshot.wages}

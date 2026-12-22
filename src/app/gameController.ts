@@ -30,10 +30,12 @@ import {
   saleBonusFor
 } from './state';
 import {
+  eraOf,
   findFaction,
   firstContactReward,
   isIndependent,
   neighbours,
+  newsOfEra,
   type Faction
 } from '../domain/politics/factions';
 import { spaceOf, territoryOf } from '../domain/politics/territory';
@@ -170,7 +172,7 @@ export function createGameController({
    * either way is announced. Returns the change with the faction itself.
    */
   function shiftReputation(factionId: string, delta: number): number {
-    const result = adjustReputation(state.reputation, galaxy, factionId, delta);
+    const result = adjustReputation(state.reputation, galaxy, factionId, delta, eraOf(state.jumps));
     state.reputation = result.reputation;
     for (const { faction, from, to } of result.changes) {
       const before = standingFor(from);
@@ -328,6 +330,12 @@ export function createGameController({
       farthest: Math.round(distance(to.position, { x: 0, y: 0 }))
     });
     state.jumps++;
+    if (eraOf(state.jumps) !== eraOf(state.jumps - 1)) {
+      // A new political era: tell of the wars and pacts among the powers the captain knows.
+      const known = [...state.contacts].map((id) => findFaction(galaxy, id));
+      for (const news of newsOfEra(galaxy, known, eraOf(state.jumps)).slice(0, 4))
+        fx({ kind: 'diplomacy', news });
+    }
     state.stocks = restockSystem(to, seed, state.jumps);
     for (const outpost of state.outposts) {
       const cap = storageOf(outpost.level);
@@ -362,13 +370,12 @@ export function createGameController({
             mood < HOSTILE_BELOW ? 'hostile' : 'wary'
           )
         : null;
-    const enemies = territory
-      ? neighbours(galaxy, territory)
-          .filter((n) => n.relation === 'war')
-          .map((n) => n.faction)
-      : [];
     const skirmish = territory
-      ? skirmishOnArrival(seed, state.jumps, to, territory, enemies)
+      ? skirmishOnArrival(seed, state.jumps, to, territory, () =>
+          neighbours(galaxy, territory, eraOf(state.jumps))
+            .filter((n) => n.relation === 'war')
+            .map((n) => n.faction)
+        )
       : null;
     const wanted = state.bounties.find((b) => b.systemId === to.id);
     state.encounter =

@@ -212,6 +212,10 @@ jumps)`) like contracts, and cleared on arrival. Seeds 3, 4, 10, 11 start with t
 - The map shows rumoured realms only within `RUMOUR_RANGE` of visited systems: each new territory
   shape costs a `claimOf` scan (up to ~250 ms on the dev VM), and an unbounded zoomed-out view
   queued dozens and made mobile e2e time out.
+- Relations change by era (`eraOf(jumps)`, every `ERA_JUMPS` = 40): pass the era to
+  `relationBetween`, `neighbours` and `adjustReputation`. Era 0 keeps the original rolls, so
+  tests on fresh games see the same relations as before; a test that sets `state.jumps` high
+  moves into another era.
 - Independent settlements pay `BLACK_MARKET_BONUS` (+20 %) through `saleBonusFor`, so sale-price
   tests in lawless space see it. Outposts built in no man's land are `untapped` (+50 % output).
 - Factions (`domain/politics/`) are computed from the galaxy, never stored in systems: an empty

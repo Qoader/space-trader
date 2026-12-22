@@ -75,6 +75,8 @@
         return ['rank'];
       case 'gift':
         return ['coin', 1];
+      case 'diplomacy':
+        return [event.news.to === 'war' ? 'bad' : 'herald'];
       case 'warp':
         return ['rank'];
       case 'bounty':

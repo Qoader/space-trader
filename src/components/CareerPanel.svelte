@@ -8,6 +8,7 @@
     seed,
     holdings,
     factions,
+    news,
     crew,
     outposts,
     wages,
@@ -19,6 +20,7 @@
     seed: number;
     holdings: GameSnapshot['holdings'];
     factions: GameSnapshot['factions'];
+    news: GameSnapshot['news'];
     crew: GameSnapshot['crew'];
     outposts: GameSnapshot['outposts'];
     wages: number;
@@ -119,6 +121,36 @@
         </li>
       {/each}
     </ul>
+  {/if}
+
+  <h3>Galactic news · era {news.era + 1}</h3>
+  {#if news.items.length === 0}
+    <p class="news-empty">
+      {news.era === 0 ? 'The powers keep their old treaties.' : 'Quiet borders this era.'} Next era in
+      {news.nextIn} jumps.
+    </p>
+  {:else}
+    <ul class="news-list">
+      {#each news.items as item, i (item.a + item.b)}
+        <li class="news-{item.to}" style:--delay="{i * 70}ms">
+          <span class="news-icon" aria-hidden="true">
+            {item.to === 'war' ? '⚔' : item.to === 'pact' ? '✦' : '☮'}
+          </span>
+          <span>
+            <b style:color={item.aColor}>{item.a}</b>
+            {item.to === 'war'
+              ? 'declared war on'
+              : item.to === 'pact'
+                ? 'signed a pact with'
+                : item.from === 'war'
+                  ? 'made peace with'
+                  : 'broke off its pact with'}
+            <b style:color={item.bColor}>{item.b}</b>
+          </span>
+        </li>
+      {/each}
+    </ul>
+    <p class="news-empty">Next era in {news.nextIn} jumps.</p>
   {/if}
 
   {#if outposts.length > 0}

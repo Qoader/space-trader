@@ -2522,3 +2522,68 @@ button.danger {
     animation: none !important;
   }
 }
+
+/* Galactic news: the wars and pacts of the current era. */
+.news-list {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+}
+.news-list li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.5rem;
+  background: #ffffff08;
+  animation: rise-in 0.4s var(--ease-spring) var(--delay) backwards;
+}
+.news-war {
+  background: linear-gradient(90deg, #ff5a6a22, transparent) !important;
+}
+.news-pact {
+  background: linear-gradient(90deg, #7cf2b01c, transparent) !important;
+}
+.news-icon {
+  font-size: 1rem;
+}
+.news-war .news-icon {
+  color: var(--bad);
+  animation: hostile-throb 1.6s ease-in-out infinite;
+}
+.news-pact .news-icon {
+  color: var(--good);
+}
+.news-empty {
+  margin: 0.2rem 0 0.6rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.career-badge {
+  position: relative;
+}
+.news-dot {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.35rem;
+  display: grid;
+  place-items: center;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: var(--bad);
+  color: #fff;
+  font-size: 0.6rem;
+  box-shadow: 0 0 10px #ff5a6a;
+  animation:
+    rise-in 0.4s var(--ease-spring),
+    hostile-throb 1.4s ease-in-out infinite;
+}
+.escort-shield {
+  font-size: 0.75rem;
+  filter: drop-shadow(0 0 4px var(--gold));
+  animation: crest-float 2.6s ease-in-out infinite;
+}

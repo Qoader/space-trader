@@ -78,7 +78,10 @@ import {
 } from '../domain/crew/crew';
 import {
   claimOf,
+  ERA_JUMPS,
+  eraOf,
   ETHOS_INFO,
+  newsOfEra,
   firstContactReward,
   isCapital,
   neighbours,
@@ -240,6 +243,15 @@ export type GameSnapshot = {
   selectedFaction: (FactionView & { relation: Relation; same: boolean; capital: boolean }) | null;
   /** Every faction met, best standing first. */
   factions: FactionView[];
+  /**
+   * The galaxy's political news: what changed among the powers the captain knows when the
+   * current era began, and how many jumps until the next.
+   */
+  news: {
+    era: number;
+    nextIn: number;
+    items: { a: string; aColor: string; b: string; bColor: string; to: Relation; from: Relation }[];
+  };
   /** Whether sensors pick up an unclaimed anomaly in the selected system. */
   selectedAnomaly: boolean;
   /** Whether the sensors have scanned the selected system; if not, the map hides its details. */
@@ -352,6 +364,23 @@ function factionView(state: GameState, id: string): FactionView {
   };
 }
 
+function newsView(state: GameState): GameSnapshot['news'] {
+  const era = eraOf(state.jumps);
+  const known = [...state.contacts].map((id) => findFaction(state.galaxy, id));
+  return {
+    era,
+    nextIn: (era + 1) * ERA_JUMPS - state.jumps,
+    items: newsOfEra(state.galaxy, known, era).map((n) => ({
+      a: n.a.name,
+      aColor: cssColor(n.a.color),
+      b: n.b.name,
+      bColor: cssColor(n.b.color),
+      from: n.from,
+      to: n.to
+    }))
+  };
+}
+
 function embassyView(
   state: GameState,
   docked: ReturnType<typeof dockedAt>
@@ -363,7 +392,7 @@ function embassyView(
   return {
     faction: factionView(state, faction.id),
     gift: { cost: giftCost(currentSystem(state).tier, reputation), gain: GIFT_GAIN },
-    relations: neighbours(state.galaxy, faction)
+    relations: neighbours(state.galaxy, faction, eraOf(state.jumps))
       .filter((n) => n.relation !== 'neutral')
       .map((n) => ({
         name: n.faction.name,
@@ -408,11 +437,16 @@ function selectedFactionView(
   const local = localTerritory(state);
   return {
     ...factionView(state, faction.id),
-    relation: local ? relationBetween(state.galaxy.seed, local, faction) : 'neutral',
+    relation: local
+      ? relationBetween(state.galaxy.seed, local, faction, eraOf(state.jumps))
+      : 'neutral',
     same: local?.id === faction.id,
     capital: isCapital(state.galaxy, system)
   };
 }
+
+/** Standing below which the HUD warns that stakes sold by that faction are at risk. */
+const WARY_WARNING = -10;
 
 /** Lifetime profit past which the captain is no longer new, and gets no trading hints. */
 const NEW_CAPTAIN_PROFIT = 600;
@@ -429,6 +463,17 @@ function hintFor(state: GameState): GameSnapshot['hint'] {
     (c) => c.toSystemId === state.systemId && cargoOf(state.ship, c.resource) >= c.qty
   );
   if (deliverHere && !docked) return { icon: '▣', text: 'Dock at a settlement here to deliver' };
+  // Stakes at risk: a power that grows wary may soon seize what it sold.
+  const atRisk = state.holdings.find(
+    (h) => h.factionId && reputationWith(state.reputation, h.factionId) < WARY_WARNING
+  );
+  if (atRisk) {
+    const faction = findFaction(state.galaxy, atRisk.factionId);
+    return {
+      icon: '⚠',
+      text: `The ${faction.name} grows wary: turn hostile and it seizes your stakes`
+    };
+  }
   const full = state.outposts.find((o) => storedAt(o, state.jumps) >= storageOf(o.level));
   if (full && full.systemId !== state.systemId)
     return { icon: '⚒', text: `${full.planetName} outpost is full: fly back to collect` };
@@ -597,6 +642,7 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
         ? spaceView(state, selectedJump.system)
         : null,
     selectedFaction: selectedFactionView(state, selectedJump?.system ?? null),
+    news: newsView(state),
     factions: Object.keys(state.reputation)
       .map((id) => factionView(state, id))
       .sort((a, b) => b.reputation - a.reputation),

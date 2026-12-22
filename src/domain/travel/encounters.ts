@@ -193,18 +193,21 @@ export const SKIRMISH_CHANCE = 0.18;
 /**
  * A border skirmish met on arrival in the space of a faction at war: its patrol trades fire with
  * an enemy raider. Joining in is a fight against the raider, for the patrol's reward; slipping
- * away costs nothing. Rolled on its own stream.
+ * away costs nothing. Rolled on its own stream; `enemiesOf` is called only when the roll hits.
  */
 export function skirmishOnArrival(
   seed: number,
   jumps: number,
   system: StarSystem,
   ally: { id: string; name: string },
-  enemies: readonly { id: string; name: string }[]
+  enemiesOf: () => readonly { id: string; name: string }[]
 ): Encounter | null {
-  if (jumps <= QUIET_JUMPS || enemies.length === 0) return null;
+  if (jumps <= QUIET_JUMPS) return null;
   const random = createRandom(hashSeed(seed, 'skirmish', jumps, system.id));
   if (!random.chance(SKIRMISH_CHANCE)) return null;
+  // Asked only now: finding a faction's enemies costs a scan of its neighbours.
+  const enemies = enemiesOf();
+  if (enemies.length === 0) return null;
   const enemy = random.pick(enemies);
   return {
     kind: 'skirmish',

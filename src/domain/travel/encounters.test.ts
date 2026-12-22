@@ -19,11 +19,11 @@ describe('border skirmishes', () => {
   it('strike now and then where a faction is at war, never before the quiet jumps', () => {
     const ally = { id: 'r1_0', name: 'Ally' };
     const enemy = { id: 'r1_1', name: 'Enemy' };
-    expect(skirmishOnArrival(1, QUIET_JUMPS, system, ally, [enemy])).toBeNull();
-    expect(skirmishOnArrival(1, 10, system, ally, [])).toBeNull();
+    expect(skirmishOnArrival(1, QUIET_JUMPS, system, ally, () => [enemy])).toBeNull();
+    for (let j = 3; j < 40; j++) expect(skirmishOnArrival(1, j, system, ally, () => [])).toBeNull();
     let met = 0;
     for (let j = QUIET_JUMPS + 1; j < 400; j++) {
-      const found = skirmishOnArrival(1, j, system, ally, [enemy]);
+      const found = skirmishOnArrival(1, j, system, ally, () => [enemy]);
       if (!found) continue;
       met++;
       expect(found).toMatchObject({ kind: 'skirmish', allyId: 'r1_0', enemyId: 'r1_1' });

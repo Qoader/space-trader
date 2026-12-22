@@ -22,6 +22,7 @@ import type { Reputation, Standing } from '../domain/politics/reputation';
 import {
   BLACK_MARKET_BONUS,
   factionOf,
+  type PoliticalNews,
   isIndependent,
   type Faction
 } from '../domain/politics/factions';
@@ -58,6 +59,7 @@ export type FxEvent = { id: number } & (
   | { kind: 'seized'; faction: Faction; holdings: Holding[]; value: number }
   | { kind: 'contact'; faction: Faction; credits: number }
   | { kind: 'gift'; faction: Faction; cost: number }
+  | { kind: 'diplomacy'; news: PoliticalNews }
   | { kind: 'battle'; outcome: BattleOutcome; foe: string; credits: number }
   | {
       kind: 'outpost';

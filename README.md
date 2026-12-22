@@ -123,7 +123,9 @@ you pay an amnesty fee. Allies send escorts: pirates rarely trouble you in their
 war, an arrival may land in a border skirmish: join its patrol against the enemy's raider for a
 reward and standing (the enemy's foes like you better too), or slip away. Only
 allies may buy refinery stakes, and a faction you turn hostile to seizes every stake it sold you.
-Every faction settlement has an embassy: it shows the power's
+Politics move on: every 40 jumps a new era begins, wars break
+out and pacts form between neighbours, and the career panel's galactic news tells what changed
+among the powers you know. Every faction settlement has an embassy: it shows the power's
 standing, size and wars and pacts, and takes gifts that buy standing, dearer the warmer it is.
 The galaxy map draws wars (red fronts, crossed swords) and pacts (green threads) between charted
 powers. The first time you enter a power's territory its envoys pay for your star charts (first contact,

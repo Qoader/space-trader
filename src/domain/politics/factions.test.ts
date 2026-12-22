@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   capitalOf,
   claimOf,
+  ERA_JUMPS,
+  eraOf,
+  newsOfEra,
   isCapital,
   factionOf,
   factionsNear,
@@ -113,6 +116,26 @@ describe('factions', () => {
       expect(y).toBeGreaterThanOrEqual(shape.bounds.y0);
       expect(y).toBeLessThanOrEqual(shape.bounds.y1);
     }
+  });
+
+  it('change their relations from era to era, keeping the first era’s', () => {
+    const galaxy = generateGalaxy(3);
+    const home = findFaction(galaxy, 'r0_0');
+    const around = neighbours(galaxy, home);
+    expect(neighbours(galaxy, home, 0)).toEqual(around);
+    let changed = 0;
+    for (let era = 1; era <= 6; era++) {
+      const news = newsOfEra(galaxy, [home], era);
+      for (const n of news) {
+        expect(n.from).not.toBe(n.to);
+        expect(relationBetween(3, n.a, n.b, era)).toBe(n.to);
+        expect(relationBetween(3, n.b, n.a, era - 1)).toBe(n.from);
+      }
+      changed += news.length;
+    }
+    expect(changed).toBeGreaterThan(0);
+    expect(eraOf(ERA_JUMPS - 1)).toBe(0);
+    expect(eraOf(ERA_JUMPS)).toBe(1);
   });
 
   it('relate symmetrically, and only to neighbours', () => {

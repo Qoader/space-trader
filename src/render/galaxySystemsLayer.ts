@@ -8,6 +8,7 @@ const ALLIED_AT = STANDINGS.at(-1)!.min;
 import { drawGalaxySystems, type MapTerritory, type WorldRect } from './draw/galaxyView';
 import type { Faction } from '../domain/politics/factions';
 import { territoryShape } from '../domain/politics/territory';
+import { eraOf } from '../domain/politics/factions';
 import { worldToScreen } from './viewport';
 import { screenToWorld, type Viewport } from './viewport';
 
@@ -59,7 +60,7 @@ export function createGalaxySystemsLayer() {
       const p = worldToScreen(viewport, shape.label);
       text.position.set(p.x, p.y);
       text.scale.set(Math.min(1.6, Math.max(0.8, width / 260)));
-      text.alpha = charted ? 0.6 : 0.42;
+      text.alpha = charted ? 0.72 : 0.45;
       text.visible = true;
     }
   };
@@ -68,7 +69,7 @@ export function createGalaxySystemsLayer() {
   let pending: Faction[] = [];
   /** What the drawing depends on besides the viewport: the fog and the known prices. */
   const version = (state: GameState) =>
-    `${fogVersion(state)}|${state.visited.size}|${state.known.size}|${state.outposts.length}|${Object.entries(
+    `${fogVersion(state)}|${eraOf(state.jumps)}|${state.visited.size}|${state.known.size}|${state.outposts.length}|${Object.entries(
       state.reputation
     )
       .filter(([, value]) => value < HOSTILE_BELOW || value >= ALLIED_AT)

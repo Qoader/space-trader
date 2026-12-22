@@ -3,7 +3,7 @@ import { systemOuterRadius } from '../domain/world/system';
 import { isBlackHole } from '../domain/travel/singularities';
 import { planetPosition } from '../domain/world/bodies';
 import type { GameController } from '../app/gameController';
-import { currentSystem } from '../app/state';
+import { currentSystem, localTerritory } from '../app/state';
 import { createCameraRig } from './cameraRig';
 import { drawGalaxyView } from './draw/galaxyView';
 import { createGalaxySystemsLayer } from './galaxySystemsLayer';
@@ -11,6 +11,7 @@ import { drawShip } from './draw/ship';
 import { drawStarfield } from './draw/starfield';
 import { drawSystemView } from './draw/systemView';
 import { createAmbientShips } from './draw/ambientShips';
+import { claimOf, hasClaim, nearbyFactions } from '../domain/politics/factions';
 import { attachGestures, createGestureRecognizer } from './gestures';
 import { planetAt, systemAt } from './hitTest';
 import { COLORS } from './palette';
@@ -55,6 +56,21 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
   // Events already queued when the view opens were celebrated before.
   let lastFx = state.fx.at(-1)?.id ?? 0;
   let lastSystemId = state.systemId;
+
+  /**
+   * Works out, one per frame, the claims of the powers around the ship's territory, so a sale's
+   * spillover or a skirmish never stalls on them later. Stops once they are all known.
+   */
+  let warmedFor = '';
+  function warmPolitics() {
+    if (warmedFor === state.systemId) return;
+    const territory = localTerritory(state);
+    const cold = territory
+      ? nearbyFactions(state.galaxy, territory).find((f) => !hasClaim(state.galaxy, f))
+      : undefined;
+    if (cold) claimOf(state.galaxy, cold);
+    else warmedFor = state.systemId;
+  }
 
   /** Bursts for the events the controller queued since the last frame. */
   function emitForEvents(scale: number) {
@@ -169,6 +185,7 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
     if (app.canvas.dataset.target !== target) app.canvas.dataset.target = target;
     const orbiting = state.mode.kind === 'orbiting' ? state.mode.planetId : '';
     if (app.canvas.dataset.orbiting !== orbiting) app.canvas.dataset.orbiting = orbiting;
+    warmPolitics();
     if (state.view === 'galaxy') {
       systems.show(state, viewport, app.screen.width, app.screen.height);
       ambient.hide();
