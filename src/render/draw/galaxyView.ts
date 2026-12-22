@@ -268,6 +268,7 @@ export function territoriesInView(
   const radius = Math.hypot(rect.x1 - rect.x0, rect.y1 - rect.y0) / 2;
   const territories: MapTerritory[] = [];
   const pending: Faction[] = [];
+  const visited = [...state.visited].map((id) => findSystem(state.galaxy, id).position);
   for (const faction of factionsNear(state.galaxy, centre, radius)) {
     const { centre: c, radius: r } = faction.realm;
     const reach = r * FRONTIER_REACH;
@@ -278,6 +279,8 @@ export function territoriesInView(
       c.y - reach > rect.y1
     )
       continue;
+    // Only realms that word of mouth reaches: near somewhere the captain has been.
+    if (!visited.some((p) => Math.hypot(p.x - c.x, p.y - c.y) < reach + RUMOUR_RANGE)) continue;
     const shape = cachedTerritoryShape(state.galaxy, faction);
     if (!shape) {
       pending.push(faction);
