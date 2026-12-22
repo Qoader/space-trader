@@ -34,6 +34,7 @@ export type FxEvent = { id: number } & (
   | { kind: 'contract'; contract: Contract; profit: number }
   | { kind: 'expired'; contract: Contract }
   | { kind: 'jump' }
+  | { kind: 'achievement'; name: string; detail: string; icon: string; xp: number }
   | { kind: 'anomaly'; anomaly: Anomaly; systemName: string }
   | { kind: 'dividend'; amount: number }
   | { kind: 'stake'; holding: Holding }
@@ -84,6 +85,8 @@ export type GameState = {
   contracts: Contract[];
   /** Contracts posted at the current system's settlements, by planet, filled on first docking. */
   offers: Record<string, Contract[]>;
+  /** Ids of the achievements earned. */
+  achievements: Set<string>;
   /** Stakes in refineries: each pays a dividend on every jump. */
   holdings: Holding[];
   /** Market booms running across the galaxy. */

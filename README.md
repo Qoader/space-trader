@@ -67,6 +67,9 @@ Producing settlements sell stakes in their refinery, in five levels: each pays a
 every jump you make, wherever you are (shown as +N/j under your credits). Richer refineries
 cost more and pay more; a stake pays for itself in about 20–35 jumps.
 
+Achievements are one-off feats beside the career goals (a 500 cr sale, a 5-sale streak, a rush
+delivery, three stakes, a full stake…): each pays experience once and shows in the career panel.
+
 About one system in ten holds an anomaly (a relic, a pulsar survey, a lost archive, battle
 wreckage): sensors mark it on the map with a violet glint, and the first visit claims it for
 credits and experience, richer in outer tiers.

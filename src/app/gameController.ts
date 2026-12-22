@@ -45,6 +45,7 @@ import { cachesFor, collectCache } from '../domain/travel/caches';
 import { boomBonus, boomEnded, rollBoom } from '../domain/trade/booms';
 import { planRoute } from '../domain/travel/route';
 import { anomalyAt } from '../domain/travel/anomalies';
+import { newAchievements } from '../domain/career/achievements';
 import { MAX_STAKE, stakeCost, totalDividends } from '../domain/economy/investments';
 import { shipStats } from '../domain/ship/ship';
 
@@ -100,6 +101,25 @@ export function createGameController({
     if (result.credits > 0)
       state.ship = { ...state.ship, credits: state.ship.credits + result.credits };
     for (const event of result.events) fx(event);
+    checkAchievements();
+  }
+
+  /** Awards any achievement just earned; each pays experience, which may promote in turn. */
+  function checkAchievements() {
+    const earned = newAchievements(state.achievements, {
+      stats: state.career.stats,
+      streak: state.streak.count,
+      stakes: state.holdings.length,
+      topStake: Math.max(0, ...state.holdings.map((h) => h.level)),
+      credits: state.ship.credits
+    });
+    if (earned.length === 0) return;
+    for (const achievement of earned) {
+      state.achievements.add(achievement.id);
+      const { name, detail, icon, xp } = achievement;
+      fx({ kind: 'achievement', name, detail, icon, xp });
+    }
+    progress({ xp: earned.reduce((sum, a) => sum + a.xp, 0) });
   }
 
   /** What sales of `resource` pay on top of the market price: rank, streak and any boom here. */
@@ -443,7 +463,10 @@ export function createGameController({
       const profit = Math.max(0, Math.round(contract.reward - cost));
       fx({ kind: 'contract', contract, profit });
       countSale();
-      progress({ stats: { contracts: 1, profit }, xp: profit + 50 * contract.hops });
+      progress({
+        stats: { contracts: 1, rushes: contract.rush ? 1 : 0, profit },
+        xp: profit + 50 * contract.hops
+      });
       say(`Contract fulfilled: ${contract.reward} cr.`);
     },
     /** Answers the encounter met on arrival: accept (pay, salvage, answer) or refuse (run, leave). */
@@ -455,7 +478,7 @@ export function createGameController({
       state.ship = result.ship;
       state.encounter = null;
       fx({ kind: 'notice', tone: result.tone, title: result.title, detail: result.detail });
-      if (result.xp > 0) progress({ xp: result.xp });
+      progress({ stats: { encounters: result.rescued ? 0 : 1 }, xp: result.xp });
       say(null);
     },
     dismissMessage: () => say(null)

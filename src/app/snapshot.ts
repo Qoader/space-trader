@@ -24,6 +24,7 @@ import { jumpsLeft, type Contract } from '../domain/trade/contracts';
 import { STREAK_HEAT, streakBonus, type Streak } from '../domain/career/streak';
 import { priceFor } from '../domain/economy/economy';
 import { boomBonus, type Boom } from '../domain/trade/booms';
+import { ACHIEVEMENTS } from '../domain/career/achievements';
 import {
   dividend,
   MAX_STAKE,
@@ -121,6 +122,8 @@ export type GameSnapshot = {
   })[];
   /** Contracts posted where the ship is docked (settlements only). */
   offers: (Contract & { jumpsLeft: number })[];
+  /** Every achievement, earned or not, in order. */
+  achievements: { id: string; name: string; detail: string; icon: string; done: boolean }[];
   /** Stakes owned, and what they pay per jump altogether. */
   holdings: Holding[];
   income: number;
@@ -280,6 +283,13 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
     offers: (docked ? (state.offers[docked.planet.id] ?? []) : []).map((c) => ({
       ...c,
       jumpsLeft: jumpsLeft(c, state.jumps)
+    })),
+    achievements: ACHIEVEMENTS.map(({ id, name, detail, icon }) => ({
+      id,
+      name,
+      detail,
+      icon,
+      done: state.achievements.has(id)
     })),
     holdings: state.holdings,
     income: totalDividends(state.holdings),

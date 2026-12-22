@@ -14,7 +14,7 @@ import { MAX_STAKE, type Holding } from '../domain/economy/investments';
 import { RESOURCE_IDS } from '../domain/economy/resources';
 
 /** Bump when `SavedGame` or anything it holds (e.g. `Ship`) changes shape. */
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 16;
 
 /**
  * A game session as stored between visits: the whole state except the galaxy, which is rebuilt
@@ -45,6 +45,7 @@ export type SavedGame = {
   caches: Cache[];
   booms: Boom[];
   holdings: Holding[];
+  achievements: string[];
 };
 
 export function saveGame(state: GameState): SavedGame {
@@ -71,7 +72,8 @@ export function saveGame(state: GameState): SavedGame {
     encounter: state.encounter,
     caches: state.caches,
     booms: state.booms,
-    holdings: state.holdings
+    holdings: state.holdings,
+    achievements: [...state.achievements]
   };
 }
 
@@ -120,9 +122,18 @@ function isCareer(value: unknown): value is Career {
   const { stats, levels } = value;
   return (
     isRecord(stats) &&
-    ['profit', 'sales', 'visited', 'farthest', 'parts', 'contracts', 'bestSale', 'anomalies'].every(
-      (key) => isNumber(stats[key])
-    ) &&
+    [
+      'profit',
+      'sales',
+      'visited',
+      'farthest',
+      'parts',
+      'contracts',
+      'bestSale',
+      'anomalies',
+      'rushes',
+      'encounters'
+    ].every((key) => isNumber(stats[key])) &&
     isRecord(levels) &&
     TRACK_IDS.every((id) => Number.isInteger(levels[id]) && (levels[id] as number) >= 0)
   );
@@ -158,6 +169,9 @@ const isBoom = (value: unknown): value is Boom =>
   ['red', 'green', 'blue'].includes(value.colour as string) &&
   isNumber(value.factor) &&
   isNumber(value.expires);
+
+const isStringArray = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === 'string');
 
 const isHolding = (value: unknown): value is Holding =>
   isRecord(value) &&
@@ -219,6 +233,7 @@ export function parseSave(text: string | null): SavedGame | null {
     Array.isArray(value.booms) &&
     value.booms.every(isBoom) &&
     Array.isArray(value.holdings) &&
-    value.holdings.every(isHolding);
+    value.holdings.every(isHolding) &&
+    isStringArray(value.achievements);
   return valid ? (value as SavedGame) : null;
 }

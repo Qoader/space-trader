@@ -226,6 +226,7 @@
     seed={snapshot.seed}
     holdings={snapshot.holdings}
     income={snapshot.income}
+    achievements={snapshot.achievements}
     onClose={() => (careerOpen = false)}
   />
 {/if}

@@ -1858,3 +1858,72 @@ button.danger {
   font-size: 0.72rem;
   font-style: normal;
 }
+
+/* Achievements */
+.medals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.medals li {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid #1d2648;
+  border-radius: 0.5rem;
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+.medals li.done {
+  border-color: var(--gold);
+  background: linear-gradient(100deg, #3a2a0a88, #0e142888);
+  opacity: 1;
+  filter: none;
+}
+.medals strong {
+  display: block;
+  font-size: 0.75rem;
+}
+.medals small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.65rem;
+}
+.medal-icon {
+  font-size: 1.1rem;
+}
+.fx-medal {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 2px solid var(--gold);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff3c4, #c9952e 70%);
+  box-shadow: 0 0 18px #ffd36e88;
+  font-size: 1.2rem;
+  animation: medal-spin 0.9s var(--ease-spring);
+}
+@keyframes medal-spin {
+  from {
+    transform: rotateY(540deg) scale(0.3);
+  }
+  to {
+    transform: rotateY(0) scale(1);
+  }
+}
+.fx-banner.fx-achievement {
+  border-color: var(--gold);
+}
+.fx-achievement .fx-text small {
+  color: var(--gold);
+}
+.fx-achievement .fx-detail {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-style: normal;
+}

@@ -124,6 +124,14 @@
             <strong>{event.contract.qty} {RESOURCES[event.contract.resource].name}</strong>
           </span>
           <span class="fx-reward">+{fmt(event.contract.reward)} cr</span>
+        {:else if event.kind === 'achievement'}
+          <span class="fx-medal" aria-hidden="true">{event.icon}</span>
+          <span class="fx-text">
+            <small>Achievement</small>
+            <strong>{event.name}</strong>
+            <em class="fx-detail">{event.detail}</em>
+          </span>
+          <span class="fx-reward">+{fmt(event.xp)} xp</span>
         {:else if event.kind === 'anomaly'}
           {@const info = ANOMALY_INFO[event.anomaly.kind]}
           <span class="fx-burst" aria-hidden="true">

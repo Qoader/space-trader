@@ -7,11 +7,13 @@
     seed,
     holdings,
     income,
+    achievements,
     onClose
   }: {
     career: GameSnapshot['career'];
     seed: number;
     holdings: GameSnapshot['holdings'];
+    achievements: GameSnapshot['achievements'];
     income: number;
     onClose: () => void;
   } = $props();
@@ -119,6 +121,19 @@
       {/each}
     </ul>
   {/if}
+
+  <h3>Achievements · {achievements.filter((a) => a.done).length}/{achievements.length}</h3>
+  <ul class="medals">
+    {#each achievements as medal (medal.id)}
+      <li class:done={medal.done} title="{medal.name}: {medal.detail}">
+        <span class="medal-icon" aria-hidden="true">{medal.icon}</span>
+        <span>
+          <strong>{medal.name}</strong>
+          <small>{medal.detail}</small>
+        </span>
+      </li>
+    {/each}
+  </ul>
 
   <h3>Log</h3>
   <dl class="career-stats">

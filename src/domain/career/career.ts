@@ -25,6 +25,10 @@ export type CareerStats = {
   bestSale: number;
   /** Anomalies found. */
   anomalies: number;
+  /** Rush contracts delivered. */
+  rushes: number;
+  /** Encounters come through without needing a rescue. */
+  encounters: number;
 };
 
 export const TRACK_IDS = ['trade', 'explore', 'frontier'] as const;
@@ -145,7 +149,9 @@ export function newCareer(): Career {
       parts: 0,
       contracts: 0,
       bestSale: 0,
-      anomalies: 0
+      anomalies: 0,
+      rushes: 0,
+      encounters: 0
     },
     xp: 0,
     levels: { trade: 0, explore: 0, frontier: 0 }

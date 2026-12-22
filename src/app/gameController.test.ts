@@ -280,6 +280,21 @@ describe('career', () => {
     // The goal's reward is paid on top of the sale.
     expect(ship.credits).toBeGreaterThan(credits + career.stats.profit);
   });
+
+  it('awards achievements once, for their experience', () => {
+    const controller = createGameController({ seed: 1 });
+    controller.dock();
+    const gas = producedGas(controller);
+    controller.state.ship = { ...controller.state.ship, cargo: { [gas]: 60 }, paid: { [gas]: 1 } };
+    controller.sell(gas, 30);
+    controller.sell(gas, 30);
+    const snapshot = controller.getSnapshot();
+    expect(snapshot.achievements.find((a) => a.id === 'first-profit')!.done).toBe(true);
+    const medals = snapshot.fx.filter(
+      (e) => e.kind === 'achievement' && e.name === 'Open for business'
+    );
+    expect(medals).toHaveLength(1);
+  });
 });
 
 describe('contracts', () => {

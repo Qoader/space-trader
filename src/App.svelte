@@ -61,6 +61,8 @@
         return ['cooled'];
       case 'boom':
         return ['discovery'];
+      case 'achievement':
+        return ['goal'];
       case 'anomaly':
         return ['rank'];
       case 'dividend':
