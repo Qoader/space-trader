@@ -22,7 +22,15 @@ export type Encounter =
   | { kind: 'storm'; damage: number }
   | { kind: 'beacon'; reward: number; risk: number }
   | { kind: 'patrol'; factionId: string; factionName: string; fine: number }
-  | { kind: 'wanted'; bountyId: string; target: string; reward: number };
+  | { kind: 'wanted'; bountyId: string; target: string; reward: number }
+  | {
+      kind: 'skirmish';
+      allyId: string;
+      allyName: string;
+      enemyId: string;
+      enemyName: string;
+      reward: number;
+    };
 
 export type EncounterChoice = 'accept' | 'refuse';
 
@@ -179,6 +187,35 @@ export function patrolOnArrival(
   };
 }
 
+/** Chance that an arrival in the space of a faction at war drops into a border skirmish. */
+export const SKIRMISH_CHANCE = 0.18;
+
+/**
+ * A border skirmish met on arrival in the space of a faction at war: its patrol trades fire with
+ * an enemy raider. Joining in is a fight against the raider, for the patrol's reward; slipping
+ * away costs nothing. Rolled on its own stream.
+ */
+export function skirmishOnArrival(
+  seed: number,
+  jumps: number,
+  system: StarSystem,
+  ally: { id: string; name: string },
+  enemies: readonly { id: string; name: string }[]
+): Encounter | null {
+  if (jumps <= QUIET_JUMPS || enemies.length === 0) return null;
+  const random = createRandom(hashSeed(seed, 'skirmish', jumps, system.id));
+  if (!random.chance(SKIRMISH_CHANCE)) return null;
+  const enemy = random.pick(enemies);
+  return {
+    kind: 'skirmish',
+    allyId: ally.id,
+    allyName: ally.name,
+    enemyId: enemy.id,
+    enemyName: enemy.name,
+    reward: Math.round((random.range(120, 240) * scale(system)) / 10) * 10
+  };
+}
+
 export const RESCUE_DETAIL = `Hull breached! A tug hauled you in: cargo lost, ${RESCUE_FEE * 100}% of your credits paid.`;
 
 /** Plays out the captain's choice. `random` decides risks; pass a seeded stream. */
@@ -191,6 +228,16 @@ export function resolveEncounter(
   switch (encounter.kind) {
     case 'wanted':
       return fail(choice === 'accept' ? 'Hunting a bounty means a fight.' : 'Let them go.');
+    case 'skirmish':
+      if (choice === 'accept') return fail('Joining a skirmish means a fight.');
+      return {
+        ok: true,
+        ship,
+        tone: 'neutral',
+        title: 'Slipped away',
+        detail: `You left the ${encounter.allyName} and the ${encounter.enemyName} to their war.`,
+        rescued: false
+      };
     case 'patrol': {
       if (choice === 'refuse') return fail('Refusing a patrol means a fight.');
       if (ship.credits < encounter.fine) return fail('Not enough credits to pay the fine.');

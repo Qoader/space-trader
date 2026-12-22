@@ -118,7 +118,9 @@ Allied: profitable sales, deliveries, parts bought and the deed a faction's etho
 fighting pirates in its space, charting its systems, its contracts) raise it, and every change
 spills over: half to its pact partners, minus half to its enemies. Better standing pays more for
 imports, posts richer contracts and discounts parts; a hostile faction bans you from docking until
-you pay an amnesty fee. Allies send escorts: pirates rarely trouble you in their space. Only
+you pay an amnesty fee. Allies send escorts: pirates rarely trouble you in their space. In the space of a faction at
+war, an arrival may land in a border skirmish: join its patrol against the enemy's raider for a
+reward and standing (the enemy's foes like you better too), or slip away. Only
 allies may buy refinery stakes, and a faction you turn hostile to seizes every stake it sold you.
 The first time you enter a power's territory its envoys pay for your star charts (first contact,
 richer further out). The map's "?" button opens a legend of its marks.

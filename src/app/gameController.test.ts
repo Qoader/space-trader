@@ -601,6 +601,48 @@ describe('first contact', () => {
   });
 });
 
+describe('border skirmishes in play', () => {
+  it('fights the enemy raider for the ally, whose standing rises', () => {
+    const controller = createGameController({ seed: 1 });
+    controller.state.reputation = { r0_0: 10 };
+    controller.state.encounter = {
+      kind: 'skirmish',
+      allyId: 'r0_0',
+      allyName: 'Home',
+      enemyId: 'r1_1',
+      enemyName: 'Raiders',
+      reward: 300
+    };
+    controller.resolveEncounter('accept');
+    expect(controller.state.encounter).toBeNull();
+    const battle = controller.state.battle!;
+    expect(battle).toMatchObject({ allyId: 'r0_0', factionId: 'r1_1', bounty: 300 });
+    controller.state.battle = { ...battle, foe: { ...battle.foe, hull: 1, shield: 0 } };
+    for (let i = 0; i < 30 && !controller.state.battle?.outcome; i++)
+      controller.battleAction('fire');
+    expect(controller.state.battle?.outcome).toBe('won');
+    expect(controller.state.reputation.r0_0).toBeGreaterThan(10);
+    expect(controller.state.reputation.r1_1).toBeLessThan(0);
+  });
+
+  it('lets the captain slip away for nothing', () => {
+    const controller = createGameController({ seed: 1 });
+    const credits = controller.state.ship.credits;
+    controller.state.encounter = {
+      kind: 'skirmish',
+      allyId: 'r0_0',
+      allyName: 'Home',
+      enemyId: 'r1_1',
+      enemyName: 'Raiders',
+      reward: 300
+    };
+    controller.resolveEncounter('refuse');
+    expect(controller.state.encounter).toBeNull();
+    expect(controller.state.battle).toBeNull();
+    expect(controller.state.ship.credits).toBe(credits);
+  });
+});
+
 describe('lawless space', () => {
   it('pays a black-market premium at independent worlds and shows the danger in the HUD', () => {
     const controller = createGameController({ seed: 1 });

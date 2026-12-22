@@ -50,6 +50,8 @@ export type Battle = {
   bounty: number;
   /** The faction whose space it is (pirates) or whose patrol it is. */
   factionId: string | null;
+  /** In a border skirmish, the faction fought for: a win raises its standing. */
+  allyId?: string;
   /** The last round's events, to animate. */
   events: BattleEvent[];
   /** Set once it is over; the dialog shows the result until dismissed. */

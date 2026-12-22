@@ -33,6 +33,7 @@ import {
   findFaction,
   firstContactReward,
   isIndependent,
+  neighbours,
   type Faction
 } from '../domain/politics/factions';
 import { spaceOf, territoryOf } from '../domain/politics/territory';
@@ -62,6 +63,7 @@ import {
   encounterOnArrival,
   patrolOnArrival,
   rescue,
+  skirmishOnArrival,
   RESCUE_DETAIL,
   resolveEncounter,
   type EncounterChoice,
@@ -358,6 +360,14 @@ export function createGameController({
             mood < HOSTILE_BELOW ? 'hostile' : 'wary'
           )
         : null;
+    const enemies = territory
+      ? neighbours(galaxy, territory)
+          .filter((n) => n.relation === 'war')
+          .map((n) => n.faction)
+      : [];
+    const skirmish = territory
+      ? skirmishOnArrival(seed, state.jumps, to, territory, enemies)
+      : null;
     const wanted = state.bounties.find((b) => b.systemId === to.id);
     state.encounter =
       (wanted && {
@@ -367,6 +377,7 @@ export function createGameController({
         reward: wanted.reward
       }) ??
       patrol ??
+      skirmish ??
       encounter;
     state.caches = cachesFor(seed, to, state.jumps, state.ship);
     const planet = outermostPlanet(to);
@@ -834,6 +845,26 @@ export function createGameController({
         state.battle = { ...battle, bountyId: bounty.id };
         return say(null);
       }
+      if (choice === 'accept' && encounter.kind === 'skirmish') {
+        // Joining a skirmish: a fight against the enemy's raider, for the patrol's reward.
+        const random = createRandom(hashSeed(seed, 'foe', state.jumps));
+        const crew = crewBonus(state.crew);
+        const foe = makeFoe(
+          random,
+          'patrol',
+          currentSystem(state).tier,
+          `${encounter.enemyName} raider`
+        );
+        const battle = startBattle(state.ship, foe, {
+          bounty: encounter.reward,
+          escape: Math.min(0.95, 0.4 + 0.1 * state.ship.parts.engine + crew.escape),
+          factionId: encounter.enemyId,
+          boost: { attack: crew.attack, shield: crew.shield, dodge: crew.escape / 2 }
+        });
+        state.battle = { ...battle, allyId: encounter.allyId };
+        state.encounter = null;
+        return say(null);
+      }
       if (choice === 'refuse' && (encounter.kind === 'pirates' || encounter.kind === 'patrol')) {
         // Refusing pirates or a patrol means a fight.
         const random = createRandom(hashSeed(seed, 'foe', state.jumps));
@@ -905,6 +936,8 @@ export function createGameController({
         // Pirates downed please the local power; downing a patrol angers its own.
         const rep = pirates ? (militarist ? 8 : 4) : -8;
         if (factionId) shiftReputation(factionId, outcome === 'won' ? rep : rep / 2);
+        // A skirmish won for an ally: its standing rises on top of the spillover.
+        if (result.battle.allyId) shiftReputation(result.battle.allyId, outcome === 'won' ? 6 : 3);
         train('gunner', outcome === 'won' ? 60 : 30);
         progress({ encounters: 1, victories: 1 });
       } else if (outcome === 'lost') {

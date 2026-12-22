@@ -271,6 +271,7 @@ const ENCOUNTER_KINDS: readonly unknown[] = [
   'storm',
   'beacon',
   'patrol',
+  'skirmish',
   'wanted'
 ];
 

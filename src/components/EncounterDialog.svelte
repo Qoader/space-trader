@@ -21,7 +21,8 @@
     storm: '⚡',
     beacon: '◉',
     patrol: '⚑',
-    wanted: '☠'
+    wanted: '☠',
+    skirmish: '⚔'
   };
   const TITLES: Record<Encounter['kind'], string> = {
     pirates: 'Pirates!',
@@ -29,7 +30,8 @@
     storm: 'Ion storm',
     beacon: 'Distress beacon',
     patrol: 'Faction patrol',
-    wanted: 'Wanted captain'
+    wanted: 'Wanted captain',
+    skirmish: 'Border skirmish'
   };
 </script>
 
@@ -91,6 +93,18 @@
       <button onclick={() => controller.resolveEncounter('refuse')}>Not now</button>
       <button class="primary danger" onclick={() => controller.resolveEncounter('accept')}>
         ⚔ Claim the bounty <small>{encounter.reward.toLocaleString('en-US')} cr</small>
+      </button>
+    </div>
+  {:else if encounter.kind === 'skirmish'}
+    <p>
+      Tracer fire lights the jump point: a <strong>{encounter.allyName}</strong> patrol is pinned
+      down by a <strong>{encounter.enemyName}</strong> raider.
+      <em>“Any ship, any flag: help us and the reward is yours!”</em>
+    </p>
+    <div class="encounter-actions">
+      <button onclick={() => controller.resolveEncounter('refuse')}>Slip away</button>
+      <button class="primary danger" onclick={() => controller.resolveEncounter('accept')}>
+        ⚔ Join the fight <small>{encounter.reward.toLocaleString('en-US')} cr · standing +</small>
       </button>
     </div>
   {:else if encounter.kind === 'patrol'}

@@ -3,6 +3,7 @@ import { createRandom } from '../../core/random';
 import { createShip } from '../ship/ship';
 import { generateGalaxy, startingPlanet } from '../world/galaxy';
 import {
+  skirmishOnArrival,
   encounterOnArrival,
   plated,
   QUIET_JUMPS,
@@ -13,6 +14,24 @@ import {
 
 const { system } = startingPlanet(generateGalaxy(1));
 const random = (seed = 1) => createRandom(seed);
+
+describe('border skirmishes', () => {
+  it('strike now and then where a faction is at war, never before the quiet jumps', () => {
+    const ally = { id: 'r1_0', name: 'Ally' };
+    const enemy = { id: 'r1_1', name: 'Enemy' };
+    expect(skirmishOnArrival(1, QUIET_JUMPS, system, ally, [enemy])).toBeNull();
+    expect(skirmishOnArrival(1, 10, system, ally, [])).toBeNull();
+    let met = 0;
+    for (let j = QUIET_JUMPS + 1; j < 400; j++) {
+      const found = skirmishOnArrival(1, j, system, ally, [enemy]);
+      if (!found) continue;
+      met++;
+      expect(found).toMatchObject({ kind: 'skirmish', allyId: 'r1_0', enemyId: 'r1_1' });
+    }
+    expect(met / 400).toBeGreaterThan(0.1);
+    expect(met / 400).toBeLessThan(0.26);
+  });
+});
 
 describe('encounters', () => {
   it('keeps the first jumps quiet, then strikes on about a third of arrivals', () => {
