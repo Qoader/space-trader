@@ -22,7 +22,7 @@ export type Boom = {
   expires: number;
 };
 
-/** At most this many booms run at once. */
+/** At most this many booms run at once, unless the captain's rank tracks more. */
 export const MAX_BOOMS = 2;
 /** Chance that an arrival starts a new boom when fewer than `MAX_BOOMS` run. */
 const BOOM_CHANCE = 0.45;
@@ -41,9 +41,10 @@ export function rollBoom(
   ship: Ship,
   jumps: number,
   running: readonly Boom[],
-  force = false
+  force = false,
+  max = MAX_BOOMS
 ): Boom | null {
-  if (running.length >= MAX_BOOMS) return null;
+  if (running.length >= max) return null;
   const random = createRandom(hashSeed(galaxy.seed, 'boom', jumps, from.id));
   if (!force && !random.chance(BOOM_CHANCE)) return null;
   const range = shipStats(ship).jumpRange;

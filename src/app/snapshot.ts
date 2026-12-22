@@ -9,6 +9,7 @@ import { shipStats, type Ship, type ShipStats } from '../domain/ship/ship';
 import { findSystem } from '../domain/world/galaxy';
 import { systemBodies } from '../domain/world/system';
 import {
+  contractSlots,
   currentGoal,
   nextRank,
   rankFor,
@@ -105,6 +106,8 @@ export type GameSnapshot = {
     streak: Streak & { bonus: number; maxHeat: number; countedHere: boolean };
     /** Rank and streak together: what every sale pays on top of the market price. */
     totalBonus: number;
+    /** Contracts that may run at once at this rank. */
+    contractSlots: number;
     goals: Goal[];
     stats: CareerStats;
   };
@@ -154,6 +157,7 @@ function careerSnapshot(state: GameState): GameSnapshot['career'] {
       countedHere: state.streak.lastSystemId === state.systemId
     },
     totalBonus: saleBonus(rank) + streakBonus(state.streak),
+    contractSlots: contractSlots(rank),
     goals: TRACK_IDS.map((id) => currentGoal(career, id)),
     stats: career.stats
   };

@@ -13,7 +13,6 @@
   } from '../domain/ship/appearance';
   import { cssColor } from '../core/color';
   import ShipPreview from './ShipPreview.svelte';
-  import { MAX_ACTIVE_CONTRACTS } from '../domain/trade/contracts';
   import { REPAIR_PRICE_PER_POINT } from '../domain/ship/shipyard';
 
   let { snapshot, controller }: { snapshot: GameSnapshot; controller: GameController } = $props();
@@ -21,7 +20,7 @@
   const deliverable = $derived(snapshot.contracts.filter((c) => c.deliverable));
   /** Contracts for this system whose gas is not all aboard yet. */
   const shortHere = $derived(snapshot.contracts.filter((c) => c.here && !c.deliverable));
-  const full = $derived(snapshot.contracts.length >= MAX_ACTIVE_CONTRACTS);
+  const full = $derived(snapshot.contracts.length >= snapshot.career.contractSlots);
   /** The look being tried on in the Appearance tab; null shows the ship as it is. */
   let draft = $state<ShipLook | null>(null);
   /** Units per trade; 'max' buys all that stock, credits and hold allow, and sells all held. */
@@ -360,7 +359,7 @@
       </ul>
     {/if}
     <h3 class="services-heading">
-      Under way ({snapshot.contracts.length}/{MAX_ACTIVE_CONTRACTS})
+      Under way ({snapshot.contracts.length}/{snapshot.career.contractSlots})
     </h3>
     {#if snapshot.contracts.length === 0}
       <p class="services-empty">None yet.</p>

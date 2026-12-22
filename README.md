@@ -28,8 +28,9 @@ stock, which restocks once you jump out of the system. Sold gas is consumed.
 A captain's career runs alongside: three goal tracks (Trade: lifetime profit, Explore: systems
 visited, Frontier: distance from home) each show their next goal in the HUD, pay credits the
 moment it is reached and reveal the next. Profit, new systems, parts and goals earn experience
-that climbs twelve ranks; each rank adds 2 % to what every sale pays. Tap the rank to see the
-career.
+that climbs twelve ranks; each rank adds 2 % to what every sale pays, and some unlock perks (more
+contract slots, richer contracts, better pirate escapes, a third market boom). Tap the rank to
+see the career.
 
 Settlements post delivery contracts: carry some gas to a settlement in another system within a
 number of jumps, for a reward well above its market value. Up to three run at once; the HUD

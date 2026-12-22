@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceCareer,
+  boomSlots,
+  contractBonus,
+  contractSlots,
   currentGoal,
+  escapeBonus,
+  RANK_PERKS,
   newCareer,
   RANKS,
   rankFor,
@@ -67,5 +72,25 @@ describe('career', () => {
     ({ career } = advanceCareer(career, { stats: { farthest: 10, bestSale: 20 } }));
     expect(career.stats.farthest).toBe(30);
     expect(career.stats.bestSale).toBe(50);
+  });
+});
+
+describe('rank perks', () => {
+  it('unlock contract slots, richer contracts, escapes and booms as ranks climb', () => {
+    const at = (index: number) => RANKS[index]!;
+    expect(contractSlots(at(0))).toBe(3);
+    expect(contractSlots(at(2))).toBe(4);
+    expect(contractSlots(at(6))).toBe(5);
+    expect(contractBonus(at(3))).toBeCloseTo(0.15);
+    expect(escapeBonus(at(4))).toBeCloseTo(0.1);
+    expect(boomSlots(at(5))).toBe(3);
+    expect(Object.keys(RANK_PERKS).every((i) => RANKS[Number(i)] !== undefined)).toBe(true);
+  });
+
+  it('names the perk a promotion unlocks', () => {
+    const { events } = advanceCareer(newCareer(), { xp: RANKS[2]!.xp });
+    expect(events.find((e) => e.kind === 'rank' && e.rank.index === 2)).toMatchObject({
+      perk: 'Run 4 contracts at once'
+    });
   });
 });

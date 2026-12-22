@@ -1813,3 +1813,14 @@ button.danger {
   color: var(--bad) !important;
   font-size: 0.8rem;
 }
+
+.rank-ladder .perk-line {
+  color: var(--explore);
+}
+.rank-ladder li:not(.done):not(.current) .perk-line {
+  color: var(--muted);
+}
+.fx-rank .fx-perk {
+  color: var(--explore);
+  font-weight: 700;
+}

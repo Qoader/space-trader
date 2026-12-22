@@ -35,8 +35,6 @@ export type Contract = {
   hops: number;
 };
 
-/** At most this many contracts may be under way. */
-export const MAX_ACTIVE_CONTRACTS = 3;
 /** How far away, in jump ranges, a destination may lie. */
 const REACH_IN_JUMPS = 3;
 

@@ -176,7 +176,7 @@ export function currentGoal(career: Career, id: TrackId): Goal {
 }
 
 export type CareerEvent =
-  { kind: 'goal'; goal: Goal } | { kind: 'rank'; rank: Rank; bonus: number };
+  { kind: 'goal'; goal: Goal } | { kind: 'rank'; rank: Rank; bonus: number; perk: string | null };
 
 /** What happened along the way: experience earned outside goals and stats moved. */
 export type CareerProgress = {
@@ -221,7 +221,30 @@ export function advanceCareer(
   const after = rankFor(next.xp);
   for (let i = before.index + 1; i <= after.index; i++) {
     const rank = RANKS[i]!;
-    events.push({ kind: 'rank', rank, bonus: saleBonus(rank) });
+    events.push({ kind: 'rank', rank, bonus: saleBonus(rank), perk: RANK_PERKS[i] ?? null });
   }
   return { career: next, credits, events };
 }
+
+/** What each rank unlocks beyond its sale bonus, by rank index. */
+export const RANK_PERKS: Readonly<Record<number, string>> = {
+  2: 'Run 4 contracts at once',
+  3: 'Contracts pay +15%',
+  4: 'Pirates: +10% escape chance',
+  5: 'Track 3 market booms',
+  6: 'Run 5 contracts at once',
+  7: 'Contracts pay +30%',
+  8: 'Pirates: +20% escape chance'
+};
+
+/** Contracts that may run at once at a rank. */
+export const contractSlots = (rank: Rank): number =>
+  3 + (rank.index >= 2 ? 1 : 0) + (rank.index >= 6 ? 1 : 0);
+/** What contracts pay on top of their posted reward at a rank. */
+export const contractBonus = (rank: Rank): number =>
+  rank.index >= 7 ? 0.3 : rank.index >= 3 ? 0.15 : 0;
+/** What a rank adds to the chance of outrunning pirates. */
+export const escapeBonus = (rank: Rank): number =>
+  rank.index >= 8 ? 0.2 : rank.index >= 4 ? 0.1 : 0;
+/** Market booms tracked at once at a rank. */
+export const boomSlots = (rank: Rank): number => (rank.index >= 5 ? 3 : 2);

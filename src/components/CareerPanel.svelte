@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { GameSnapshot } from '../app/snapshot';
-  import { RANKS, SALE_BONUS_PER_RANK } from '../domain/career/career';
+  import { RANK_PERKS, RANKS, SALE_BONUS_PER_RANK } from '../domain/career/career';
 
   let {
     career,
@@ -98,6 +98,7 @@
       >
         <span>{rank.title}</span>
         <small>{fmt(rank.xp)} xp · +{Math.round(rank.index * SALE_BONUS_PER_RANK * 100)}%</small>
+        {#if RANK_PERKS[rank.index]}<small class="perk-line">✦ {RANK_PERKS[rank.index]}</small>{/if}
       </li>
     {/each}
   </ol>

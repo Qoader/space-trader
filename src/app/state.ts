@@ -28,7 +28,7 @@ export type JumpInProgress = { fromSystemId: string; toSystemId: string; started
 export type FxEvent = { id: number } & (
   | { kind: 'sale'; resource: ResourceId; qty: number; profit: number }
   | { kind: 'goal'; goal: Goal }
-  | { kind: 'rank'; rank: Rank; bonus: number }
+  | { kind: 'rank'; rank: Rank; bonus: number; perk: string | null }
   | { kind: 'discovery'; systemName: string; xp: number }
   | { kind: 'contract'; contract: Contract; profit: number }
   | { kind: 'expired'; contract: Contract }

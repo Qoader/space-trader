@@ -22,6 +22,10 @@ import { currentSystem, dockedAt, orbitingPlanet, partsForSale } from './state';
 import { buy, sell } from '../domain/trade/trading';
 import {
   advanceCareer,
+  boomSlots,
+  contractBonus,
+  contractSlots,
+  escapeBonus,
   NEW_SYSTEM_XP,
   rankFor,
   saleBonus,
@@ -30,12 +34,7 @@ import {
 import { distance } from '../core/vector';
 import { streakBonus, streakOnArrival, streakOnSale } from '../domain/career/streak';
 import type { FxEvent } from './state';
-import {
-  contractsOffered,
-  deliver,
-  isExpired,
-  MAX_ACTIVE_CONTRACTS
-} from '../domain/trade/contracts';
+import { contractsOffered, deliver, isExpired } from '../domain/trade/contracts';
 import {
   encounterOnArrival,
   resolveEncounter,
@@ -103,8 +102,9 @@ export function createGameController({
   }
 
   /** What sales of `resource` pay on top of the market price: rank, streak and any boom here. */
+  const rank = () => rankFor(state.career.xp);
   const bonus = (resource: ResourceId) =>
-    saleBonus(rankFor(state.career.xp)) +
+    saleBonus(rank()) +
     streakBonus(state.streak) +
     boomBonus(state.booms, state.systemId, RESOURCES[resource].colour);
 
@@ -193,10 +193,22 @@ export function createGameController({
     for (const contract of state.contracts.filter((c) => isExpired(c, state.jumps)))
       fx({ kind: 'expired', contract });
     state.contracts = state.contracts.filter((c) => !isExpired(c, state.jumps));
-    state.encounter = encounterOnArrival(seed, state.jumps, state.ship, to);
+    const encounter = encounterOnArrival(seed, state.jumps, state.ship, to);
+    state.encounter =
+      encounter?.kind === 'pirates'
+        ? { ...encounter, escape: Math.min(0.95, encounter.escape + escapeBonus(rank())) }
+        : encounter;
     state.caches = cachesFor(seed, to, state.jumps, state.ship);
     state.booms = state.booms.filter((b) => !boomEnded(b, state.jumps));
-    const boom = rollBoom(galaxy, to, state.ship, state.jumps, state.booms);
+    const boom = rollBoom(
+      galaxy,
+      to,
+      state.ship,
+      state.jumps,
+      state.booms,
+      false,
+      boomSlots(rank())
+    );
     if (boom) {
       state.booms = [...state.booms, boom];
       fx({ kind: 'boom', boom });
@@ -274,6 +286,7 @@ export function createGameController({
       if (market.kind === 'settlement' && !state.known.has(state.systemId))
         state.known = new Set([...state.known, state.systemId]);
       if (market.kind === 'settlement' && !state.offers[planet.id]) {
+        const extra = 1 + contractBonus(rank());
         const offers = contractsOffered(
           galaxy,
           currentSystem(state),
@@ -282,7 +295,7 @@ export function createGameController({
           market.civilization.techLevel,
           state.ship,
           state.jumps
-        );
+        ).map((c) => ({ ...c, reward: Math.round((c.reward * extra) / 5) * 5 }));
         state.offers = { ...state.offers, [planet.id]: offers };
       }
       say(null);
@@ -399,8 +412,9 @@ export function createGameController({
       const { planet } = docked();
       const offer = state.offers[planet.id]?.find((c) => c.id === id);
       if (!offer) return say('That contract is no longer posted.');
-      if (state.contracts.length >= MAX_ACTIVE_CONTRACTS)
-        return say(`You can run at most ${MAX_ACTIVE_CONTRACTS} contracts at once.`);
+      const slots = contractSlots(rank());
+      if (state.contracts.length >= slots)
+        return say(`You can run at most ${slots} contracts at once.`);
       state.contracts = [...state.contracts, offer];
       state.offers = {
         ...state.offers,

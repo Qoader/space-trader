@@ -206,6 +206,7 @@
         <small>Promoted</small>
         <strong>★ {rankUp.rank.title} ★</strong>
         <span>Sales now pay +{Math.round(rankUp.bonus * 100)}%</span>
+        {#if rankUp.perk}<span class="fx-perk">✦ {rankUp.perk}</span>{/if}
       </div>
     {/key}
   {/if}
