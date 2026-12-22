@@ -23,6 +23,7 @@
 
   const pct = (value: number, max: number) => Math.round((value / max) * 100);
   let careerOpen = $state(false);
+  let legendOpen = $state(false);
 
   // The shown credits roll toward the real figure; the test id carries the exact value.
   const shownCredits = new Tween(0, { duration: 650, easing: cubicOut });
@@ -310,6 +311,27 @@
       Back to system
     </button>
     <button onclick={onNewGalaxy} disabled={snapshot.jumpingTo !== null}>New galaxy</button>
+    <button
+      class="legend-button"
+      aria-label="Map legend"
+      aria-expanded={legendOpen}
+      onclick={() => (legendOpen = !legendOpen)}
+    >
+      ?
+    </button>
+    {#if legendOpen}
+      <ul class="map-legend" aria-label="Map legend">
+        <li><i class="lg-territory"></i>Charted territory</li>
+        <li><i class="lg-rumour"></i>Rumoured realm</li>
+        <li><i class="lg-glyph lg-capital">♛</i>Capital</li>
+        <li><i class="lg-ring"></i>Faction world</li>
+        <li><i class="lg-ring lg-independent"></i>Independent · pirates</li>
+        <li><i class="lg-glyph lg-void">◌</i>Unmarked: no man's land</li>
+        <li><i class="lg-glyph lg-refinery">◆</i>Refinery</li>
+        <li><i class="lg-glyph lg-anomaly">✦</i>Anomaly</li>
+        <li><i class="lg-glyph lg-outpost">■</i>Your outpost</li>
+      </ul>
+    {/if}
   {/if}
 </nav>
 

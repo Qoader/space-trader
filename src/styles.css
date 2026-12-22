@@ -2200,3 +2200,137 @@ button.danger {
   font-weight: 700;
   animation: rise-in 0.4s var(--ease-spring);
 }
+/* First contact: rings of the new power's colour spread from the middle of the screen. */
+.wash-contact {
+  animation-duration: 2.2s;
+}
+.wash-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border: 2px solid var(--wash);
+  border-radius: 50%;
+  box-shadow:
+    0 0 18px var(--wash),
+    inset 0 0 12px var(--wash);
+  opacity: 0;
+  animation: contact-ring 1.6s var(--ease-out) 0.15s forwards;
+}
+.wash-ring-late {
+  animation-delay: 0.45s;
+}
+@keyframes contact-ring {
+  0% {
+    transform: scale(0.2);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(14);
+    opacity: 0;
+  }
+}
+
+/* The galaxy map's legend: tucked above the bottom controls, clear of the map's middle. */
+.legend-button {
+  min-width: 2.4rem;
+  font-weight: 700;
+}
+.map-legend {
+  position: absolute;
+  right: 0.6rem;
+  bottom: calc(100% + 0.4rem);
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  background: var(--panel);
+  list-style: none;
+  font-size: 0.72rem;
+  pointer-events: auto;
+  transform-origin: bottom right;
+  animation: legend-in 0.35s var(--ease-spring);
+}
+.map-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  animation: rise-in 0.3s var(--ease-out) backwards;
+}
+.map-legend li:nth-child(2) {
+  animation-delay: 30ms;
+}
+.map-legend li:nth-child(3) {
+  animation-delay: 60ms;
+}
+.map-legend li:nth-child(4) {
+  animation-delay: 90ms;
+}
+.map-legend li:nth-child(5) {
+  animation-delay: 120ms;
+}
+.map-legend li:nth-child(6) {
+  animation-delay: 150ms;
+}
+.map-legend li:nth-child(7) {
+  animation-delay: 180ms;
+}
+.map-legend li:nth-child(8) {
+  animation-delay: 210ms;
+}
+.map-legend li:nth-child(9) {
+  animation-delay: 240ms;
+}
+.map-legend i {
+  display: inline-grid;
+  place-items: center;
+  width: 1.1rem;
+  height: 0.8rem;
+  font-style: normal;
+}
+.lg-territory {
+  border: 1.5px solid var(--accent);
+  border-radius: 40% 60% 55% 45%;
+  background: #58c4ff22;
+  box-shadow: 0 0 6px #58c4ff66;
+}
+.lg-rumour {
+  border: 1.5px dashed var(--muted);
+  border-radius: 40% 60% 55% 45%;
+}
+.lg-ring {
+  width: 0.75rem !important;
+  height: 0.75rem !important;
+  border: 1.5px solid var(--accent);
+  border-radius: 50%;
+}
+.lg-independent {
+  border: 1.5px dashed #ff5a6a;
+}
+.lg-capital {
+  color: var(--accent);
+}
+.lg-void {
+  color: var(--muted);
+}
+.lg-refinery {
+  color: #ffa94d;
+  font-size: 0.6rem;
+}
+.lg-anomaly {
+  color: #c99bff;
+}
+.lg-outpost {
+  color: #ffb347;
+  font-size: 0.6rem;
+}
+@keyframes legend-in {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}

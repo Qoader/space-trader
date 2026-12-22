@@ -17,7 +17,7 @@ import { MAX_STAKE, type Holding } from '../domain/economy/investments';
 import { RESOURCE_IDS } from '../domain/economy/resources';
 
 /** Bump when `SavedGame` or anything it holds (e.g. `Ship`) changes shape. */
-export const SAVE_VERSION = 24;
+export const SAVE_VERSION = 25;
 
 /**
  * Upgrades a save from the version it names to the next, adding what that version introduced
@@ -67,6 +67,10 @@ const MIGRATIONS: Record<number, (save: Record<string, unknown>) => void> = {
       for (const h of save.holdings as Record<string, unknown>[]) h.factionId ??= '';
     if (Array.isArray(save.outposts))
       for (const o of save.outposts as Record<string, unknown>[]) o.untapped ??= false;
+  },
+  24: (save) => {
+    // Every faction already met counts as contacted: first contact pays only for new ones.
+    save.contacts = Object.keys((save.reputation as Record<string, number> | undefined) ?? {});
   }
 };
 
@@ -106,6 +110,7 @@ export type SavedGame = {
   holdings: Holding[];
   achievements: string[];
   reputation: Record<string, number>;
+  contacts: string[];
   battle: Battle | null;
   crew: CrewMember[];
   recruits: Record<string, Recruit[]>;
@@ -139,6 +144,7 @@ export function saveGame(state: GameState): SavedGame {
     holdings: state.holdings,
     achievements: [...state.achievements],
     reputation: state.reputation,
+    contacts: [...state.contacts],
     battle: state.battle,
     crew: state.crew,
     recruits: state.recruits,
@@ -348,6 +354,7 @@ export function parseSave(text: string | null): SavedGame | null {
     Array.isArray(value.holdings) &&
     value.holdings.every(isHolding) &&
     isStringArray(value.achievements) &&
+    isStringArray(value.contacts) &&
     isRecord(value.reputation) &&
     Object.values(value.reputation).every(isNumber) &&
     isBattle(value.battle) &&

@@ -71,6 +71,8 @@
         return ['herald'];
       case 'seized':
         return ['bad'];
+      case 'contact':
+        return ['rank'];
       case 'warp':
         return ['rank'];
       case 'bounty':

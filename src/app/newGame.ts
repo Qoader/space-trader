@@ -45,6 +45,7 @@ export function newGameState(galaxy: Galaxy): GameState {
     holdings: [],
     achievements: new Set(),
     reputation: homeReputation(galaxy, start.system),
+    contacts: new Set(Object.keys(homeReputation(galaxy, start.system))),
     caches: cachesFor(galaxy.seed, start.system, 0, ship).filter(
       (c) => c.planetId !== start.planet.id
     ),
@@ -103,6 +104,7 @@ export function restoredState(galaxy: Galaxy, saved: SavedGame): GameState {
     holdings: saved.holdings,
     achievements: new Set(saved.achievements),
     reputation: saved.reputation,
+    contacts: new Set(saved.contacts),
     caches: saved.caches,
     encounter: saved.encounter,
     battle: saved.battle,

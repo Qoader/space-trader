@@ -68,7 +68,7 @@ export function createGalaxySystemsLayer() {
   let pending: Faction[] = [];
   /** What the drawing depends on besides the viewport: the fog and the known prices. */
   const version = (state: GameState) =>
-    `${fogVersion(state)}|${state.known.size}|${state.outposts.length}|${Object.entries(
+    `${fogVersion(state)}|${state.visited.size}|${state.known.size}|${state.outposts.length}|${Object.entries(
       state.reputation
     )
       .filter(([, value]) => value < HOSTILE_BELOW || value >= ALLIED_AT)

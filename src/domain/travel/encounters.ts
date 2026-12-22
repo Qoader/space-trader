@@ -29,19 +29,22 @@ export type EncounterChoice = 'accept' | 'refuse';
 /** Jumps before the first encounter can happen. */
 export const QUIET_JUMPS = 2;
 /**
- * Who keeps order where the ship arrives: a faction's patrols, nobody (empty space outside every
- * territory), or nobody where people still live (independent worlds, where pirates sell their loot).
+ * Who keeps order where the ship arrives: an allied faction's escorts, a faction's patrols, nobody
+ * (empty space outside every territory), or nobody where people still live (independent worlds,
+ * where pirates sell their loot).
  */
-export type Law = 'patrolled' | 'unpatrolled' | 'lawless';
+export type Law = 'escorted' | 'patrolled' | 'unpatrolled' | 'lawless';
 
 /** Chance that an arrival brings an encounter, by the law where it arrives. */
 export const ENCOUNTER_CHANCE: Record<Law, number> = {
+  escorted: 0.3,
   patrolled: 0.35,
   unpatrolled: 0.45,
   lawless: 0.6
 };
 /** Share of encounters that are pirates, by the law (with cargo aboard; half that without). */
 export const PIRATE_SHARE: Record<Law, number> = {
+  escorted: 0.08,
   patrolled: 0.3,
   unpatrolled: 0.5,
   lawless: 0.72
@@ -71,7 +74,8 @@ function rollEncounter(random: Random, ship: Ship, system: StarSystem, law: Law)
   const roll = random.next();
   const s = scale(system);
   // Where nobody keeps order, pirates stop even an empty hold, for a toll on the credits.
-  const pirates = loaded ? PIRATE_SHARE[law] : law === 'patrolled' ? 0 : PIRATE_SHARE[law] / 2;
+  const guarded = law === 'patrolled' || law === 'escorted';
+  const pirates = loaded ? PIRATE_SHARE[law] : guarded ? 0 : PIRATE_SHARE[law] / 2;
   if (roll < pirates) {
     const value = cargoValue(ship, system);
     return {

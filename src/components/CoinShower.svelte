@@ -30,6 +30,8 @@
         return event.credits;
       case 'dividend':
         return event.amount;
+      case 'contact':
+        return event.credits;
       case 'cache':
         return event.cache.kind === 'credits' ? event.got : 0;
       default:

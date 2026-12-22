@@ -248,6 +248,9 @@ function drawBlackHoleMark(g: Graphics, state: GameState, viewport: Viewport, sy
   g.circle(p.x, p.y, 3.5).fill(0x000000);
 }
 
+/** How far from systems the captain has visited the map shows rumoured realms, in light years. */
+const RUMOUR_RANGE = 350;
+
 /** A territory on the map, and whether the captain has charted it (scanned one of its worlds). */
 export type MapTerritory = { shape: TerritoryShape; charted: boolean };
 

@@ -170,6 +170,10 @@ export function factionOf(galaxy: Galaxy, system: StarSystem): Faction | null {
   return claimOf(galaxy, faction).ids.has(system.id) ? faction : null;
 }
 
+/** What a power pays the first time the captain enters its territory, by the system's tier. */
+export const firstContactReward = (tier: number): number =>
+  Math.round((150 * 2.5 ** tier) / 10) * 10;
+
 /** What independent worlds pay on top for imports: no tariffs, no questions asked. */
 export const BLACK_MARKET_BONUS = 0.2;
 

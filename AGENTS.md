@@ -207,6 +207,11 @@ jumps)`) like contracts, and cleared on arrival. Seeds 3, 4, 10, 11 start with t
   a test without a seed starts with nothing saved.
 - New saved state with a sensible default gets a migration in `MIGRATIONS` (`app/save.ts`) along
   with the `SAVE_VERSION` bump, so players keep their game; a plain bump discards every save.
+- Arriving in a territory not in `state.contacts` pays `firstContactReward` (a `contact` fx), so
+  unit tests that jump into a new power's space gain credits. The start faction is contacted.
+- The map shows rumoured realms only within `RUMOUR_RANGE` of visited systems: each new territory
+  shape costs a `claimOf` scan (up to ~250 ms on the dev VM), and an unbounded zoomed-out view
+  queued dozens and made mobile e2e time out.
 - Independent settlements pay `BLACK_MARKET_BONUS` (+20 %) through `saleBonusFor`, so sale-price
   tests in lawless space see it. Outposts built in no man's land are `untapped` (+50 % output).
 - Factions (`domain/politics/`) are computed from the galaxy, never stored in systems: an empty

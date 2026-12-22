@@ -8,7 +8,8 @@ import { fogVersion } from '../domain/travel/exploration';
 import { shipStats } from '../domain/ship/ship';
 import { distance } from '../core/vector';
 import { currentSystem, saleBonusFor } from './state';
-import { isIndependent } from '../domain/politics/factions';
+import { firstContactReward, isIndependent } from '../domain/politics/factions';
+import { territoryOf } from '../domain/politics/territory';
 import { ORBIT_GAP, planetPosition } from '../domain/world/bodies';
 import { outermostPlanet, systemBodies } from '../domain/world/system';
 import { JUMP_SECONDS } from '../domain/travel/navigation';
@@ -574,6 +575,25 @@ describe('factions in play', () => {
       return controller.getSnapshot().quotes.find((q) => q.resource === gas)!.sell!;
     };
     expect(quote(90)).toBeGreaterThan(quote(0));
+  });
+});
+
+describe('first contact', () => {
+  it('pays once, the first time the ship enters a power’s territory', () => {
+    const controller = createGameController({ seed: 1 });
+    expect(controller.state.contacts.has('r0_0')).toBe(true);
+    controller.state.contacts = new Set();
+    controller.showGalaxy();
+    const option = controller
+      .getSnapshot()
+      .jumps.find(
+        (j) => j.inRange && territoryOf(controller.state.galaxy, j.system)?.id === 'r0_0'
+      )!;
+    controller.jumpTo(option.system.id);
+    runFor(controller, JUMP_SECONDS + 0.1);
+    const contact = controller.state.fx.find((e) => e.kind === 'contact');
+    expect(contact).toMatchObject({ credits: firstContactReward(option.system.tier) });
+    expect(controller.state.contacts.has('r0_0')).toBe(true);
   });
 });
 

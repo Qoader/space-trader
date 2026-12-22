@@ -56,6 +56,7 @@ export type FxEvent = { id: number } & (
   | { kind: 'standing'; faction: Faction; standing: Standing; up: boolean }
   | { kind: 'territory'; faction: Faction | null; standing: Standing | null }
   | { kind: 'seized'; faction: Faction; holdings: Holding[]; value: number }
+  | { kind: 'contact'; faction: Faction; credits: number }
   | { kind: 'battle'; outcome: BattleOutcome; foe: string; credits: number }
   | {
       kind: 'outpost';
@@ -124,6 +125,8 @@ export type GameState = {
   recruits: Record<string, Recruit[]>;
   /** Standing with each faction met, −100 to 100. */
   reputation: Reputation;
+  /** Factions whose territory the captain has entered: first contact pays once. */
+  contacts: Set<string>;
   /** Stakes in refineries: each pays a dividend on every jump. */
   holdings: Holding[];
   /** Salvage caches left in the current system; flying to one's body collects it. */

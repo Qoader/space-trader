@@ -10,7 +10,7 @@
    */
   let { fx }: { fx: FxEvent[] } = $props();
 
-  type Wash = { key: number; color: string; kind: 'cross' | 'lawless' | 'seized' };
+  type Wash = { key: number; color: string; kind: 'cross' | 'lawless' | 'seized' | 'contact' };
   let washes = $state<Wash[]>([]);
   let key = 0;
   let seen = untrack(() => fx.at(-1)?.id ?? 0);
@@ -21,6 +21,8 @@
         ? { key: ++key, color: cssColor(event.faction.color), kind: 'cross' }
         : { key: ++key, color: '#9aa6cc', kind: 'lawless' };
     if (event.kind === 'seized') return { key: ++key, color: '#ff5a6a', kind: 'seized' };
+    if (event.kind === 'contact')
+      return { key: ++key, color: cssColor(event.faction.color), kind: 'contact' };
     return null;
   }
 
@@ -40,5 +42,9 @@
 {#each washes as wash (wash.key)}
   <div class="border-wash wash-{wash.kind}" style:--wash={wash.color} aria-hidden="true">
     <span class="wash-sweep"></span>
+    {#if wash.kind === 'contact'}
+      <span class="wash-ring"></span>
+      <span class="wash-ring wash-ring-late"></span>
+    {/if}
   </div>
 {/each}

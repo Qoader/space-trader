@@ -29,7 +29,12 @@ import {
   partsForSale,
   saleBonusFor
 } from './state';
-import { findFaction, isIndependent, type Faction } from '../domain/politics/factions';
+import {
+  findFaction,
+  firstContactReward,
+  isIndependent,
+  type Faction
+} from '../domain/politics/factions';
 import { spaceOf, territoryOf } from '../domain/politics/territory';
 import {
   crewBonus,
@@ -144,6 +149,7 @@ export function createGameController({
       topStake: Math.max(0, ...state.holdings.map((h) => h.level)),
       credits: state.ship.credits,
       reputations: Object.values(state.reputation),
+      contacts: state.contacts.size,
       crew: state.crew.map((m) => m.level),
       outposts: state.outposts.map((o) => o.level)
     });
@@ -248,7 +254,10 @@ export function createGameController({
 
   /** Who keeps order in `system`: its territory's patrols, nobody, or nobody among independents. */
   function lawOf(system: StarSystem, territory: Faction | null): Law {
-    if (territory) return 'patrolled';
+    if (territory)
+      return standingFor(reputationWith(state.reputation, territory.id)).id === 'allied'
+        ? 'escorted'
+        : 'patrolled';
     return isIndependent(galaxy, system) ? 'lawless' : 'unpatrolled';
   }
 
@@ -280,6 +289,14 @@ export function createGameController({
     if (discovered) fx({ kind: 'discovery', systemName: to.name });
     const territory = territoryOf(galaxy, to);
     if (territory) state.reputation = meet(state.reputation, territory.id);
+    if (territory && !state.contacts.has(territory.id)) {
+      // First contact with a power: its envoys pay for the star charts you bring.
+      state.contacts = new Set([...state.contacts, territory.id]);
+      const credits = firstContactReward(to.tier);
+      state.ship = { ...state.ship, credits: state.ship.credits + credits };
+      fx({ kind: 'contact', faction: territory, credits });
+      checkAchievements();
+    }
     if (territory?.id !== fromTerritory?.id)
       fx({
         kind: 'territory',

@@ -14,6 +14,8 @@ export type AchievementContext = {
   credits: number;
   /** Standing with every faction met, −100 to 100. */
   reputations: number[];
+  /** Factions whose territory the captain has entered. */
+  contacts: number;
   /** Levels of the crew aboard. */
   crew: number[];
   /** Levels of the captain's outposts. */
@@ -210,6 +212,20 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     detail: 'Hold 50,000 cr',
     icon: '🏦',
     done: (c) => c.credits >= 50_000
+  },
+  {
+    id: 'first-contact',
+    name: 'First contact',
+    detail: 'Enter the space of 3 powers',
+    icon: '⚑',
+    done: (c) => c.contacts >= 3
+  },
+  {
+    id: 'envoy',
+    name: 'Envoy',
+    detail: 'Enter the space of 8 powers',
+    icon: '🌐',
+    done: (c) => c.contacts >= 8
   }
 ];
 
