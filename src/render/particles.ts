@@ -33,6 +33,8 @@ export type BurstOptions = {
   size?: number;
 };
 
+export type Particles = ReturnType<typeof createParticles>;
+
 export function createParticles() {
   let particles: Particle[] = [];
 

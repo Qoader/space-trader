@@ -1,9 +1,9 @@
 import { Application, Container, Graphics } from 'pixi.js';
 import { systemOuterRadius } from '../domain/world/system';
 import { isBlackHole } from '../domain/travel/singularities';
-import { planetPosition } from '../domain/world/bodies';
 import type { GameController } from '../app/gameController';
-import { currentSystem, localTerritory } from '../app/state';
+import { currentSystem } from '../app/state';
+import { createPoliticsWarmer } from '../app/warmup';
 import { createCameraRig } from './cameraRig';
 import { drawGalaxyView } from './draw/galaxyView';
 import { createGalaxySystemsLayer } from './galaxySystemsLayer';
@@ -11,12 +11,13 @@ import { drawShip } from './draw/ship';
 import { drawStarfield } from './draw/starfield';
 import { drawSystemView } from './draw/systemView';
 import { createAmbientShips } from './draw/ambientShips';
-import { claimOf, hasClaim, nearbyFactions } from '../domain/politics/factions';
 import { attachGestures, createGestureRecognizer } from './gestures';
 import { planetAt, systemAt } from './hitTest';
 import { COLORS } from './palette';
 import { createParticles } from './particles';
-import { screenToWorld, worldToScreen, type Viewport } from './viewport';
+import { screenToWorld } from './viewport';
+import { createEventBursts } from './eventBursts';
+import { updateCanvasProbes } from './canvasProbes';
 
 export type GameRuntime = { destroy: () => void };
 
@@ -53,62 +54,8 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
   /** The map itself, faded in after a view switch; the starfield stays put. */
   const content = new Container();
   content.addChild(scene, systems.layer, ambient.layer, particleLayer, shipLayer);
-  // Events already queued when the view opens were celebrated before.
-  let lastFx = state.fx.at(-1)?.id ?? 0;
-  let lastSystemId = state.systemId;
-
-  /**
-   * Works out, one per frame, the claims of the powers around the ship's territory, so a sale's
-   * spillover or a skirmish never stalls on them later. Stops once they are all known.
-   */
-  let warmedFor = '';
-  function warmPolitics() {
-    if (warmedFor === state.systemId) return;
-    const territory = localTerritory(state);
-    const cold = territory
-      ? nearbyFactions(state.galaxy, territory).find((f) => !hasClaim(state.galaxy, f))
-      : undefined;
-    if (cold) claimOf(state.galaxy, cold);
-    else warmedFor = state.systemId;
-  }
-
-  /** Bursts for the events the controller queued since the last frame. */
-  function emitForEvents(scale: number) {
-    const at = state.shipPosition;
-    const px = (n: number) => n / scale;
-    if (state.systemId !== lastSystemId) {
-      lastSystemId = state.systemId;
-      particles.clear();
-      particles.burst(at, {
-        count: 14,
-        colors: [COLORS.shipEngine],
-        speed: px(120),
-        life: 0.8
-      });
-    }
-    for (const event of state.fx) {
-      if (event.id <= lastFx) continue;
-      if (event.kind === 'cache')
-        particles.burst(at, {
-          count: 12,
-          colors: [COLORS.cache],
-          speed: px(140),
-          life: 1
-        });
-      else if (event.kind === 'sale' && event.profit > 0)
-        particles.burst(at, { count: 8, colors: [0xe9c46a], speed: px(80), life: 0.7 });
-      else if (event.kind === 'goal' || event.kind === 'contract')
-        particles.burst(at, {
-          count: 16,
-          colors: [0xe9c46a, 0xe6e9f0],
-          speed: px(140),
-          life: 1
-        });
-      else if (event.kind === 'notice' && event.tone === 'bad')
-        particles.burst(at, { count: 10, colors: [0xff7a85], speed: px(110), life: 0.6 });
-    }
-    lastFx = Math.max(lastFx, state.fx.at(-1)?.id ?? 0);
-  }
+  const bursts = createEventBursts(state, particles);
+  const warmPolitics = createPoliticsWarmer(state);
   const root = new Container();
   root.addChild(stars, content);
 
@@ -177,13 +124,7 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
     syncView();
     if (content.alpha < 1) content.alpha = Math.min(1, content.alpha + dt / FADE_SECONDS);
     const viewport = rig.viewport(state.view);
-    // Exposed for e2e tests, which cannot see inside the canvas.
-    const zoom = rig.zoomOf(state.view).toFixed(2);
-    if (app.canvas.dataset.zoom !== zoom) app.canvas.dataset.zoom = zoom;
-    const target = tapTarget(viewport);
-    if (app.canvas.dataset.target !== target) app.canvas.dataset.target = target;
-    const orbiting = state.mode.kind === 'orbiting' ? state.mode.planetId : '';
-    if (app.canvas.dataset.orbiting !== orbiting) app.canvas.dataset.orbiting = orbiting;
+    updateCanvasProbes(app.canvas, controller, viewport, rig.zoomOf(state.view));
     warmPolitics();
     if (state.view === 'galaxy') {
       systems.show(state, viewport, app.screen.width, app.screen.height);
@@ -194,43 +135,18 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
       });
       particleLayer.clear();
       // Events on the map are celebrated by the HUD alone.
-      lastFx = Math.max(lastFx, state.fx.at(-1)?.id ?? 0);
+      bursts.skip();
     } else {
       systems.hide();
       drawSystemView(scene, state, viewport);
       ambient.draw(state, viewport);
-      emitForEvents(viewport.scale);
+      bursts.emit(viewport.scale);
       if (state.mode.kind === 'flying')
         particles.exhaust(state.shipPosition, state.shipHeading, COLORS.shipEngine, viewport.scale);
       particles.update(dt);
       particles.draw(particleLayer, viewport);
       drawShip(shipLayer, state, viewport);
     }
-  };
-
-  /**
-   * Exposed for e2e tests: the screen point ("x,y") of something worth tapping, or "" if none.
-   * On the galaxy map, the nearest system in jump range; in a system, the outermost planet the
-   * ship does not orbit (outer planets move slowest).
-   */
-  const tapTarget = (viewport: Viewport): string => {
-    let world;
-    if (state.view === 'galaxy') {
-      if (state.jump) return '';
-      world = controller
-        .getSnapshot()
-        .jumps.filter((j) => j.inRange)
-        .sort((a, b) => a.distance - b.distance)[0]?.system.position;
-    } else {
-      const orbited = state.mode.kind === 'orbiting' ? state.mode.planetId : null;
-      const planet = currentSystem(state)
-        .planets.filter((p) => p.id !== orbited)
-        .at(-1);
-      world = planet && planetPosition(planet, state.time);
-    }
-    if (!world) return '';
-    const at = worldToScreen(viewport, world);
-    return `${Math.round(at.x)},${Math.round(at.y)}`;
   };
 
   const onResize = () =>

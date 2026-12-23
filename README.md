@@ -285,6 +285,8 @@ App (`src/app/`):
 - `save.ts`: the `SavedGame` stored between visits (the state without its galaxy, which the seed
   rebuilds), written and read back. `saveMigrations.ts` upgrades older saves one version at a
   time; `saveChecks.ts` holds the shape checks a stored save must pass.
+- `warmup.ts`: works out, a frame at a time, the faction claims around the ship, so commands
+  never stall on a cold one.
 - `snapshot.ts`: the `GameSnapshot` Svelte renders, composed from the view models in `views/`,
   one module per feature: `factions.ts` (standing, territory, embassy, kinds of space),
   `selection.ts` (the system selected on the map, as far as the captain knows it), `station.ts`
@@ -305,6 +307,8 @@ Rendering (`src/render/`):
 
 - `gameRuntime.ts`: the Pixi application and frame loop. Connects gestures to the camera rig
   and the controller, and redraws from controller state each frame. Holds no rules.
+  `eventBursts.ts`: the particle bursts the controller's events set off at the ship.
+  `canvasProbes.ts`: the `data-*` attributes e2e tests read off the canvas.
 - `gestures.ts`: DOM-free gesture recognizer (tap, double tap, drag to pan, pinch or wheel to
   zoom), plus `attachGestures`, which feeds it the canvas's pointer and wheel events.
 - `cameraRig.ts`: the camera of each view, the zoom gestures that switch views and their
