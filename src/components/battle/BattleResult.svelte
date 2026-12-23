@@ -25,7 +25,7 @@
 <div class="result tone-{result.tone}">
   <strong>{result.title}</strong>
   {#if paid > 0}
-    <span class="gold">
+    <span class="gold" data-cue="credits">
       {`+${fmt(paid)}` + (outcome === 'won' && battle.boarded ? ' · boarded' : '')}
     </span>
   {:else if outcome === 'lost'}
@@ -33,14 +33,14 @@
   {/if}
   {#if battle.loot?.resource}
     {@const gas = RESOURCES[battle.loot.resource]}
-    <span class="loot">
+    <span class="loot" data-cue="hold-{gas.id}">
       <span class="gas-dot gas-{gas.colour}" aria-hidden="true"></span>
       {battle.loot.qty}
       {gas.name}
     </span>
   {/if}
   {#if battle.loot?.module}
-    <span class="loot">
+    <span class="loot" data-cue="hold">
       <ModuleIcon type={battle.loot.module.type} grade={battle.loot.module.grade} size={24} />
       {moduleName(battle.loot.module)}
     </span>

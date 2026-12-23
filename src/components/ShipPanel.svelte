@@ -108,7 +108,7 @@
 
   <section>
     <h3>
-      Hold <small class:gold={used >= stats.cargoCapacity}>
+      Hold <small class:gold={used >= stats.cargoCapacity} data-cue="hold">
         <StatValue value={used} higherIsBetter={false} />/{stats.cargoCapacity}
       </small>
     </h3>

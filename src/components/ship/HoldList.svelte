@@ -29,7 +29,7 @@
         <span class="gas-dot gas-{RESOURCES[id].colour}" aria-hidden="true"></span>
         {RESOURCES[id].name}
       </span>
-      <span>{qty}</span>
+      <span data-cue="hold-{id}">{qty}</span>
     </li>
   {/each}
   {#each ship.stored as module, index (`${index}:${module.type}${module.grade}`)}

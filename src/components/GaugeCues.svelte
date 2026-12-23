@@ -172,17 +172,34 @@
     const cues = cuesBetween(last, next);
     last = next;
     if (cues.length === 0) return;
-    untrack(() => {
-      // Gains queue one after another so each gauge is seen to fill; losses strike at once.
-      const fresh = cues.flatMap((cue, i) => sparksFor(cue, i * 220));
-      if (fresh.length === 0) return;
-      raise();
-      sparks = [...sparks, ...fresh];
-      const keys = new Set(fresh.map((s) => s.key));
-      const end = Math.max(...fresh.map((s) => s.delay)) + 1200;
-      setTimeout(() => (sparks = sparks.filter((s) => !keys.has(s.key))), end);
-    });
+    // A fight's spoils wait for its result to show, so they land on its figures.
+    if (next.inBattle) whenShown('dialog[open] .result', RESULT_WAIT, () => play(cues));
+    else untrack(() => play(cues));
   });
+
+  /** How long the spoils of a fight wait for its result, in milliseconds. */
+  const RESULT_WAIT = 2500;
+
+  /** Runs `then` once `selector` is on screen, or after `timeout` ms if it never is. */
+  function whenShown(selector: string, timeout: number, then: () => void) {
+    const start = performance.now();
+    const check = () => {
+      if (document.querySelector(selector) || performance.now() - start > timeout) then();
+      else setTimeout(check, 100);
+    };
+    check();
+  }
+
+  function play(cues: Cue[]) {
+    // Gains queue one after another so each gauge is seen to fill; losses strike at once.
+    const fresh = cues.flatMap((cue, i) => sparksFor(cue, i * 220));
+    if (fresh.length === 0) return;
+    raise();
+    sparks = [...sparks, ...fresh];
+    const keys = new Set(fresh.map((s) => s.key));
+    const end = Math.max(...fresh.map((s) => s.delay)) + 1200;
+    setTimeout(() => (sparks = sparks.filter((s) => !keys.has(s.key))), end);
+  }
 </script>
 
 <div class="cues" popover="manual" aria-hidden="true" bind:this={layer}>
