@@ -61,11 +61,8 @@
     </dl>
     {#if foe}<FoeScan {foe} {ship} {stats} />{/if}
     <div class="actions">
-      <button
-        disabled={credits < encounter.demand}
-        onclick={() => controller.resolveEncounter('accept')}
-      >
-        Pay {fmt(encounter.demand)}
+      <button onclick={() => controller.resolveEncounter('accept')}>
+        {credits < encounter.demand ? 'Surrender all' : `Pay ${fmt(encounter.demand)}`}
       </button>
       <button class="primary" onclick={() => controller.resolveEncounter('refuse')}>Fight</button>
     </div>
@@ -141,11 +138,8 @@
     </dl>
     {#if foe}<FoeScan {foe} {ship} {stats} />{/if}
     <div class="actions">
-      <button
-        disabled={credits < encounter.fine}
-        onclick={() => controller.resolveEncounter('accept')}
-      >
-        Pay {fmt(encounter.fine)}
+      <button onclick={() => controller.resolveEncounter('accept')}>
+        {credits < encounter.fine ? 'Surrender all' : `Pay ${fmt(encounter.fine)}`}
       </button>
       <button class="primary" onclick={() => controller.resolveEncounter('refuse')}>Resist</button>
     </div>

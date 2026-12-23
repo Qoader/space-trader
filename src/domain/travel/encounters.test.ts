@@ -74,11 +74,14 @@ describe('encounters', () => {
     expect(result.ship.hull).toBeGreaterThan(0);
   });
 
-  it('refuses a pay-off the captain cannot afford, and pays one they can', () => {
+  it('strips a captain who cannot pay of credits and cargo, and takes the demand from one who can', () => {
     const pirates: Encounter = { kind: 'pirates', demand: 300, bounty: 100, escape: 0.5 };
-    expect(
-      resolveEncounter(pirates, 'accept', { ...createShip(), credits: 100 }, random()).ok
-    ).toBe(false);
+    const short = { ...createShip(), credits: 100, cargo: { red1: 5 }, paid: { red1: 6 } };
+    const stripped = resolveEncounter(pirates, 'accept', short, random());
+    expect(stripped.ok && stripped.ship).toMatchObject({ credits: 0, cargo: {} });
+    const patrol: Encounter = { kind: 'patrol', factionId: 'r0_0', factionName: 'P', fine: 300 };
+    const impounded = resolveEncounter(patrol, 'accept', short, random());
+    expect(impounded.ok && impounded.ship).toMatchObject({ credits: 0, cargo: {} });
     const paid = resolveEncounter(pirates, 'accept', createShip(), random());
     expect(paid.ok && paid.ship.credits).toBe(createShip().credits - 300);
   });

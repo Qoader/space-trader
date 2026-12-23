@@ -165,6 +165,13 @@ export function rescue(ship: Ship): Ship {
   };
 }
 
+/**
+ * What a captain who cannot pay a fine or a toll hands over instead: every credit and the cargo.
+ * Never more than a fight would risk, but never cheaper than paying: emptying the purse before a
+ * jump saves nothing.
+ */
+const stripped = (ship: Ship): Ship => ({ ...ship, credits: 0, cargo: {}, paid: {} });
+
 /** Applies hull damage; at zero the ship is towed to safety for a fee, losing its cargo. */
 function damage(ship: Ship, amount: number): { ship: Ship; rescued: boolean } {
   const hull = ship.hull - amount;
@@ -253,7 +260,15 @@ export function resolveEncounter(
       };
     case 'patrol': {
       if (choice === 'refuse') return fail('Refusing a patrol means a fight.');
-      if (ship.credits < encounter.fine) return fail('Not enough credits to pay the fine.');
+      if (ship.credits < encounter.fine)
+        return {
+          ok: true,
+          ship: stripped(ship),
+          tone: 'bad',
+          title: 'Hold impounded',
+          detail: `Short of the ${encounter.fine} cr fine, the ${encounter.factionName} patrol took every credit and your cargo.`,
+          rescued: false
+        };
       return {
         ok: true,
         ship: { ...ship, credits: ship.credits - encounter.fine },
@@ -265,7 +280,15 @@ export function resolveEncounter(
     }
     case 'pirates': {
       if (choice === 'accept') {
-        if (ship.credits < encounter.demand) return fail('Not enough credits to pay them off.');
+        if (ship.credits < encounter.demand)
+          return {
+            ok: true,
+            ship: stripped(ship),
+            tone: 'bad',
+            title: 'Stripped by pirates',
+            detail: `Short of the ${encounter.demand} cr they asked, they took every credit and your cargo.`,
+            rescued: false
+          };
         return {
           ok: true,
           ship: { ...ship, credits: ship.credits - encounter.demand },
