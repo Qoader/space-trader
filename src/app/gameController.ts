@@ -207,6 +207,18 @@ export function createGameController({
     return own ? own.to - own.from : 0;
   }
 
+  /**
+   * Standing a purchase at a faction's shipyard earns: half what a gift of the same price would,
+   * so buying modules to sell them back for half is never a cheaper way to court a power.
+   */
+  function purchaseReputation(faction: Faction, price: number): number {
+    const gift = giftCost(
+      factionTier(galaxy, faction),
+      reputationWith(state.reputation, faction.id)
+    );
+    return Math.floor((10 * GIFT_GAIN * price) / (2 * gift)) / 10;
+  }
+
   /** Crew of `role` learn from what just happened; level-ups are celebrated. */
   function train(role: RoleId, xp: number) {
     const result = trainCrew(state.crew, role, xp);
@@ -683,7 +695,7 @@ export function createGameController({
       const result = buyModule(state.ship, civilization, offer, fit);
       if (!result.ok) return say(result.reason);
       const faction = localFaction(state);
-      if (faction) shiftReputation(faction.id, 1);
+      if (faction) shiftReputation(faction.id, purchaseReputation(faction, offer.price));
       state.ship = result.ship;
       fx({
         kind: 'module',

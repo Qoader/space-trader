@@ -188,6 +188,21 @@ describe('shipyard modules', () => {
   });
 });
 
+describe('standing from purchases', () => {
+  it('earns half what a gift of the same price would, so flipping modules is no cheaper', () => {
+    const controller = createGameController({ seed: 1 });
+    controller.state.reputation = { r0_0: 40 };
+    controller.state.ship = { ...controller.state.ship, credits: 50_000 };
+    controller.dock();
+    const gift = controller.getSnapshot().embassy!.gift;
+    const offer = controller.getSnapshot().services!.shipyard!.modules[0]!;
+    controller.buyModule(0, false);
+    const gained = controller.state.reputation.r0_0! - 40;
+    const perCredit = gained / offer.price;
+    expect(perCredit).toBeLessThanOrEqual(gift.gain / gift.cost / 2 + 1e-9);
+  });
+});
+
 describe('patrol fines', () => {
   const meetPatrol = (credits: number) => {
     const controller = createGameController({ seed: 1 });
