@@ -271,6 +271,27 @@ export function drawTerritoryHaze(
   }
 }
 
+/**
+ * Each territory's edge as a thin line in its faction's colour; a realm not charted yet gets a
+ * fainter, broken line. Strokes only: large translucent fills here froze software WebGL.
+ */
+function drawTerritoryBorders(g: Graphics, viewport: Viewport, territories: MapTerritory[]) {
+  const k = viewport.scale;
+  const ox = viewport.centerX;
+  const oy = viewport.centerY;
+  for (const { shape, charted } of territories) {
+    const { border } = shape;
+    // The border is a list of segments, four numbers each; uncharted draws every other one.
+    const stride = charted ? 4 : 8;
+    for (let i = 0; i < border.length; i += stride)
+      g.moveTo(ox + border[i]! * k, oy + border[i + 1]! * k).lineTo(
+        ox + border[i + 2]! * k,
+        oy + border[i + 3]! * k
+      );
+    g.stroke({ color: shape.faction.color, width: 1, alpha: charted ? 0.55 : 0.3 });
+  }
+}
+
 export function drawGalaxySystems(
   g: Graphics,
   state: GameState,
@@ -283,6 +304,7 @@ export function drawGalaxySystems(
   const scanned = scannedNear(state, centre, radius);
   const systems = systemsNear(state.galaxy, centre, radius);
   const inView = territoriesInView(state, rect, systems, scanned);
+  drawTerritoryBorders(g, viewport, inView.territories);
   for (const system of systems) {
     const { x, y } = system.position;
     if (x < rect.x0 || x > rect.x1 || y < rect.y0 || y > rect.y1) continue;

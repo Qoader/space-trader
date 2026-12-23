@@ -121,7 +121,8 @@ Factions hold realms, homelands scattered on rings around the start and sized to
 density: a minor power holds 5–10 settled worlds, a regional power 10–20, a great power 20–50,
 claimed nearest its capital first. In a faction's space its patrol cutters sweep the outer system, beacons lit in its colour.
 The galaxy map tints each realm with a faint haze of its
-faction's colour, fainter for realms only rumoured; it names none of them. Settlements a faction does not claim are
+faction's colour, edged by a thin line of the same colour (fainter and broken for realms only
+rumoured); it names none of them. Settlements a faction does not claim are
 independent: no patrol protects them, so pirates prowl there (a broken ring on the map, red-lit raiders loitering past the outer planets), but their black markets pay 20% more for imports. Between realms lies no man's land: stars and planets, but no settlement and no
 refinery, a quiet place for your own outposts, with only the odd pirate to meet. Neighbouring
 factions are at war, bound by a pact or indifferent. Your standing with each runs from Hostile to
