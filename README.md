@@ -58,8 +58,9 @@ blow), an ion storm, or a distress beacon that pays a reward or springs a trap. 
 softens every hit; a hull that gives out gets you towed to safety for a quarter of your
 credits and all your cargo.
 
-Every visit scatters salvage caches at some planets and moons (more in empty systems): fly to
-the cyan glint to collect credits or free gas.
+The first visit to a system scatters salvage caches at some planets and moons (more in empty
+systems); those left behind wait there for a later visit. Fly to the cyan glint to collect credits
+or free gas.
 
 Docking at a settlement teaches you its system's prices: selecting the system on the galaxy map
 then lists what it pays, and gas in your hold shows the best price you know elsewhere.
@@ -268,7 +269,7 @@ played out in the world.
 - `trade/outposts.ts`: the captain's refinery outposts: where they may stand, what they refine
   per jump, their store, upgrades and collection.
 - `career/career.ts`: the captain's career: lifetime stats, the three goal tracks. Depends on no other slice: the controller feeds it.
-- `travel/caches.ts`: salvage caches: where they lie on each visit and what collecting one gives.
+- `travel/caches.ts`: salvage caches: where they lie after the first visit and what collecting one gives.
 - `travel/combat.ts`: space battles between loadouts: hit chances and damage types
   (`landShot`), the round (your action, the foe's answer), boarding and the payout.
   `travel/foes.ts`: the ships fought, built to a doctrine and scaled to a tier.

@@ -11,8 +11,8 @@ import { freeCargo, loadGas, shipStats, type Ship } from '../ship/ship';
 import { systemBodies, outermostPlanet, type StarSystem } from '../world/system';
 
 /**
- * Salvage caches: drifting pods left at some planets and moons of a system, found anew on each
- * visit. Flying to a cache's body collects it. Empty systems hold more, so even a system with
+ * Salvage caches: drifting pods left at some planets and moons of a system, scattered on the first
+ * visit only; those not picked up stay there for a later visit. Flying to a cache's body collects it. Empty systems hold more, so even a system with
  * nobody to trade with is worth a quick sweep before jumping on; but a sweep pays well under what
  * trading in the region does, so hopping between empty systems is no living.
  */
@@ -57,6 +57,11 @@ export function cachesFor(seed: number, system: StarSystem, visit: number, ship:
     }
   }
   return caches;
+}
+
+/** The caches among `caches` that lie in the system `systemId` (body ids start with it). */
+export function cachesIn(caches: readonly Cache[], systemId: string): Cache[] {
+  return caches.filter((c) => c.planetId.startsWith(`${systemId}-`));
 }
 
 /** Collects a cache: credits and free gas go aboard (gas up to the free space). */

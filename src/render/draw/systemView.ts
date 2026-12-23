@@ -8,6 +8,7 @@ import { COLORS, PLANET_COLORS } from '../palette';
 import { worldToScreen, type Viewport } from '../viewport';
 import { isBlackHole, WARP_SECONDS } from '../../domain/travel/singularities';
 import { mixColor } from '../../core/color';
+import { cachesIn } from '../../domain/travel/caches';
 
 /** Mean distance between neighbouring rocks of a belt, in system units. */
 const BELT_ROCK_SPACING = 5;
@@ -54,7 +55,8 @@ export function drawSystemView(scene: Graphics, state: GameState, viewport: View
     }
     drawBody(scene, planet, state.time, viewport, 4);
   }
-  for (const cache of state.caches) drawCache(scene, state, cache.planetId, viewport);
+  for (const cache of cachesIn(state.caches, system.id))
+    drawCache(scene, state, cache.planetId, viewport);
   for (const outpost of state.outposts) {
     if (outpost.systemId !== system.id) continue;
     const body = systemBodies(system).find((b) => b.id === outpost.planetId);

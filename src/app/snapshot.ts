@@ -6,6 +6,7 @@ import { jumpOptions, type JumpOption } from '../domain/travel/navigation';
 import type { StationServices } from '../domain/ship/shipyard';
 import { shipStats, type Ship, type ShipStats } from '../domain/ship/ship';
 import type { Foe } from '../domain/travel/foes';
+import { cachesIn } from '../domain/travel/caches';
 import { findSystem } from '../domain/world/galaxy';
 import { systemBodies, type StarSystem } from '../domain/world/system';
 import {
@@ -213,7 +214,7 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
     holdings,
     income: holdings.reduce((sum, h) => sum + h.pays, 0),
     stake: stakeOffer(state, docked),
-    caches: state.caches,
+    caches: cachesIn(state.caches, system.id),
     encounter: state.encounter,
     battle: state.battle,
     crew: crewAboard(state),

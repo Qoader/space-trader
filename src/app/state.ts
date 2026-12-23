@@ -132,7 +132,7 @@ export type GameState = {
   contacts: Set<string>;
   /** Stakes in refineries: each pays a dividend on every jump. */
   holdings: Holding[];
-  /** Salvage caches left in the current system; flying to one's body collects it. */
+  /** Salvage caches left in every system visited; flying to one's body collects it. */
   caches: Cache[];
   /** What the ship met on arrival, awaiting the captain's choice; blocks docking and jumping. */
   encounter: Encounter | null;

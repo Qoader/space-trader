@@ -70,7 +70,8 @@ export function arrive(ctx: CommandContext, systemId: string) {
   ctx.train('pilot', 12);
   if (discovered) ctx.train('scout', 30);
   state.encounter = encounterFor(ctx, to, territory);
-  state.caches = cachesFor(seed, to, state.jumps, state.ship);
+  // Caches are scattered on the first visit only; the ones left behind wait for the next.
+  if (discovered) state.caches = [...state.caches, ...cachesFor(seed, to, state.jumps, state.ship)];
   placeShip(ctx, to);
   // On a route, the destination is selected again for the next hop.
   const destination = state.destination;

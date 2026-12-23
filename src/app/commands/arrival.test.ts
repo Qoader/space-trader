@@ -70,6 +70,25 @@ describe('salvage caches', () => {
     expect(state.ship.credits).toBe(credits + 70);
     expect(controller.getSnapshot().fx.some((e) => e.kind === 'cache')).toBe(true);
   });
+
+  it('scatters caches on the first visit only, and keeps those left behind', () => {
+    const controller = createGameController({ seed: 1 });
+    const { state } = controller;
+    const home = currentSystem(state).id;
+    const left = [{ planetId: `${home}-p0-left`, kind: 'credits' as const, amount: 70 }];
+    state.caches = left;
+    controller.showGalaxy();
+    const option = controller.getSnapshot().jumps.find((j) => j.inRange)!;
+    controller.jumpTo(option.system.id);
+    runFor(controller, JUMP_SECONDS + 0.1);
+    const there = state.caches.filter((c) => c.planetId.startsWith(`${option.system.id}-`));
+    expect(state.caches).toEqual([...left, ...there]);
+    expect(controller.getSnapshot().caches).toEqual(there);
+    controller.jumpTo(home);
+    runFor(controller, JUMP_SECONDS + 0.1);
+    expect(state.caches).toEqual([...left, ...there]);
+    expect(controller.getSnapshot().caches).toEqual(left);
+  });
 });
 
 describe('first contact', () => {

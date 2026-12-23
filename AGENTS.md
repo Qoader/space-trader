@@ -148,7 +148,8 @@ jumps)`) like contracts, and cleared on arrival. Seeds 3, 4, 10, 11 start with t
   systems with no civilization (refineries may stand there, but not on the same body).
 - Unit tests that change `controller.state` directly must publish (e.g. `dismissMessage()`)
   before reading `getSnapshot()`, which is cached between commands.
-- Salvage caches (`state.caches`) are rolled per system and visit, never at the arrival body (nor
+- Salvage caches (`state.caches`, every system's, `cachesIn` picks one system's) are rolled on a
+  system's first visit only and kept until collected, never at the arrival body (nor
   at the start planet of a new game), and collected when a flight arrives at their body. A unit
   or e2e test that flies somewhere may therefore gain credits or gas on the way.
 - Career goals and achievements pay nothing: a sale's credits in unit tests are the sale price
