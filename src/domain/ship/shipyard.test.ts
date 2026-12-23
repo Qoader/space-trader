@@ -7,6 +7,8 @@ import {
   hullsOffered,
   refit,
   repair,
+  repairPrice,
+  REPAIR_PRICE_PER_POINT,
   resalePrice,
   sellModule,
   stationServices,
@@ -265,5 +267,21 @@ describe('stat changes', () => {
       'Dodge 12% → 14.5%',
       'Escape +0% → +8%'
     ]);
+  });
+});
+
+describe('repair prices', () => {
+  it('grow with the plating grade, near tenfold per grade like the bounties', () => {
+    const plated = (grade: number) => ({
+      ...createShip(),
+      fitted: { ...createShip().fitted, armour: { type: 'plating' as const, grade } }
+    });
+    expect(repairPrice(plated(0))).toBe(REPAIR_PRICE_PER_POINT);
+    expect(repairPrice(plated(1))).toBe(REPAIR_PRICE_PER_POINT);
+    for (let g = 1; g < 5; g++) {
+      const ratio = repairPrice(plated(g + 1)) / repairPrice(plated(g));
+      expect(ratio).toBeGreaterThan(4);
+      expect(ratio).toBeLessThanOrEqual(10);
+    }
   });
 });

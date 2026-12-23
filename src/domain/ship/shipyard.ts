@@ -18,9 +18,20 @@ import {
 } from './modules';
 import { DOCTRINES, type DoctrineId } from './doctrines';
 import { bestSlotFor, changeHull, installModule } from './fitting';
-import { freeCargo, shipStats, statChanges, type Ship, type ShipResult } from './ship';
+import { coreGrade, freeCargo, shipStats, statChanges, type Ship, type ShipResult } from './ship';
 
+/** What patching one point of hull costs with stock or grade-1 plating. */
 export const REPAIR_PRICE_PER_POINT = 4;
+
+/**
+ * What patching one point of hull costs: advanced plating is dear to patch. Bounties grow tenfold
+ * per tier while hits grow far slower, so the price per point follows the plating grade at the
+ * same pace, and a fight costs about the same share of its bounty at every tier.
+ */
+export const repairPrice = (ship: Ship): number => {
+  const g = Math.max(0, coreGrade(ship, 'armour') - 1);
+  return Math.round((REPAIR_PRICE_PER_POINT * 10 ** g) / (1 + 0.8 * g));
+};
 
 /** A module a shipyard sells: as many as the captain wants, at its own price. */
 export type ModuleOffer = { module: Module; name: string; price: number };
@@ -131,21 +142,22 @@ const missingHull = (ship: Ship): number => Math.ceil(shipStats(ship).maxHull - 
 const affordableUnits = (ship: Ship, missing: number, price: number): number =>
   Math.min(missing, Math.floor(ship.credits / price));
 
-export const repairCost = (ship: Ship): number => missingHull(ship) * REPAIR_PRICE_PER_POINT;
+export const repairCost = (ship: Ship): number => missingHull(ship) * repairPrice(ship);
 
 /** Repairs as much hull as the player can afford. */
 export function repair(ship: Ship, civ: Civilization): ShipResult {
   if (!civ.hasShipyard) return fail('No shipyard here.');
   const missing = missingHull(ship);
   if (missing <= 0) return fail('Hull is already intact.');
-  const points = affordableUnits(ship, missing, REPAIR_PRICE_PER_POINT);
+  const price = repairPrice(ship);
+  const points = affordableUnits(ship, missing, price);
   if (points <= 0) return fail('Not enough credits.');
   return {
     ok: true,
     ship: {
       ...ship,
       hull: Math.min(shipStats(ship).maxHull, ship.hull + points),
-      credits: ship.credits - points * REPAIR_PRICE_PER_POINT
+      credits: ship.credits - points * price
     }
   };
 }
@@ -210,6 +222,8 @@ export type StationServices = {
   /** Null where there is no shipyard. */
   shipyard: {
     repairCost: number;
+    /** Price of one point of hull. */
+    repairPrice: number;
     modules: ShopItem[];
     /** What the yard pays for each stored module, by index in the hold. */
     resale: number[];
@@ -232,6 +246,7 @@ export function stationServices(
   return {
     shipyard: {
       repairCost: repairCost(ship),
+      repairPrice: repairPrice(ship),
       modules: offers.map((offer) => {
         const fitSlot = bestSlotFor(ship, offer.module);
         let changes: string[] = [];

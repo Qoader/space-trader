@@ -9,7 +9,6 @@
   import { cssColor } from '../core/color';
   import ShipPreview from './ShipPreview.svelte';
   import CrewCard from './CrewCard.svelte';
-  import { REPAIR_PRICE_PER_POINT } from '../domain/ship/shipyard';
   import { moduleName as moduleNameOf } from '../domain/ship/modules';
 
   let {
@@ -139,12 +138,15 @@
             Hull {Math.round((snapshot.ship.hull / snapshot.stats.maxHull) * 100)}%
           </span>
           <button
-            disabled={snapshot.ship.credits < REPAIR_PRICE_PER_POINT}
+            disabled={snapshot.ship.credits < shipyard.repairPrice}
             onclick={() => controller.repair()}
             aria-label="Repair hull"
           >
             Repair · {fmt(
-              Math.min(shipyard.repairCost, snapshot.ship.credits - (snapshot.ship.credits % 4))
+              Math.min(
+                shipyard.repairCost,
+                snapshot.ship.credits - (snapshot.ship.credits % shipyard.repairPrice)
+              )
             )}
           </button>
         </li>
