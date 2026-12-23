@@ -305,6 +305,33 @@
     animation-duration: 0.7s;
     animation-timing-function: ease-out;
   }
+  /*
+   * Without motion nothing flies: the gauge's ring and the edge glow just fade in place (the
+   * global reduced-motion rule would cut them to nothing, so these set their own durations).
+   */
+  @media (prefers-reduced-motion: reduce) {
+    .cues .in,
+    .cues .out {
+      display: none;
+    }
+    .cues .flare,
+    .cues .implode {
+      animation-name: fade-ring !important;
+      animation-duration: 0.9s !important;
+    }
+    .cues .hit {
+      animation-duration: 0.9s !important;
+    }
+  }
+  @keyframes fade-ring {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    30% {
+      opacity: 1;
+    }
+  }
   @keyframes fly-across {
     0% {
       opacity: 0;
