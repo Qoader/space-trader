@@ -316,7 +316,9 @@ Rendering (`src/render/`):
 - `camera.ts`: pure pan and zoom per view, its limits, and the zoom thresholds that switch
   between the system view and the galaxy map.
 - `hitTest.ts`: which planet or star system a tap lands on.
-- `draw/`: drawing of the starfield, the system view, the galaxy map and the ship.
+- `draw/`: drawing of the starfield, the system view, the galaxy map and the ship. The map is
+  drawn in three parts: `galaxyView.ts` (overlays: jump range, route, job markers, the jump
+  under way), `galaxySystems.ts` (the systems) and `territories.ts` (realms' haze and borders).
   `draw/shipShapes.ts` holds each hull as data (polygons, ellipses, drive nozzles), drawn both
   by Pixi (`draw/ship.ts`) and as SVG by the shipyard preview (`components/ShipPreview.svelte`).
 - `galaxySystemsLayer.ts`: the galaxy map's systems, drawn around the screen and moved on pan

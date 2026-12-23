@@ -4,7 +4,8 @@ import type { GameState } from '../app/state';
 import { HOSTILE_BELOW, STANDINGS } from '../domain/politics/reputation';
 
 const ALLIED_AT = STANDINGS.at(-1)!.min;
-import { drawGalaxySystems, drawTerritoryHaze, HAZE_GAIN, type WorldRect } from './draw/galaxyView';
+import { drawGalaxySystems } from './draw/galaxySystems';
+import { drawTerritoryHaze, HAZE_GAIN, type WorldRect } from './draw/territories';
 import type { Faction } from '../domain/politics/factions';
 import { territoryShape } from '../domain/politics/territory';
 import { screenToWorld, type Viewport } from './viewport';
