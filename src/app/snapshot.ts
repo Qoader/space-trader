@@ -8,9 +8,12 @@ import { shipStats, type Ship, type ShipStats } from '../domain/ship/ship';
 import type { Foe } from '../domain/travel/foes';
 import { findSystem } from '../domain/world/galaxy';
 import { systemBodies, type StarSystem } from '../domain/world/system';
-import { currentGoal, TRACK_IDS, type CareerStats, type Goal } from '../domain/career/career';
-import { CONTRACT_SLOTS } from '../domain/trade/contracts';
-import { ACHIEVEMENTS } from '../domain/career/achievements';
+import {
+  achievementsView,
+  careerView,
+  type AchievementView,
+  type CareerView
+} from './views/career';
 import { totalDividends, type Holding } from '../domain/economy/investments';
 import { totalWages } from '../domain/crew/crew';
 import {
@@ -129,18 +132,13 @@ export type GameSnapshot = {
   warping: boolean;
   /** Name of the system a jump under way is heading to. */
   jumpingTo: string | null;
-  career: {
-    /** Contracts that may run at once. */
-    contractSlots: number;
-    goals: Goal[];
-    stats: CareerStats;
-  };
+  career: CareerView;
   /** Contracts under way, soonest deadline first. */
   contracts: ContractView[];
   /** Contracts posted where the ship is docked (settlements only). */
   offers: OfferView[];
   /** Every achievement, earned or not, in order. */
-  achievements: { id: string; name: string; detail: string; icon: string; done: boolean }[];
+  achievements: AchievementView[];
   /** Stakes owned, and what they pay per jump altogether. */
   holdings: Holding[];
   income: number;
@@ -170,14 +168,6 @@ const bodyView = (p: Planet): BodyView => ({
   refinery: p.refinery !== null,
   moon: p.parentId !== null
 });
-
-function careerView(state: GameState): GameSnapshot['career'] {
-  return {
-    contractSlots: CONTRACT_SLOTS,
-    goals: TRACK_IDS.map((id) => currentGoal(state.career, id)),
-    stats: state.career.stats
-  };
-}
 
 const jumpingTo = (state: GameState): string | null =>
   state.jump && !state.jump.warp ? findSystem(state.galaxy, state.jump.toSystemId).name : null;
@@ -217,13 +207,7 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
     career: careerView(state),
     contracts: contractsUnderWay(state, docked),
     offers: contractsPosted(state, docked),
-    achievements: ACHIEVEMENTS.map(({ id, name, detail, icon }) => ({
-      id,
-      name,
-      detail,
-      icon,
-      done: state.achievements.has(id)
-    })),
+    achievements: achievementsView(state),
     holdings: state.holdings,
     income: totalDividends(state.holdings),
     stake: stakeOffer(state, docked),

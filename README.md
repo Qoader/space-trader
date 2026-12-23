@@ -293,8 +293,8 @@ App (`src/app/`):
 - `snapshot.ts`: the `GameSnapshot` Svelte renders, composed from the view models in `views/`,
   one module per feature: `factions.ts` (standing, territory, embassy, kinds of space),
   `selection.ts` (the system selected on the map, as far as the captain knows it), `station.ts`
-  (quotes, services, stakes, best known prices), `jobs.ts` (contracts and bounties), `crew.ts`
-  and `outposts.ts`.
+  (quotes, services, stakes, best known prices), `jobs.ts` (contracts and bounties), `crew.ts`,
+  `outposts.ts` and `career.ts` (goals, stats, achievements).
 - `gameController.ts`: one game session. Owns the mutable state, composes the commands the UI
   may issue, and publishes a new snapshot only when something discrete changes (never per
   frame).
