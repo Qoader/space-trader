@@ -6,6 +6,7 @@ import { createRandom } from '../../core/random';
 import { JUMP_SECONDS } from '../../domain/travel/navigation';
 import { GAS_COLOURS, type ResourceId } from '../../domain/economy/resources';
 import { runFor } from './testing';
+import { dividend } from '../../domain/economy/investments';
 
 describe('investments', () => {
   it('sells stakes only to allies', () => {
@@ -72,6 +73,38 @@ describe('investments', () => {
     runFor(controller, JUMP_SECONDS + 0.1);
     expect(controller.state.ship.credits).toBeGreaterThanOrEqual(before + stake.next);
     expect(controller.getSnapshot().fx.some((e) => e.kind === 'dividend')).toBe(true);
+  });
+});
+
+describe('standing fades', () => {
+  it('drifts toward neutral on every jump, and a stake pays with the standing', () => {
+    const controller = createGameController({ seed: 1 });
+    controller.state.reputation = { r0_0: 47.5 };
+    controller.state.ship = { ...controller.state.ship, credits: 0 };
+    controller.state.holdings = [
+      {
+        planetId: 'p',
+        factionId: 'r0_0',
+        planetName: 'P',
+        systemName: 'S',
+        techLevel: 2,
+        level: 5
+      }
+    ];
+    controller.dismissMessage();
+    const income = controller.getSnapshot().income;
+    expect(income).toBe(Math.round(dividend(2, 5) / 2));
+    controller.showGalaxy();
+    const option = controller.getSnapshot().jumps.find((j) => j.inRange)!;
+    controller.jumpTo(option.system.id);
+    runFor(controller, JUMP_SECONDS + 0.1);
+    expect(controller.state.reputation.r0_0).toBe(47.4);
+    expect(controller.getSnapshot().income).toBeLessThan(income);
+
+    controller.state.reputation = { r0_0: 15 };
+    controller.dismissMessage();
+    expect(controller.getSnapshot().income).toBe(0);
+    expect(controller.getSnapshot().holdings[0]!.pays).toBe(0);
   });
 });
 

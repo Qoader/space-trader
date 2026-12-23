@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { BASE_PRICE_RANGE, SELL_SPREAD } from '../domain/economy/economy';
 import { tierMultiplier, type Tier } from '../domain/economy/resources';
-import { dividend, MAX_STAKE, stakeValue } from '../domain/economy/investments';
+import {
+  dividend,
+  MAX_STAKE,
+  stakeValue,
+  YIELD_FLOOR,
+  YIELD_FULL
+} from '../domain/economy/investments';
+import { DRIFT_PER_JUMP } from '../domain/politics/reputation';
 import { MAX_GRADE, moduleValue } from '../domain/ship/modules';
 import { MAX_OUTPOST_LEVEL, outpostCost, outputPerJump, tierOf } from '../domain/trade/outposts';
 import { amnestyFee, giftCost, STANDINGS } from '../domain/politics/reputation';
@@ -61,6 +68,15 @@ describe('economy balance', () => {
     for (let tech = 1; tech <= 5; tech++)
       for (let level = 1; level <= MAX_STAKE; level++)
         expect(stakeValue(tech, level) / dividend(tech, level)).toBeGreaterThan(800);
+  });
+
+  it('makes a stake earn its keep only while the standing is kept up', () => {
+    // Left alone, an ally drifts down to neutral in (YIELD_FULL − YIELD_FLOOR) / DRIFT jumps,
+    // paying on average half its dividend meanwhile: never enough to pay the stake back.
+    const fading = (YIELD_FULL - YIELD_FLOOR) / DRIFT_PER_JUMP;
+    for (let tech = 1; tech <= 5; tech++)
+      for (let level = 1; level <= MAX_STAKE; level++)
+        expect(stakeValue(tech, level)).toBeGreaterThan(dividend(tech, level) * fading * 0.5);
   });
 
   it('pays an outpost back only over many jumps of its free gas, sold with every bonus', () => {

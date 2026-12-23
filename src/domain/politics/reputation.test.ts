@@ -3,6 +3,8 @@ import { findFaction, neighbours } from './factions';
 import { generateGalaxy } from '../world/galaxy';
 import {
   adjustReputation,
+  DRIFT_PER_JUMP,
+  driftReputation,
   GIFT_GAIN,
   giftCost,
   meet,
@@ -80,5 +82,24 @@ describe('purchase reputation', () => {
     const gift = giftCost(2, 20);
     expect(purchaseReputation(2, 20, gift)).toBeCloseTo(GIFT_GAIN / 2);
     expect(purchaseReputation(2, 20, gift / 4)).toBeCloseTo(GIFT_GAIN / 8, 1);
+  });
+
+  it('drifts every standing toward neutral, a point every ten jumps, and stops there', () => {
+    const galaxy = generateGalaxy(1);
+    expect(DRIFT_PER_JUMP * 10).toBeCloseTo(1);
+    let reputation: Record<string, number> = { r0_0: 80 };
+    for (let i = 0; i < 10; i++) reputation = driftReputation(reputation, galaxy).reputation;
+    expect(reputation.r0_0).toBe(79);
+    for (let i = 0; i < 1000; i++) reputation = driftReputation(reputation, galaxy).reputation;
+    expect(reputation.r0_0).toBe(0);
+    expect(driftReputation(reputation, galaxy).changes).toEqual([]);
+  });
+
+  it('lets grudges fade too, without spilling over', () => {
+    const galaxy = generateGalaxy(1);
+    const { reputation, changes } = driftReputation({ r0_0: -40 }, galaxy);
+    expect(reputation.r0_0).toBe(-39.9);
+    expect(changes).toHaveLength(1);
+    expect(driftReputation({ r0_0: 0.05 }, galaxy).reputation.r0_0).toBe(0);
   });
 });

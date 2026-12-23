@@ -1,6 +1,13 @@
 import { cssColor } from '../../core/color';
 import { priceFor } from '../../domain/economy/economy';
-import { dividend, MAX_STAKE, stakeCost } from '../../domain/economy/investments';
+import {
+  dividend,
+  holdingPays,
+  MAX_STAKE,
+  stakeCost,
+  stakeYield,
+  type Holding
+} from '../../domain/economy/investments';
 import type { ResourceId } from '../../domain/economy/resources';
 import { reputationWith, standingFor, STANDINGS } from '../../domain/politics/reputation';
 import { hullsOffered, stationServices, type StationServices } from '../../domain/ship/shipyard';
@@ -17,8 +24,11 @@ export type StakeView = {
   level: number;
   max: number;
   cost: number | null;
+  /** What the stake owned, and the next level, pay per jump at the current standing. */
   pays: number;
   next: number;
+  /** Share of the full dividend the current standing earns, 0 to 1. */
+  yield: number;
   /** Why the stake cannot be raised here (not allied, or an independent world), if so. */
   locked: string | null;
   /** The selling faction's colour and the captain's progress toward allied, 0 to 1. */
@@ -61,12 +71,14 @@ export function stakeOffer(state: GameState, docked: DockedAt | null): StakeView
   const reputation = faction ? reputationWith(state.reputation, faction.id) : 0;
   const allied = standingFor(reputation).id === 'allied';
   const alliedAt = STANDINGS.at(-1)!.min;
+  const share = faction ? stakeYield(reputation) : 0;
   return {
     level,
     max: MAX_STAKE,
     cost: level < MAX_STAKE ? stakeCost(techLevel, level) : null,
-    pays: dividend(techLevel, level),
-    next: dividend(techLevel, Math.min(MAX_STAKE, level + 1)),
+    pays: Math.round(dividend(techLevel, level) * share),
+    next: Math.round(dividend(techLevel, Math.min(MAX_STAKE, level + 1)) * share),
+    yield: share,
     locked: !faction ? 'Not for sale' : allied ? null : 'Allies only',
     color: faction ? cssColor(faction.color) : null,
     trust: faction ? Math.max(0, Math.min(1, (reputation + 100) / (alliedAt + 100))) : 0
@@ -88,3 +100,12 @@ export function bestKnownPrices(state: GameState): BestKnown {
   }
   return best;
 }
+
+/** A stake owned, with what it pays per jump at the current standing with its faction. */
+export type HoldingView = Holding & { pays: number; yield: number };
+
+export const holdingViews = (state: GameState): HoldingView[] =>
+  state.holdings.map((h) => {
+    const reputation = reputationWith(state.reputation, h.factionId);
+    return { ...h, pays: holdingPays(h, reputation), yield: stakeYield(reputation) };
+  });

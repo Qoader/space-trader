@@ -70,8 +70,10 @@ toward" takes the first hop, and the destination stays selected for the next one
 Producing settlements sell stakes in their refinery, in five levels, to captains their faction
 counts as Allied: each pays a dividend on every jump you make, wherever you are (shown as +N/j
 under your credits). Richer refineries cost more and pay more, but a stake is where a fortune is
-parked, not made: it pays a thousandth of its price per jump (50 a jump on 50 000). Fall to
-Hostile with that faction and it seizes them all.
+parked, not made: it pays at most a thousandth of its price per jump (50 a jump on 50 000), and
+only as much as the selling faction likes you: the full dividend while Allied, less as the
+standing cools, nothing once it is back to Neutral. Fall to Hostile with that faction and it
+seizes them all.
 
 Achievements are one-off feats beside the career goals (a 500 cr sale, a rush delivery, three
 stakes, a full stake…): each shows in the log once earned. They pay nothing.
@@ -131,7 +133,8 @@ refinery, a quiet place for your own outposts, with only the odd pirate to meet.
 factions are at war, bound by a pact or indifferent. Your standing with each runs from Hostile to
 Allied: profitable sales, deliveries, modules bought and the deed a faction's ethos favours (trade,
 fighting pirates in its space, charting its systems, its contracts) raise it, and every change
-spills over: half to its pact partners, minus half to its enemies. Better standing pays more for
+spills over: half to its pact partners, minus half to its enemies. Standing fades toward Neutral by a point every ten jumps, warm or cold: favour must be kept up,
+and grudges are forgotten. Better standing pays more for
 imports, posts richer contracts and discounts modules; a hostile faction bans you from docking until
 you pay an amnesty fee. Allies send escorts: pirates rarely trouble you in their space. In the space of a faction at
 war, an arrival may land in a border skirmish: join its patrol against the enemy's raider for a
@@ -220,7 +223,7 @@ played out in the world.
   gas tier and price scale (`gasTierAt`, `priceScaleAt`).
   `economy/civilizations.ts`: civilization data and names. `economy/refineries.ts`: refineries
   (owner, tech level, price factor) and their prices. `economy/investments.ts`: refinery stakes, their cost and
-  dividends. `economy/economy.ts`: each system's
+  dividends, scaled by the standing with the selling faction (`stakeYield`). `economy/economy.ts`: each system's
   gas economy (demand and seeded base price per colour, shared by its planets) and the fixed
   prices derived from it.
 - `ship/ship.ts`: ship state (fitted and stored modules) and the stats a loadout adds up to
@@ -252,7 +255,8 @@ played out in the world.
   (nearest its capital, up to its size) and relations between neighbours.
   `politics/territory.ts`: a faction's territory (a smooth field around its claimed systems, which
   independents push back), its outline for the map, and what kind of space a system lies in.
-  `politics/reputation.ts`: the captain's standing with each faction, its perks and spillover.
+  `politics/reputation.ts`: the captain's standing with each faction, its perks, spillover and
+  its drift toward neutral on every jump.
 - `crew/crew.ts`: crew roles, recruits posted per settlement and visit, levels and training,
   the bonus a crew gives and its wages.
 - `trade/outposts.ts`: the captain's refinery outposts: where they may stand, what they refine

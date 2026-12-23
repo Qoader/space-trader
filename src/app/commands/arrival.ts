@@ -48,7 +48,8 @@ export function arrive(ctx: CommandContext, systemId: string) {
   if (discovered) ctx.fx({ kind: 'discovery', systemName: to.name });
   const territory = territoryOf(galaxy, to);
   enterTerritory(ctx, to, territory, fromTerritory, discovered);
-  const dividends = totalDividends(state.holdings);
+  ctx.driftStandings();
+  const dividends = totalDividends(state.holdings, state.reputation);
   if (dividends > 0) {
     ctx.pay(-dividends);
     ctx.fx({ kind: 'dividend', amount: dividends });

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fmt } from './format';
+  import { fmt, pct } from './format';
   import type { GameSnapshot } from '../app/snapshot';
 
   let {
@@ -119,7 +119,9 @@
         {#each holdings as holding (holding.planetId)}
           <li>
             <span>{holding.planetName} <small>{holding.systemName}</small></span>
-            <small>L{holding.level}</small>
+            <small class:empty={holding.pays === 0}>
+              L{holding.level} · {pct(holding.yield)} · +{fmt(holding.pays)}/j
+            </small>
           </li>
         {/each}
       </ul>

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fmt } from '../format';
+  import { fmt, pct } from '../format';
   import type { GameController } from '../../app/gameController';
   import type { StakeView } from '../../app/views/station';
 
@@ -24,6 +24,10 @@
     <dd>{stake.level}/{stake.max}</dd>
   </div>
   <div>
+    <dt>Yield</dt>
+    <dd class:empty={stake.yield === 0}>{pct(stake.yield)}</dd>
+  </div>
+  <div>
     <dt>Pays</dt>
     <dd>{stake.pays}/j</dd>
   </div>
@@ -34,7 +38,11 @@
     </div>
     <div>
       <dt>Payback</dt>
-      <dd>{Math.ceil(stake.cost / (stake.next - stake.pays))} j</dd>
+      <dd>
+        {stake.next > stake.pays
+          ? `${fmt(Math.ceil(stake.cost / (stake.next - stake.pays)))} j`
+          : '—'}
+      </dd>
     </div>
   {/if}
 </dl>

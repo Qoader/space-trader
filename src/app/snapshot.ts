@@ -14,7 +14,6 @@ import {
   type AchievementView,
   type CareerView
 } from './views/career';
-import { totalDividends, type Holding } from '../domain/economy/investments';
 import { totalWages } from '../domain/crew/crew';
 import {
   currentSystem,
@@ -45,10 +44,12 @@ import {
 } from './views/selection';
 import {
   bestKnownPrices,
+  holdingViews,
   quotesHere,
   servicesHere,
   stakeOffer,
   type BestKnown,
+  type HoldingView,
   type StakeView
 } from './views/station';
 import {
@@ -140,7 +141,7 @@ export type GameSnapshot = {
   /** Every achievement, earned or not, in order. */
   achievements: AchievementView[];
   /** Stakes owned, and what they pay per jump altogether. */
-  holdings: Holding[];
+  holdings: HoldingView[];
   income: number;
   /** The stake on offer where the ship is docked (producing settlements only). */
   stake: StakeView | null;
@@ -175,6 +176,7 @@ const jumpingTo = (state: GameState): string | null =>
 export function buildSnapshot(state: GameState, version: number): GameSnapshot {
   const system: StarSystem = currentSystem(state);
   const docked = dockedAt(state);
+  const holdings = holdingViews(state);
   return {
     version,
     seed: state.galaxy.seed,
@@ -208,8 +210,8 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
     contracts: contractsUnderWay(state, docked),
     offers: contractsPosted(state, docked),
     achievements: achievementsView(state),
-    holdings: state.holdings,
-    income: totalDividends(state.holdings),
+    holdings,
+    income: holdings.reduce((sum, h) => sum + h.pays, 0),
     stake: stakeOffer(state, docked),
     caches: state.caches,
     encounter: state.encounter,

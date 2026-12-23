@@ -477,7 +477,7 @@ export function play(seed: number, jumps: number, name: string, strategy: Strate
       cargo: stats.cargoCapacity,
       armour: coreGrade(ship(), 'armour'),
       systemTier: currentSystem(state).tier,
-      dividendPerJump: totalDividends(state.holdings),
+      dividendPerJump: totalDividends(state.holdings, state.reputation),
       stakes: state.holdings.length,
       outposts: state.outposts.map((o) => o.level),
       alliedFactions: Object.values(state.reputation).filter((r) => standingFor(r).id === 'allied')
@@ -513,7 +513,7 @@ export function play(seed: number, jumps: number, name: string, strategy: Strate
         report.stopped = `jump refused at jump ${state.jumps}`;
         break;
       }
-      income.dividends += totalDividends(state.holdings);
+      income.dividends += totalDividends(state.holdings, state.reputation);
       if (CHECKPOINTS.includes(state.jumps)) checkpoint();
     }
   } catch (error) {

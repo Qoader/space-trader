@@ -5,7 +5,13 @@ import { shipStats } from '../../domain/ship/ship';
 import { advanceCareer, type CareerProgress } from '../../domain/career/career';
 import { newAchievements } from '../../domain/career/achievements';
 import { trainCrew, type RoleId } from '../../domain/crew/crew';
-import { adjustReputation, HOSTILE_BELOW, standingFor } from '../../domain/politics/reputation';
+import {
+  adjustReputation,
+  driftReputation,
+  HOSTILE_BELOW,
+  standingFor,
+  type ReputationChange
+} from '../../domain/politics/reputation';
 import { seizeHoldings, stakeValue } from '../../domain/economy/investments';
 import { planRoute } from '../../domain/travel/route';
 import type { Civilization } from '../../domain/economy/civilizations';
@@ -80,18 +86,19 @@ export function createCommandContext(
   }
 
   /**
-   * Changes the standing with a faction (and, by spillover, its neighbours); a standing crossed
-   * either way is announced. Returns the change with the faction itself.
+   * Records reputation changes: a standing crossed either way is announced, and a faction turned
+   * hostile seizes every stake it sold the captain.
    */
-  function shiftReputation(factionId: string, delta: number): number {
-    const result = adjustReputation(state.reputation, galaxy, factionId, delta);
+  function applyReputation(result: {
+    reputation: GameState['reputation'];
+    changes: ReputationChange[];
+  }) {
     state.reputation = result.reputation;
     for (const { faction, from, to } of result.changes) {
       const before = standingFor(from);
       const after = standingFor(to);
       if (before !== after)
         fx({ kind: 'standing', faction, standing: after, up: after.min > before.min });
-      // Turned hostile: the faction seizes every stake it sold the captain.
       if (from >= HOSTILE_BELOW && to < HOSTILE_BELOW) {
         const { kept, seized } = seizeHoldings(state.holdings, faction.id);
         if (seized.length > 0) {
@@ -102,8 +109,22 @@ export function createCommandContext(
       }
     }
     if (result.changes.length > 0) checkAchievements();
+  }
+
+  /**
+   * Changes the standing with a faction (and, by spillover, its neighbours). Returns the change
+   * with the faction itself.
+   */
+  function shiftReputation(factionId: string, delta: number): number {
+    const result = adjustReputation(state.reputation, galaxy, factionId, delta);
+    applyReputation(result);
     const own = result.changes.find((c) => c.faction.id === factionId);
     return own ? own.to - own.from : 0;
+  }
+
+  /** One jump's worth of fading: every standing drifts a little toward neutral. */
+  function driftStandings() {
+    applyReputation(driftReputation(state.reputation, galaxy));
   }
 
   /** Crew of `role` learn from what just happened; level-ups are celebrated. */
@@ -179,6 +200,7 @@ export function createCommandContext(
     progress,
     checkAchievements,
     shiftReputation,
+    driftStandings,
     train,
     weathered,
     pay,

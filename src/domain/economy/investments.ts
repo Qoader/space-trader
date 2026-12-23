@@ -8,7 +8,9 @@ import { roundTo } from '../../core/math';
  * jump, so it takes about a thousand jumps to pay for itself.
  *
  * Only allies may invest: a faction sells stakes to captains it holds at its highest standing,
- * and seizes every stake it sold if the captain's standing with it falls to hostile.
+ * and seizes every stake it sold if the captain's standing with it falls to hostile. What a stake
+ * pays follows the standing with its faction (`stakeYield`): the full dividend to an ally, less
+ * as the standing cools, nothing once it is back to neutral.
  */
 export type Holding = {
   planetId: string;
@@ -40,9 +42,27 @@ export const stakeValue = (techLevel: number, level: number): number =>
 export const dividend = (techLevel: number, level: number): number =>
   Math.round(stakeValue(techLevel, level) * DIVIDEND_RATE);
 
-/** Everything the holdings pay on one jump. */
-export const totalDividends = (holdings: readonly Holding[]): number =>
-  holdings.reduce((sum, h) => sum + dividend(h.techLevel, h.level), 0);
+/** Standing at which a stake pays nothing: the top of neutral (the lowest friendly value). */
+export const YIELD_FLOOR = 15;
+/** Standing at which a stake pays its full dividend: allied. */
+export const YIELD_FULL = 80;
+
+/**
+ * Share of its dividend a stake pays at `reputation` with the faction that sold it: rising in a
+ * straight line from nothing at the top of neutral to all of it at allied.
+ */
+export const stakeYield = (reputation: number): number =>
+  Math.max(0, Math.min(1, (reputation - YIELD_FLOOR) / (YIELD_FULL - YIELD_FLOOR)));
+
+/** What a holding pays on one jump at `reputation` with its faction. */
+export const holdingPays = (holding: Holding, reputation: number): number =>
+  Math.round(dividend(holding.techLevel, holding.level) * stakeYield(reputation));
+
+/** Everything the holdings pay on one jump, given the standing with each faction. */
+export const totalDividends = (
+  holdings: readonly Holding[],
+  reputation: Readonly<Record<string, number>>
+): number => holdings.reduce((sum, h) => sum + holdingPays(h, reputation[h.factionId] ?? 0), 0);
 
 /** The holdings a faction seizes when the captain turns hostile to it, and those kept. */
 export function seizeHoldings(

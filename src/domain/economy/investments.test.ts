@@ -2,10 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   dividend,
   MAX_STAKE,
+  holdingPays,
   seizeHoldings,
   stakeCost,
   stakeValue,
-  totalDividends
+  stakeYield,
+  totalDividends,
+  YIELD_FLOOR,
+  YIELD_FULL
 } from './investments';
 
 describe('investments', () => {
@@ -37,9 +41,32 @@ describe('investments', () => {
       techLevel: 1,
       level: 2
     };
-    expect(totalDividends([holding, { ...holding, level: 1 }])).toBe(
+    expect(totalDividends([holding, { ...holding, level: 1 }], { r0_0: 90 })).toBe(
       dividend(1, 2) + dividend(1, 1)
     );
+  });
+
+  it('pays in proportion to the standing: all to an ally, nothing from neutral down', () => {
+    expect(stakeYield(YIELD_FULL)).toBe(1);
+    expect(stakeYield(100)).toBe(1);
+    expect(stakeYield(YIELD_FLOOR)).toBe(0);
+    expect(stakeYield(0)).toBe(0);
+    expect(stakeYield(-50)).toBe(0);
+    const mid = (YIELD_FLOOR + YIELD_FULL) / 2;
+    expect(stakeYield(mid)).toBeCloseTo(0.5);
+    for (let r = YIELD_FLOOR; r < YIELD_FULL; r += 5)
+      expect(stakeYield(r + 5)).toBeGreaterThan(stakeYield(r));
+    const holding = {
+      planetId: 'p',
+      factionId: 'r0_0',
+      planetName: 'P',
+      systemName: 'S',
+      techLevel: 3,
+      level: 5
+    };
+    expect(holdingPays(holding, 90)).toBe(dividend(3, 5));
+    expect(holdingPays(holding, 10)).toBe(0);
+    expect(totalDividends([holding], {})).toBe(0);
   });
 
   it('lets a faction seize only the stakes it sold', () => {

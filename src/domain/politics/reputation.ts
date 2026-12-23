@@ -96,6 +96,31 @@ export function adjustReputation(
   return { reputation: next, changes };
 }
 
+/** Standing that fades toward neutral (0) on every jump, either way: 1 point every 10 jumps. */
+export const DRIFT_PER_JUMP = 0.1;
+
+/**
+ * One jump's drift: every faction met forgets a little, warm or cold, until it stands at 0.
+ * Favour has to be kept up, and grudges fade. No spillover: nobody did anything. Returns the
+ * new reputation and the changes made.
+ */
+export function driftReputation(
+  reputation: Reputation,
+  galaxy: Galaxy,
+  step = DRIFT_PER_JUMP
+): { reputation: Reputation; changes: ReputationChange[] } {
+  const next = { ...reputation };
+  const changes: ReputationChange[] = [];
+  for (const [id, from] of Object.entries(reputation)) {
+    if (from === 0) continue;
+    const to = from > 0 ? clamp(Math.max(0, from - step)) : clamp(Math.min(0, from + step));
+    if (to === from) continue;
+    next[id] = to;
+    changes.push({ faction: findFaction(galaxy, id), from, to });
+  }
+  return changes.length > 0 ? { reputation: next, changes } : { reputation, changes };
+}
+
 /** Records a faction as met, at `value` if it is new. */
 export const meet = (reputation: Reputation, factionId: string, value = 0): Reputation =>
   factionId in reputation ? reputation : { ...reputation, [factionId]: value };
