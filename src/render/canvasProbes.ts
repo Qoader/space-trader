@@ -6,6 +6,7 @@ import { worldToScreen, type Viewport } from './viewport';
 /**
  * What e2e tests read off the canvas, which they cannot see inside: the zoom (`data-zoom`), the
  * planet orbited (`data-orbiting`, empty in flight) and something worth tapping (`data-target`).
+ * The HUD's cues read where the ship is (`data-ship`) to send their motes from it.
  */
 export function updateCanvasProbes(
   canvas: HTMLCanvasElement,
@@ -20,6 +21,15 @@ export function updateCanvasProbes(
   set('zoom', zoom.toFixed(2));
   set('target', tapTarget(controller, viewport));
   set('orbiting', state.mode.kind === 'orbiting' ? state.mode.planetId : '');
+  set('ship', shipPoint(controller, viewport));
+}
+
+/** The ship's screen point ("x,y"): in the system view the ship, on the map its system. */
+function shipPoint(controller: GameController, viewport: Viewport): string {
+  const { state } = controller;
+  const world = state.view === 'galaxy' ? currentSystem(state).position : state.shipPosition;
+  const at = worldToScreen(viewport, world);
+  return `${Math.round(at.x)},${Math.round(at.y)}`;
 }
 
 /**
