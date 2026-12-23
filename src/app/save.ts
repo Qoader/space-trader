@@ -19,7 +19,7 @@ import { MAX_STAKE, type Holding } from '../domain/economy/investments';
 import { RESOURCE_IDS } from '../domain/economy/resources';
 
 /** Bump when `SavedGame` or anything it holds (e.g. `Ship`) changes shape. */
-export const SAVE_VERSION = 26;
+export const SAVE_VERSION = 27;
 
 /**
  * Upgrades a save from the version it names to the next, adding what that version introduced
@@ -95,6 +95,13 @@ const MIGRATIONS: Record<number, (save: Record<string, unknown>) => void> = {
     delete save.soldParts;
     // A battle saved under the old rules is called off.
     save.battle = null;
+  },
+  26: (save) => {
+    // Anomalies were removed: their count and achievement go.
+    const career = save.career as { stats?: Record<string, unknown> } | undefined;
+    if (career?.stats) delete career.stats.anomalies;
+    if (Array.isArray(save.achievements))
+      save.achievements = save.achievements.filter((id) => id !== 'anomaly-3');
   }
 };
 
@@ -265,7 +272,6 @@ function isCareer(value: unknown): value is Career {
       'parts',
       'contracts',
       'bestSale',
-      'anomalies',
       'rushes',
       'encounters',
       'victories',

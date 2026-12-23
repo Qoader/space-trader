@@ -88,13 +88,6 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     done: (c) => c.topStake >= 5
   },
   {
-    id: 'anomaly-3',
-    name: 'Anomaly hunter',
-    detail: 'Find 3 anomalies',
-    icon: '✺',
-    done: (c) => c.stats.anomalies >= 3
-  },
-  {
     id: 'outfitter',
     name: 'Outfitter',
     detail: 'Fit 4 parts',

@@ -63,8 +63,6 @@
         return ['bad'];
       case 'achievement':
         return ['goal'];
-      case 'anomaly':
-        return ['rank'];
       case 'dividend':
         return ['coin', 1];
       case 'stake':

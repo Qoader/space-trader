@@ -22,8 +22,6 @@ export type CareerStats = {
   contracts: number;
   /** Best profit from a single sale. */
   bestSale: number;
-  /** Anomalies found. */
-  anomalies: number;
   /** Rush contracts delivered. */
   rushes: number;
   /** Encounters come through without needing a rescue. */
@@ -106,7 +104,6 @@ export function newCareer(): Career {
       parts: 0,
       contracts: 0,
       bestSale: 0,
-      anomalies: 0,
       rushes: 0,
       encounters: 0,
       victories: 0,

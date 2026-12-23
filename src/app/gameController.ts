@@ -86,7 +86,6 @@ import {
 import { createRandom, hashSeed } from '../core/random';
 import { cachesFor, collectCache } from '../domain/travel/caches';
 import { planRoute } from '../domain/travel/route';
-import { anomalyAt } from '../domain/travel/anomalies';
 import { BOUNTY_SLOTS, bountyExpired, bountyOffered } from '../domain/travel/bounties';
 import {
   buildOutpost,
@@ -297,7 +296,6 @@ export function createGameController({
     state.systemId = to.id;
     const discovered = !state.visited.has(to.id);
     state.visited.add(to.id);
-    const explore = 1 + crewBonus(state.crew).explore;
     if (discovered) fx({ kind: 'discovery', systemName: to.name });
     const territory = territoryOf(galaxy, to);
     if (territory) state.reputation = meet(state.reputation, territory.id);
@@ -317,13 +315,6 @@ export function createGameController({
       });
     if (territory && discovered && territory.ethos === 'scholarly')
       shiftReputation(territory.id, 2);
-    const found = discovered ? anomalyAt(seed, to) : null;
-    // The scout's eye gets more out of a find.
-    const anomaly = found && { ...found, credits: Math.round(found.credits * explore) };
-    if (anomaly) {
-      state.ship = { ...state.ship, credits: state.ship.credits + anomaly.credits };
-      fx({ kind: 'anomaly', anomaly, systemName: to.name });
-    }
     const dividends = totalDividends(state.holdings);
     if (dividends > 0) {
       state.ship = { ...state.ship, credits: state.ship.credits + dividends };
@@ -331,7 +322,6 @@ export function createGameController({
     }
     progress({
       profit: dividends,
-      anomalies: anomaly ? 1 : 0,
       visited: discovered ? 1 : 0,
       farthest: Math.round(distance(to.position, { x: 0, y: 0 }))
     });
@@ -351,7 +341,7 @@ export function createGameController({
     state.bounties = state.bounties.filter((b) => !bountyExpired(b, state.jumps));
     payCrew();
     train('pilot', 12);
-    if (discovered) train('scout', anomaly ? 90 : 30);
+    if (discovered) train('scout', 30);
     for (const contract of state.contracts.filter((c) => isExpired(c, state.jumps))) {
       fx({ kind: 'expired', contract });
       const client = territoryOf(galaxy, findSystem(galaxy, contract.toSystemId));

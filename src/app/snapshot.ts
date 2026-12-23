@@ -15,7 +15,6 @@ import { cargoOf } from '../domain/ship/ship';
 import { CONTRACT_SLOTS, jumpsLeft, type Contract } from '../domain/trade/contracts';
 import { priceFor } from '../domain/economy/economy';
 import { ACHIEVEMENTS } from '../domain/career/achievements';
-import { anomalyAt } from '../domain/travel/anomalies';
 import { isBlackHole } from '../domain/travel/singularities';
 import { bountyJumpsLeft, type Bounty } from '../domain/travel/bounties';
 import {
@@ -244,8 +243,6 @@ export type GameSnapshot = {
   selectedFaction: (FactionView & { relation: Relation; same: boolean; capital: boolean }) | null;
   /** Every faction met, best standing first. */
   factions: FactionView[];
-  /** Whether sensors pick up an unclaimed anomaly in the selected system. */
-  selectedAnomaly: boolean;
   /** Whether the sensors have scanned the selected system; if not, the map hides its details. */
   selectedScanned: boolean;
   /**
@@ -552,11 +549,6 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
     factions: Object.keys(state.reputation)
       .map((id) => factionView(state, id))
       .sort((a, b) => b.reputation - a.reputation),
-    selectedAnomaly:
-      selectedJump !== null &&
-      !state.visited.has(selectedJump.system.id) &&
-      isScanned(state, selectedJump.system) &&
-      anomalyAt(state.galaxy.seed, selectedJump.system) !== null,
     selectedRoute:
       selectedJump && state.route && state.route.length >= 2
         ? {

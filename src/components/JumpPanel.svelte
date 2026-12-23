@@ -71,9 +71,6 @@
           Twin{hole.twinName ? ` ${hole.twinName}` : ''} · {fmt(hole.distance)} ly
         </li>
       {/if}
-      {#if snapshot.selectedAnomaly}
-        <li class="violet">Anomaly</li>
-      {/if}
       {#each snapshot.contracts.filter((c) => c.toSystemId === target.system.id) as contract (contract.id)}
         <li class="contract">
           {contract.qty}

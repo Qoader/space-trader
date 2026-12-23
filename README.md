@@ -74,10 +74,6 @@ under your credits). Richer refineries cost more and pay more; a stake pays for 
 Achievements are one-off feats beside the career goals (a 500 cr sale, a rush delivery, three
 stakes, a full stake…): each shows in the log once earned. They pay nothing.
 
-About one system in ten holds an anomaly (a relic, a pulsar survey, a lost archive, battle
-wreckage): selecting a scanned system on the map shows whether it holds one, and the first visit
-claims it for credits, richer in outer tiers.
-
 Fights are short turn-based space battles between two loadouts. Each round you fire a volley
 from every ready weapon (builds charge), brace (halves the next hits, restores shields, builds
 more charge), unleash an overcharged volley that pierces shields once fully charged, make a called
@@ -93,7 +89,7 @@ may flee for half of it.
 
 Settlement cantinas have officers for hire, one per role: a pilot (escape and dodge), a gunner
 (attack), an engineer (shields, and hull patched after every jump), a trader (sale prices) and a
-scout (more credits from anomalies and salvage caches). Each learns on the job (the trader from
+scout (more credits from salvage caches). Each learns on the job (the trader from
 profitable sales, the gunner from battles, the pilot from jumps and escapes, the engineer from
 damage weathered, the scout from new systems) and climbs five levels, raising both their bonus
 and their wage. Wages are paid on every jump; a crew member you cannot pay walks off.

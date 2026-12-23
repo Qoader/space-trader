@@ -18,7 +18,6 @@ import { createRandom, hashSeed } from '../core/random';
 import { crewBonus, type CrewMember, type Recruit } from '../domain/crew/crew';
 import type { Cache } from '../domain/travel/caches';
 import type { Holding } from '../domain/economy/investments';
-import type { Anomaly } from '../domain/travel/anomalies';
 import type { Outpost } from '../domain/trade/outposts';
 import type { Bounty } from '../domain/travel/bounties';
 import type { Reputation, Standing } from '../domain/politics/reputation';
@@ -55,7 +54,6 @@ export type FxEvent = { id: number } & (
   | { kind: 'expired'; contract: Contract }
   | { kind: 'jump' }
   | { kind: 'achievement'; name: string; detail: string; icon: string }
-  | { kind: 'anomaly'; anomaly: Anomaly; systemName: string }
   | { kind: 'dividend'; amount: number }
   | { kind: 'standing'; faction: Faction; standing: Standing; up: boolean }
   | { kind: 'territory'; faction: Faction | null; standing: Standing | null }
