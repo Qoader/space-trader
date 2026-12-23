@@ -121,7 +121,10 @@ pnpm test:e2e      # Playwright; also runs in CI
 - `GaugeCues` is a manual popover so it can draw above the modal station dialog (top layer); it
   is shown again on each cue to stay above dialogs opened since. Credits, hull and hold cues come
   from diffing snapshots (`cues.ts`), so every source shows without a new event; standing comes
-  from the `favour` fx, which `shiftReputation` queues so the per-jump drift stays silent. `FX_KEPT`
+  from the `favour` fx, which `shiftReputation` queues so the per-jump drift stays silent. Cues
+  land on the element marked `data-cue` (`credits`, `hull`, `hold`, `hold-red1`, `favour`,
+  `favour-r0_0`; several words allowed), looked up in an open dialog first, then the HUD: mark a
+  figure in a new dialog the same way and its cues land there. `FX_KEPT`
   is 16 since `favour` events joined. Screenshots on the dev VM take
   hundreds of milliseconds, so a capture "250 ms" after an event may catch a fade already late.
 - Contracts are posted per settlement and visit (`hashSeed(seed, 'contracts', planetId, jumps)`),

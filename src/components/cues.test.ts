@@ -55,8 +55,20 @@ describe('gauge cues', () => {
     );
     expect(cue).toEqual({
       kind: 'hold',
-      colors: ['#ff5a5a', '#5ab0ff', '#5ab0ff', '#5ab0ff', '#5ab0ff', MODULE_MOTE, MODULE_MOTE]
+      loads: [
+        { resource: 'red1', color: '#ff5a5a', motes: 1 },
+        { resource: 'blue2', color: '#5ab0ff', motes: 4 },
+        { resource: null, color: MODULE_MOTE, motes: 2 }
+      ]
     });
+    const [many] = cuesBetween(base, {
+      ...base,
+      cargo: { red1: 50, green1: 50, blue1: 50 },
+      stored: 3
+    });
+    const loads = many?.kind === 'hold' ? many.loads : [];
+    expect(loads.reduce((sum, l) => sum + l.motes, 0)).toBe(8);
+    expect(loads.every((l) => l.motes >= 1)).toBe(true);
     expect(cuesBetween({ ...base, cargo: { red1: 3 } }, { ...base, cargo: { red1: 1 } })).toEqual(
       []
     );
@@ -71,9 +83,9 @@ describe('gauge cues', () => {
         ...base,
         fx: [...before.fx, favour(2, enemy, false), favour(3, friend, true)]
       })
-    ).toEqual([{ kind: 'favour', up: true, color: '#00ff00', motes: 4 }]);
+    ).toEqual([{ kind: 'favour', up: true, color: '#00ff00', motes: 4, factionId: 'a' }]);
     expect(cuesBetween(before, { ...base, fx: [...before.fx, favour(2, enemy, false)] })).toEqual([
-      { kind: 'favour', up: false, color: '#ff0000', motes: 4 }
+      { kind: 'favour', up: false, color: '#ff0000', motes: 4, factionId: 'b' }
     ]);
     expect(favourMotes(0.5)).toBe(3);
     expect(favourMotes(1)).toBeLessThan(favourMotes(20));

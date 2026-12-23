@@ -74,7 +74,7 @@
       <p>{subtitle}</p>
     </div>
     <div class="head-right">
-      <span class="wallet" data-testid="station-credits">
+      <span class="wallet" data-testid="station-credits" data-cue="credits">
         {fmt(snapshot.ship.credits)}
       </span>
       <button onclick={() => controller.undock()}>Undock</button>

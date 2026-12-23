@@ -29,9 +29,14 @@
   <div class="bar">
     <h1>
       {#if snapshot.faction}
-        <i class="realm" style:--realm={snapshot.faction.color} aria-hidden="true"></i>
+        <i
+          class="realm"
+          style:--realm={snapshot.faction.color}
+          data-cue="favour-{snapshot.faction.id}"
+          aria-hidden="true"
+        ></i>
       {/if}
-      <span data-testid="system-name">{snapshot.system.name}</span>
+      <span data-testid="system-name" data-cue="favour">{snapshot.system.name}</span>
       <span class="sr-only">Galaxy <span data-testid="seed">{snapshot.seed}</span></span>
       {#if snapshot.faction && snapshot.faction.standing.id !== 'neutral'}
         <span

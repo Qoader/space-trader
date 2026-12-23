@@ -69,7 +69,7 @@
     <dt>Credits</dt>
     <dd>
       <span class="sr-only" data-testid="credits">{ship.credits}</span>
-      <span aria-hidden="true">{fmt(shownCredits.current)}</span>
+      <span aria-hidden="true" data-cue="credits">{fmt(shownCredits.current)}</span>
       {#if income > 0}
         <small class="good" title="Dividends per jump">+{income}</small>
       {/if}
@@ -80,11 +80,11 @@
   </div>
   <div class:warn={hullPct < 50} class:down={hullHit} class:hit={hullHit}>
     <dt>Hull</dt>
-    <dd data-testid="hull">{hullPct}%</dd>
+    <dd data-testid="hull" data-cue="hull">{hullPct}%</dd>
   </div>
   <div class:full={cargo >= stats.cargoCapacity} class:filled={holdFilled}>
     <dt>Hold</dt>
-    <dd data-testid="cargo">{cargo}/{stats.cargoCapacity}</dd>
+    <dd data-testid="cargo" data-cue="hold">{cargo}/{stats.cargoCapacity}</dd>
   </div>
 </dl>
 

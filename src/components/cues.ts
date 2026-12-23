@@ -12,8 +12,11 @@ import { GAS_COLORS } from '../render/palette';
 export type Cue =
   | { kind: 'credits'; up: boolean; motes: number }
   | { kind: 'hull'; strength: number }
-  | { kind: 'hold'; colors: string[] }
-  | { kind: 'favour'; up: boolean; color: string; motes: number };
+  | { kind: 'hold'; loads: Load[] }
+  | { kind: 'favour'; up: boolean; color: string; motes: number; factionId: string };
+
+/** Something loaded into the hold: a gas (`resource`) or spare modules (null). */
+export type Load = { resource: ResourceId | null; color: string; motes: number };
 
 /** The figures cues follow, read from a snapshot. */
 export type Gauges = {
@@ -46,6 +49,16 @@ export const favourMotes = (points: number) => clamp(Math.round(2 + Math.log2(1 
 /** Motes for `qty` units of one gas loaded: one for a unit, four for a full load. */
 const holdMotes = (qty: number) => clamp(Math.round(1 + Math.log2(qty)), 1, 4);
 
+/** Trims the loads to `MAX_HOLD_MOTES` motes in all, keeping at least one for each. */
+function capLoads(loads: Load[]): Load[] {
+  let left = MAX_HOLD_MOTES;
+  return loads.map((load, i) => {
+    const motes = Math.max(1, Math.min(load.motes, left - (loads.length - 1 - i)));
+    left -= motes;
+    return { ...load, motes };
+  });
+}
+
 /** The cues `next` brings against `prev`, in the order they should play. */
 export function cuesBetween(prev: Gauges, next: Gauges): Cue[] {
   const cues: Cue[] = [];
@@ -57,15 +70,16 @@ export function cuesBetween(prev: Gauges, next: Gauges): Cue[] {
   if (lost > 0 && !next.inBattle && next.maxHull === prev.maxHull)
     cues.push({ kind: 'hull', strength: clamp(0.4 + (3 * lost) / next.maxHull, 0.4, 1) });
 
-  const colors: string[] = [];
+  const loads: Load[] = [];
   for (const [id, qty = 0] of Object.entries(next.cargo) as [ResourceId, number][]) {
     const added = qty - (prev.cargo[id] ?? 0);
-    if (added > 0)
-      colors.push(...Array(holdMotes(added)).fill(cssColor(GAS_COLORS[RESOURCES[id].colour])));
+    const color = cssColor(GAS_COLORS[RESOURCES[id].colour]);
+    if (added > 0) loads.push({ resource: id, color, motes: holdMotes(added) });
   }
   const modules = next.stored - prev.stored;
-  if (modules > 0) colors.push(...Array(Math.min(4, modules + 1)).fill(MODULE_MOTE));
-  if (colors.length > 0) cues.push({ kind: 'hold', colors: colors.slice(0, MAX_HOLD_MOTES) });
+  if (modules > 0)
+    loads.push({ resource: null, color: MODULE_MOTE, motes: Math.min(4, modules + 1) });
+  if (loads.length > 0) cues.push({ kind: 'hold', loads: capLoads(loads) });
 
   const seen = prev.fx.at(-1)?.id ?? 0;
   const favours = next.fx.filter(
@@ -75,7 +89,8 @@ export function cuesBetween(prev: Gauges, next: Gauges): Cue[] {
   const felt = favours.find((e) => e.up) ?? favours[0];
   if (felt) {
     const color = cssColor(felt.faction.color);
-    cues.push({ kind: 'favour', up: felt.up, color, motes: favourMotes(felt.change) });
+    const factionId = felt.faction.id;
+    cues.push({ kind: 'favour', up: felt.up, color, motes: favourMotes(felt.change), factionId });
   }
   return cues;
 }

@@ -36,18 +36,19 @@
     return { key: ++key, shape: 'coin', by: { x: 0, y: 0 }, delay: 0, size: 0, turn: 0, ...fields };
   }
 
-  const ANCHORS = {
-    credits: '[data-testid="credits"] + span',
-    hull: '[data-testid="hull"]',
-    hold: '[data-testid="cargo"]',
-    favour: '.hud .realm, [data-testid="system-name"]'
-  } as const;
-
-  /** Where a gauge sits on screen, or null when the HUD is not there. */
-  function anchor(selector: string): Point | null {
-    const box = document.querySelector(selector)?.getBoundingClientRect();
-    if (!box || box.width === 0) return null;
-    return { x: box.left + Math.min(box.width / 2, 24), y: box.top + box.height / 2 };
+  /**
+   * Where a gauge sits on screen: the first of `names` (`data-cue` words) shown in an open dialog,
+   * where the eye is while docked, else in the HUD; null when none is on screen.
+   */
+  function anchor(...names: string[]): Point | null {
+    const dialogs = [...document.querySelectorAll('dialog[open]')].reverse();
+    for (const scope of [...dialogs, document])
+      for (const name of names) {
+        const box = scope.querySelector(`[data-cue~="${name}"]`)?.getBoundingClientRect();
+        if (box && box.width > 0)
+          return { x: box.left + Math.min(box.width / 2, 24), y: box.top + box.height / 2 };
+      }
+    return null;
   }
 
   const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -121,7 +122,7 @@
   function sparksFor(cue: Cue, delay: number): Spark[] {
     switch (cue.kind) {
       case 'credits': {
-        const at = anchor(ANCHORS.credits);
+        const at = anchor('credits');
         if (!at) return [];
         const colors = Array<string>(cue.motes).fill(cue.up ? 'var(--gold)' : 'var(--bad)');
         const ring = ringFor(cue.motes);
@@ -129,12 +130,14 @@
           ? gather(at, 'coin', colors, ring, delay)
           : spill(at, 'coin', colors, ring, 0);
       }
-      case 'hold': {
-        const at = anchor(ANCHORS.hold);
-        return at ? gather(at, 'cell', cue.colors, ringFor(cue.colors.length), delay) : [];
-      }
+      case 'hold':
+        return cue.loads.flatMap((load, i) => {
+          const at = anchor(...(load.resource ? [`hold-${load.resource}`] : []), 'hold');
+          const colors = Array<string>(load.motes).fill(load.color);
+          return at ? gather(at, 'cell', colors, ringFor(load.motes), delay + i * 120) : [];
+        });
       case 'favour': {
-        const at = anchor(ANCHORS.favour);
+        const at = anchor(`favour-${cue.factionId}`, 'favour');
         if (!at) return [];
         const colors = Array<string>(cue.motes).fill(cue.color);
         const ring = ringFor(cue.motes) + 10;
@@ -147,7 +150,7 @@
           color: 'var(--bad)',
           size: cue.strength
         });
-        const at = anchor(ANCHORS.hull);
+        const at = anchor('hull');
         return at
           ? [hit, ...spill(at, 'shard', Array<string>(4).fill('var(--bad)'), 30, 0)]
           : [hit];

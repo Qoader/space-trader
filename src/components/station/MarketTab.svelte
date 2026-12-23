@@ -72,7 +72,7 @@
             </td>
           {/if}
           <td>
-            <span data-testid="held-{quote.resource}">{held}</span>
+            <span data-testid="held-{quote.resource}" data-cue="hold-{quote.resource}">{held}</span>
             {#if paid !== undefined}
               <small data-testid="paid-{quote.resource}">@{Math.round(paid)}</small>
             {/if}

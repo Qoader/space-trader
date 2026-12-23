@@ -17,7 +17,7 @@
 <div class="embassy standing-{f.standing.id}">
   <div class="head">
     <span>
-      <i class="dot" style:background={f.color} aria-hidden="true"></i>
+      <i class="dot" style:background={f.color} data-cue="favour-{f.id}" aria-hidden="true"></i>
       {f.name}
     </span>
     <small>{f.planets} worlds</small>
