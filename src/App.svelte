@@ -10,8 +10,8 @@
   import EncounterDialog from './components/EncounterDialog.svelte';
   import BattleDialog from './components/BattleDialog.svelte';
   import ShipPanel from './components/ShipPanel.svelte';
-  import { createSound, type SoundName } from './platform/sound';
-  import type { FxEvent } from './app/state';
+  import { createSound } from './platform/sound';
+  import { createSoundCues } from './platform/soundCues';
 
   const store = browserStore();
   const search = window.location.search;
@@ -52,82 +52,10 @@
     sound.play('click');
   }
 
-  /** The sound each celebrated event makes. */
-  function soundOf(event: FxEvent): [SoundName, number?] {
-    switch (event.kind) {
-      case 'sale':
-        return event.profit > 0 ? ['coin', event.profit / 50] : ['loss'];
-      case 'notice':
-        return [event.tone === 'bad' ? 'bad' : 'good'];
-      case 'expired':
-        return ['bad'];
-      case 'achievement':
-        return ['goal'];
-      case 'dividend':
-        return ['coin', 1];
-      case 'stake':
-        return ['contract'];
-      case 'standing':
-        return [event.up ? 'goal' : 'bad'];
-      case 'territory':
-        return ['herald'];
-      case 'seized':
-        return ['bad'];
-      case 'contact':
-        return ['rank'];
-      case 'gift':
-        return ['coin', 1];
-      case 'warp':
-        return ['rank'];
-      case 'bounty':
-        return event.change === 'claimed' ? ['rank'] : ['bad'];
-      case 'outpost':
-        return event.change === 'built'
-          ? ['contract']
-          : event.change === 'upgraded'
-            ? ['goal']
-            : event.change === 'collected'
-              ? ['cache']
-              : ['good'];
-      case 'crew':
-        return event.change === 'promoted'
-          ? ['goal']
-          : event.change === 'hired'
-            ? ['contract']
-            : ['bad'];
-      case 'module':
-        return event.change === 'sold'
-          ? ['coin', 1]
-          : event.change === 'stored'
-            ? ['cooled']
-            : ['shield'];
-      case 'battle':
-        return event.outcome === 'won' || event.outcome === 'routed'
-          ? ['goal']
-          : event.outcome === 'lost'
-            ? ['bad']
-            : ['cooled'];
-      default:
-        return [event.kind];
-    }
-  }
-
   // Sounds follow the snapshot: new events, an encounter appearing, docking.
-  let heard = untrack(() => snapshot.fx.at(-1)?.id ?? 0);
-  let wasDocked = untrack(() => snapshot.docked);
-  let hadEncounter = untrack(() => snapshot.encounter !== null);
+  const cues = createSoundCues(untrack(() => snapshot));
   $effect(() => {
-    const { fx, docked, encounter } = snapshot;
-    for (const event of fx) {
-      if (event.id <= heard) continue;
-      const [name, intensity] = soundOf(event);
-      sound.play(name, intensity);
-    }
-    heard = Math.max(heard, fx.at(-1)?.id ?? 0);
-    if (docked && !wasDocked) sound.play('dock');
-    wasDocked = docked;
-    if (encounter && !hadEncounter) sound.play(encounter.kind === 'pirates' ? 'alarm' : 'bad');
-    hadEncounter = encounter !== null;
+    for (const [name, intensity] of cues(snapshot)) sound.play(name, intensity);
   });
 
   // Every button ticks; the first gesture also starts audio, which browsers hold until then.
