@@ -44,10 +44,10 @@
     const to = gauge.getBoundingClientRect();
     const tx = to.left + to.width * 0.35;
     const ty = to.top + to.height / 2;
-    const n = Math.min(14, 3 + Math.floor(Math.log2(1 + amount / 20)));
+    const n = Math.min(8, 2 + Math.floor(Math.log2(1 + amount / 40)));
     const fresh: Coin[] = Array.from({ length: n }, (_, i) => {
-      const x = window.innerWidth / 2 + (Math.random() - 0.5) * 120;
-      const y = window.innerHeight * 0.55 + (Math.random() - 0.5) * 80;
+      const x = window.innerWidth / 2 + (Math.random() - 0.5) * 80;
+      const y = window.innerHeight * 0.55 + (Math.random() - 0.5) * 50;
       return { key: ++coinKey, x, y, dx: tx - x, dy: ty - y, delay: delay + i * 45 };
     });
     coins = [...coins, ...fresh];

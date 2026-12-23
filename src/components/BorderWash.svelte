@@ -40,11 +40,5 @@
 </script>
 
 {#each washes as wash (wash.key)}
-  <div class="border-wash wash-{wash.kind}" style:--wash={wash.color} aria-hidden="true">
-    <span class="wash-sweep"></span>
-    {#if wash.kind === 'contact'}
-      <span class="wash-ring"></span>
-      <span class="wash-ring wash-ring-late"></span>
-    {/if}
-  </div>
+  <div class="border-wash wash-{wash.kind}" style:--wash={wash.color} aria-hidden="true"></div>
 {/each}

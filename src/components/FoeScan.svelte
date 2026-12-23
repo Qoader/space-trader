@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { scale } from 'svelte/transition';
-  import { backOut } from 'svelte/easing';
   import { foeStats, matchup, type Foe } from '../domain/travel/combat';
   import { DOCTRINES } from '../domain/ship/doctrines';
   import { HULLS, slotKindOf, slotsOf } from '../domain/ship/hulls';
@@ -26,150 +24,102 @@
       }))
   );
   const VERDICTS = {
-    favourable: { text: 'Favourable', icon: '▲' },
-    even: { text: 'Even fight', icon: '◆' },
-    risky: { text: 'Risky', icon: '▼' },
-    deadly: { text: 'Deadly', icon: '☠' }
+    favourable: 'Favourable',
+    even: 'Even',
+    risky: 'Risky',
+    deadly: 'Deadly'
   } as const;
 </script>
 
-<div class="foe-scan" in:scale={{ start: 0.92, duration: 320, easing: backOut }}>
-  <span class="scan-sweep" aria-hidden="true"></span>
-  <div class="scan-ship">
-    <ShipPreview look={foe.look} size={54} />
-  </div>
-  <div class="scan-body">
-    <p class="scan-title">
-      <span aria-hidden="true">{doctrine.icon}</span>
+<div class="foe-scan">
+  <ShipPreview look={foe.look} size={44} />
+  <div class="body">
+    <p class="title">
       {doctrine.name}
       {HULLS[foe.look.hull].name.toLowerCase()}
       {#if intel >= 1}
         <span class="verdict verdict-{odds.verdict}" data-testid="verdict">
-          {VERDICTS[odds.verdict].icon}
-          {VERDICTS[odds.verdict].text}
+          {VERDICTS[odds.verdict]}
         </span>
       {/if}
     </p>
-    <ul class="scan-mods">
+    <ul class="mods">
       {#each modules as m (m.slot)}
         <li title={m.known && m.module ? moduleName(m.module) : 'Unknown'}>
           {#if m.known && m.module}
-            <ModuleIcon type={m.module.type} grade={m.module.grade} size={26} still />
+            <ModuleIcon type={m.module.type} grade={m.module.grade} size={22} still />
           {:else}
-            <span class="socket">{m.known ? '–' : '?'}</span>
+            <span class="socket">{m.known ? '' : '?'}</span>
           {/if}
         </li>
       {/each}
-    </ul>
-    <p class="scan-tip">
-      {#if intel === 0}
-        📡 Your radar cannot read their loadout. A better radar would.
-      {:else}
-        {#each theirs.weapons as w (w.slot)}<span style:color={DAMAGE_INFO[w.spec.type].color}>
-            {DAMAGE_INFO[w.spec.type].icon}
-          </span>{/each}
-        {doctrine.counter}
+      {#if intel >= 1}
+        {#each theirs.weapons as w (w.slot)}
+          <li class="dmg" style:color={DAMAGE_INFO[w.spec.type].color}>
+            {DAMAGE_INFO[w.spec.type].name}
+          </li>
+        {/each}
       {/if}
-    </p>
+    </ul>
   </div>
 </div>
 
 <style>
   .foe-scan {
-    position: relative;
     display: flex;
-    gap: 0.6rem;
     align-items: center;
-    margin: 0.2rem 0 0.6rem;
-    padding: 0.45rem 0.55rem;
-    border: 1px solid #58c4ff44;
-    border-radius: 0.7rem;
-    background: #04121fcc;
-    overflow: hidden;
+    gap: var(--space-4);
+    margin: var(--space-4) 0;
+    padding: var(--space-3) 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
     text-align: left;
   }
-  .scan-sweep {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, transparent, #58c4ff22, transparent);
-    animation: sweep 2.2s ease-in-out infinite;
-    pointer-events: none;
-  }
-  @keyframes sweep {
-    from {
-      transform: translateX(-100%);
-    }
-    to {
-      transform: translateX(100%);
-    }
-  }
-  .scan-ship {
-    flex: none;
-    filter: drop-shadow(0 0 6px #ff5a6a88);
-  }
-  .scan-body {
-    flex: 1;
+  .body {
+    display: grid;
+    gap: var(--space-2);
     min-width: 0;
   }
-  .scan-title {
+  .title {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.3rem;
-    align-items: center;
+    gap: var(--space-2);
     margin: 0;
-    font-size: 0.8rem;
-    font-weight: 700;
+    font-size: 0.85rem;
   }
   .verdict {
-    margin-left: auto;
-    padding: 0 0.45rem;
-    border-radius: 99px;
-    font-size: 0.66rem;
+    color: var(--muted);
   }
   .verdict-favourable {
-    background: #5fd38d2a;
-    color: #9ff0c0;
-  }
-  .verdict-even {
-    background: #ffd34d22;
-    color: #ffe08a;
+    color: var(--good);
   }
   .verdict-risky {
-    background: #ff9f4326;
-    color: #ffc28a;
+    color: var(--gold);
   }
   .verdict-deadly {
-    background: #ff5a6a33;
-    color: #ff9aa6;
-    animation: throb 1s ease-in-out infinite;
+    color: var(--bad);
   }
-  @keyframes throb {
-    50% {
-      box-shadow: 0 0 10px #ff5a6a;
-    }
-  }
-  .scan-mods {
+  .mods {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.2rem;
-    margin: 0.3rem 0;
+    align-items: center;
+    gap: var(--space-1);
+    margin: 0;
     padding: 0;
     list-style: none;
   }
   .socket {
     display: grid;
     place-items: center;
-    width: 26px;
-    height: 26px;
-    border: 1px dashed #ffffff40;
-    border-radius: 7px;
-    color: var(--muted);
-    font-size: 0.75rem;
+    width: 22px;
+    height: 22px;
+    border: 1px dashed var(--line-strong);
+    border-radius: 4px;
+    color: var(--faint);
+    font-size: 0.7rem;
   }
-  .scan-tip {
-    margin: 0;
-    color: var(--muted);
-    font-size: 0.68rem;
-    line-height: 1.3;
+  .dmg {
+    margin-left: var(--space-2);
+    font-size: 0.72rem;
   }
 </style>

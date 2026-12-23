@@ -1,8 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { Tween } from 'svelte/motion';
-  import { cubicOut, backOut } from 'svelte/easing';
-  import { fly, scale } from 'svelte/transition';
+  import { cubicOut } from 'svelte/easing';
   import type { GameController } from '../app/gameController';
   import {
     BOARDING_BONUS,
@@ -246,8 +245,8 @@
 
   const foePct = $derived(foeHull.current / battle.foe.maxHull);
   const RESULT: Record<NonNullable<Battle['outcome']>, { title: string; tone: string }> = {
-    won: { title: 'Victory!', tone: 'good' },
-    routed: { title: 'They fled!', tone: 'good' },
+    won: { title: 'Victory', tone: 'good' },
+    routed: { title: 'They fled', tone: 'good' },
     fled: { title: 'Escaped', tone: 'neutral' },
     lost: { title: 'Shot down', tone: 'bad' }
   };
@@ -290,14 +289,14 @@
     return intel >= 2;
   }
   const INTENTS = {
-    fire: { icon: '✹', text: 'Firing' },
-    brace: { icon: '⛨', text: 'Bracing' },
-    overcharge: { icon: '⚡', text: 'Charging a broadside!' }
+    fire: 'Firing',
+    brace: 'Bracing',
+    overcharge: 'Charging'
   } as const;
   const statusOf = (side: Battle['you']) => [
-    ...(side.jammed ? ['ϟ jammed'] : []),
+    ...(side.jammed ? ['Jammed'] : []),
     ...SUBSYSTEMS.filter((s) => side.disabled[s]).map(
-      (s) => `✖ ${SUBSYSTEM_NAMES[s]} ${side.disabled[s]}`
+      (s) => `${SUBSYSTEM_NAMES[s]} off ${side.disabled[s]}`
     )
   ];
   const fmtEdge = (e: number) => (e >= 1.25 ? '▲' : e <= 0.75 ? '▼' : '');
@@ -310,33 +309,19 @@
   aria-labelledby="battle-title"
   oncancel={(e) => e.preventDefault()}
 >
-  <header class="battle-head">
-    <p class="battle-kicker">⚔ Battle · round {battle.round + 1}</p>
-    <h2 id="battle-title">{battle.foe.name}</h2>
-    <p class="battle-doctrine" title={doctrine.counter}>
-      <span aria-hidden="true">{doctrine.icon}</span>
-      {doctrine.name}
-      {HULLS[battle.foe.look.hull].name.toLowerCase()}
-      {#if intel >= 1}<span class="counter-tip">· {doctrine.counter}</span>{/if}
-    </p>
+  <header>
+    <div>
+      <h2 id="battle-title">{battle.foe.name}</h2>
+      <p>{doctrine.name} {HULLS[battle.foe.look.hull].name.toLowerCase()}</p>
+    </div>
+    <span class="round">Round {battle.round + 1}</span>
   </header>
 
   <div class="arena" class:won={showResult && battle.outcome === 'won'}>
-    <div class="streaks" aria-hidden="true"></div>
-    {#if !battle.outcome}
-      {#key battle.round}
-        <span
-          class="intent intent-{intel >= 3 ? battle.intent : 'unknown'}"
-          in:scale={{ start: 0.6, duration: 300, easing: backOut }}
-          data-testid="foe-intent"
-        >
-          {#if intel >= 3}
-            {INTENTS[battle.intent].icon} {INTENTS[battle.intent].text}
-          {:else}
-            ? intent unknown
-          {/if}
-        </span>
-      {/key}
+    {#if !battle.outcome && intel >= 3}
+      <span class="intent intent-{battle.intent}" data-testid="foe-intent">
+        {INTENTS[battle.intent]}
+      </span>
     {/if}
     <div
       class="combatant you"
@@ -410,7 +395,7 @@
         {/each}
       </span>
       <span class="status">
-        {#each statusOf(battle.you) as st (st)}<em in:scale>{st}</em>{/each}
+        {#each statusOf(battle.you) as st (st)}<em>{st}</em>{/each}
       </span>
     </div>
     <div class="side foe-side">
@@ -429,8 +414,8 @@
         {/each}
       </span>
       <span class="status">
-        {#each statusOf(battle.them) as st (st)}<em in:scale>{st}</em>{/each}
-        <em class="plain">hits you {pct(foeHits)}</em>
+        {#each statusOf(battle.them) as st (st)}<em>{st}</em>{/each}
+        <em class="plain">{pct(foeHits)} to hit</em>
       </span>
     </div>
   </div>
@@ -441,19 +426,12 @@
         {#if s.known && icon(s.module)}
           <ModuleIcon type={s.module!.type} grade={s.module!.grade} size={28} still />
         {:else if s.known}
-          <span class="socket">–</span>
+          <span class="socket"></span>
         {:else}
           <span class="socket">?</span>
         {/if}
       </li>
     {/each}
-    <li class="scan-note">
-      📡 {intel === 0
-        ? 'Radar too weak to read their loadout'
-        : intel === 1
-          ? 'Weapons read'
-          : 'Full loadout read'}
-    </li>
   </ul>
 
   {#if showResult && battle.outcome}
@@ -461,31 +439,28 @@
     <div class="result tone-{result.tone}">
       <strong>{result.title}</strong>
       {#if battle.outcome === 'won' && battle.boarded}
-        <span class="prize">⚓ Prize taken!</span>
-        <span>
-          +{Math.round(battle.bounty * BOARDING_BONUS).toLocaleString('en-US')} cr bounty (×{BOARDING_BONUS})
+        <span class="gold">
+          +{Math.round(battle.bounty * BOARDING_BONUS).toLocaleString('en-US')} · boarded
         </span>
       {:else if battle.outcome === 'won'}
-        <span>+{battle.bounty.toLocaleString('en-US')} cr bounty</span>
+        <span class="gold">+{battle.bounty.toLocaleString('en-US')}</span>
       {:else if battle.outcome === 'routed'}
-        <span>+{Math.round(battle.bounty / 2).toLocaleString('en-US')} cr: half the bounty</span>
+        <span class="gold">+{Math.round(battle.bounty / 2).toLocaleString('en-US')}</span>
       {:else if battle.outcome === 'lost'}
-        <span>A tug hauled your wreck to safety. Cargo lost.</span>
-      {:else}
-        <span>You broke away into the dark.</span>
+        <span>Towed. Cargo lost.</span>
       {/if}
       {#if battle.loot?.resource}
         <span class="loot">
           <span class="gas-dot gas-{RESOURCES[battle.loot.resource].colour}" aria-hidden="true"
           ></span>
           {battle.loot.qty}
-          {RESOURCES[battle.loot.resource].name} salvaged
+          {RESOURCES[battle.loot.resource].name}
         </span>
       {/if}
       {#if battle.loot?.module}
-        <span class="loot loot-module" in:fly={{ y: 10, duration: 400, delay: 300 }}>
-          <ModuleIcon type={battle.loot.module.type} grade={battle.loot.module.grade} size={34} />
-          {moduleName(battle.loot.module)} salvaged to the hold
+        <span class="loot loot-module">
+          <ModuleIcon type={battle.loot.module.type} grade={battle.loot.module.grade} size={24} />
+          {moduleName(battle.loot.module)}
         </span>
       {/if}
       <button class="primary" onclick={() => controller.closeBattle()}>Continue</button>
@@ -496,34 +471,18 @@
         <li class:reloading={!w.ready} style:--c={DAMAGE_INFO[w.spec.type].color}>
           <ModuleIcon type={w.module.type} grade={w.module.grade} size={26} still />
           <span>
-            {DAMAGE_INFO[w.spec.type].icon}
-            {w.ready ? pct(w.chance) : 'reload'}
-            {#if fmtEdge(w.edge)}<b
-                class:up={w.edge > 1}
-                title="Effectiveness against this foe right now"
-              >
-                {fmtEdge(w.edge)}
-              </b>{/if}
+            {w.ready ? pct(w.chance) : 'Reload'}
+            {#if fmtEdge(w.edge)}<b class:up={w.edge > 1}>{fmtEdge(w.edge)}</b>{/if}
           </span>
         </li>
       {/each}
-      {#if myWeapons.length === 0}<li class="none">No weapons fitted!</li>{/if}
+      {#if myWeapons.length === 0}<li class="none">No weapons</li>{/if}
     </ul>
     {#if aiming}
-      <div class="actions called" in:fly={{ y: 8, duration: 200 }}>
+      <div class="actions called">
         {#each SUBSYSTEMS as sub (sub)}
           <button disabled={busy} onclick={() => controller.battleAction('target', sub)}>
-            <span class="icon" aria-hidden="true">
-              {sub === 'weapons' ? '✹' : sub === 'shields' ? '⛨' : '➶'}
-            </span>
             Hit their {sub}
-            <small>
-              {sub === 'weapons'
-                ? 'they cannot fire'
-                : sub === 'shields'
-                  ? 'shields drop'
-                  : 'no dodge, no escape'} · 2 rounds
-            </small>
           </button>
         {/each}
         <button onclick={() => (aiming = false)}>Back</button>
@@ -535,43 +494,32 @@
           disabled={busy || jammed || myWeapons.length === 0}
           onclick={() => controller.battleAction('fire')}
         >
-          <span class="icon" aria-hidden="true">✹</span> Fire
-          <small>⚔ {stats.attack + battle.boost.attack} · {pct(volleyChance)}</small>
+          Fire
+          <small>{stats.attack + battle.boost.attack} · {pct(volleyChance)}</small>
         </button>
-        <button disabled={busy} onclick={() => controller.battleAction('brace')}>
-          <span class="icon" aria-hidden="true">⛨</span> Brace
-          <small>½ damage · +shield · +2⚡</small>
-        </button>
+        <button disabled={busy} onclick={() => controller.battleAction('brace')}> Brace </button>
         <button
           class="overcharge"
           class:ready={battle.you.charge >= MAX_CHARGE && !jammed}
           disabled={busy || jammed || battle.you.charge < MAX_CHARGE}
           onclick={() => controller.battleAction('overcharge')}
         >
-          <span class="icon" aria-hidden="true">⚡</span> Overcharge
-          <small>×{(OVERCHARGE + stats.overcharge).toFixed(1)} · pierces shields</small>
+          Overcharge
+          <small>×{(OVERCHARGE + stats.overcharge).toFixed(1)}</small>
         </button>
         <button class="danger" disabled={busy} onclick={() => controller.battleAction('flee')}>
-          <span class="icon" aria-hidden="true">➶</span> Flee
-          <small>{battle.you.disabled.engine ? 'engine down' : pct(battle.escape)}</small>
+          Flee
+          <small>{battle.you.disabled.engine ? '—' : pct(battle.escape)}</small>
         </button>
         {#if canBoard(battle)}
-          <button
-            class="board"
-            disabled={busy}
-            onclick={() => controller.battleAction('board')}
-            in:scale={{ start: 0.7, duration: 360, easing: backOut }}
-          >
-            <span class="icon" aria-hidden="true">⚓</span> Board them
-            <small>
-              {pct(boardingChance(battle))} · take their best module · ×{BOARDING_BONUS} bounty
-            </small>
+          <button class="board" disabled={busy} onclick={() => controller.battleAction('board')}>
+            Board
+            <small>{pct(boardingChance(battle))}</small>
           </button>
         {/if}
         {#if stats.calledShots}
           <button class="called-shot" disabled={busy || jammed} onclick={() => (aiming = true)}>
-            <span class="icon" aria-hidden="true">◎</span> Called shot
-            <small>aim at a subsystem · −15% aim</small>
+            Called shot
           </button>
         {/if}
       </div>
@@ -580,76 +528,6 @@
 </dialog>
 
 <style>
-  .battle {
-    width: min(94vw, 26rem);
-    padding: 0.9rem;
-    border: 1px solid #ff7a8a88;
-    border-radius: 1rem;
-    color: var(--text);
-    background: radial-gradient(circle at 50% 0%, #3a1020cc, transparent 60%), #0b1022;
-    box-shadow:
-      0 10px 60px #000c,
-      0 0 40px #ff5a6a33;
-  }
-  .battle[open] {
-    animation: battle-in 0.45s var(--ease-spring);
-  }
-  .battle::backdrop {
-    background: radial-gradient(circle, #20000888, #000c);
-  }
-  @keyframes battle-in {
-    from {
-      transform: scale(0.85) rotate(-2deg);
-      opacity: 0;
-    }
-  }
-  .battle-head {
-    text-align: center;
-  }
-  .battle-kicker {
-    margin: 0;
-    color: var(--bad);
-    font-size: 0.68rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-  }
-  .battle-head h2 {
-    margin: 0.1rem 0 0.5rem;
-    font-size: 1.15rem;
-  }
-  .arena {
-    position: relative;
-    height: 150px;
-    border-radius: 0.8rem;
-    overflow: hidden;
-    background: radial-gradient(ellipse at 50% 120%, #1b2850, transparent 70%), #050812;
-    box-shadow: inset 0 0 30px #000;
-  }
-  .arena.won {
-    animation: arena-flash 0.6s ease-out;
-  }
-  @keyframes arena-flash {
-    20% {
-      background-color: #ffd36e55;
-    }
-  }
-  .streaks {
-    position: absolute;
-    inset: 0;
-    background-image:
-      radial-gradient(1px 1px at 10% 20%, #fff8, transparent),
-      radial-gradient(1px 1px at 30% 70%, #fff6, transparent),
-      radial-gradient(1px 1px at 55% 35%, #fff8, transparent),
-      radial-gradient(1px 1px at 80% 80%, #fff6, transparent),
-      radial-gradient(1px 1px at 90% 15%, #fff8, transparent);
-    background-size: 120px 80px;
-    animation: drift 6s linear infinite;
-  }
-  @keyframes drift {
-    to {
-      background-position: -120px 0;
-    }
-  }
   .combatant {
     position: absolute;
     top: 50%;
@@ -875,181 +753,7 @@
       opacity: 0;
     }
   }
-  .bars {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.6rem;
-    margin: 0.6rem 0;
-  }
-  .side {
-    display: grid;
-    gap: 0.25rem;
-  }
-  .who {
-    color: var(--muted);
-    font-size: 0.65rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-  .foe-side {
-    text-align: right;
-  }
-  .bar {
-    position: relative;
-    display: block;
-    height: 14px;
-    border-radius: 4px;
-    background: #ffffff12;
-    overflow: hidden;
-  }
-  .bar i {
-    position: absolute;
-    inset: 0;
-    transform: scaleX(var(--f));
-    transform-origin: left;
-  }
-  .foe-side .bar i {
-    transform-origin: right;
-  }
-  .bar.hull i {
-    background: linear-gradient(90deg, #d8434e, #ff7a8a);
-  }
-  .bar.shield {
-    height: 8px;
-  }
-  .bar.shield i {
-    background: linear-gradient(90deg, #2b7fd8, #8fd8ff);
-  }
-  .bar b {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    padding: 0 0.35rem;
-    font-size: 0.65rem;
-    text-shadow: 0 1px 2px #000;
-  }
-  .foe-side .bar b {
-    justify-content: flex-end;
-  }
-  .bar.shield b {
-    display: none;
-  }
-  .charge {
-    display: flex;
-    gap: 4px;
-  }
-  .charge i {
-    width: 16px;
-    height: 6px;
-    border-radius: 2px;
-    background: #ffffff18;
-    transition: background 0.3s;
-  }
-  .charge i.lit {
-    background: var(--gold);
-    box-shadow: 0 0 8px var(--gold);
-  }
-  .foe-attack {
-    color: var(--muted);
-    font-size: 0.68rem;
-  }
-  .actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.45rem;
-  }
-  .actions button {
-    display: grid;
-    justify-items: center;
-    gap: 0.1rem;
-    padding: 0.5rem 0.3rem;
-    font-weight: 700;
-  }
-  .actions small {
-    color: var(--muted);
-    font-size: 0.62rem;
-    font-weight: 400;
-  }
-  .actions .icon {
-    font-size: 1.1rem;
-  }
-  .overcharge.ready {
-    border-color: var(--gold);
-    color: var(--gold);
-    box-shadow: 0 0 14px #ffd36e66;
-    animation: ready 1s ease-in-out infinite;
-  }
-  @keyframes ready {
-    50% {
-      box-shadow: 0 0 24px #ffd36eaa;
-    }
-  }
-  .result {
-    display: grid;
-    justify-items: center;
-    gap: 0.3rem;
-    padding: 0.4rem 0 0;
-    text-align: center;
-    animation: result-in 0.5s var(--ease-spring);
-  }
-  .result strong {
-    font-size: 1.6rem;
-    letter-spacing: 0.04em;
-  }
-  .result.tone-good strong {
-    color: var(--gold);
-    text-shadow: 0 0 18px #ffd36e88;
-  }
-  .result.tone-bad strong {
-    color: var(--bad);
-  }
-  .result .loot {
-    color: var(--good);
-  }
-  .result button {
-    margin-top: 0.3rem;
-    min-width: 10rem;
-  }
-  @keyframes result-in {
-    from {
-      transform: scale(0.7);
-      opacity: 0;
-    }
-  }
-  .battle-doctrine {
-    margin: -0.35rem 0 0.45rem;
-    color: var(--muted);
-    font-size: 0.7rem;
-  }
-  .counter-tip {
-    color: #ffd36ecc;
-  }
-  .intent {
-    position: absolute;
-    top: 6px;
-    right: 8px;
-    z-index: 2;
-    padding: 0.12rem 0.5rem;
-    border-radius: 99px;
-    background: #000a;
-    border: 1px solid #ffffff33;
-    font-size: 0.66rem;
-    font-weight: 700;
-  }
-  .intent-overcharge {
-    border-color: var(--gold);
-    color: var(--gold);
-    animation: ready 0.8s ease-in-out infinite;
-  }
-  .intent-brace {
-    border-color: #58c4ff;
-    color: #8fd8ff;
-  }
-  .intent-unknown {
-    color: var(--muted);
-    font-weight: 400;
-  }
+
   .combatant.charging .hull-art {
     filter: drop-shadow(0 0 10px var(--gold)) brightness(1.2);
     animation: charge-glow 0.7s ease-in-out infinite alternate;
@@ -1150,41 +854,7 @@
     color: var(--good);
     font-size: 0.85rem;
   }
-  .status {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.2rem;
-    min-height: 0.9rem;
-  }
-  .foe-side .status {
-    justify-content: flex-end;
-  }
-  .status em {
-    padding: 0 0.35rem;
-    border-radius: 99px;
-    background: #b58cff2a;
-    color: #d8c4ff;
-    font-size: 0.62rem;
-    font-style: normal;
-  }
-  .status em.plain {
-    background: none;
-    color: var(--muted);
-  }
-  .foe-charge {
-    justify-content: flex-end;
-  }
-  .scan {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
-    align-items: center;
-    margin: 0 0 0.5rem;
-    padding: 0.3rem;
-    border-radius: 0.5rem;
-    background: #ffffff08;
-    list-style: none;
-  }
+
   .scan li.unknown .socket,
   .scan .socket {
     display: grid;
@@ -1196,61 +866,7 @@
     color: var(--muted);
     font-size: 0.8rem;
   }
-  .scan li.unknown .socket {
-    animation: blink 1.6s ease-in-out infinite;
-  }
-  .scan-note {
-    margin-left: auto;
-    color: var(--muted);
-    font-size: 0.64rem;
-  }
-  .my-weapons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.3rem;
-    margin: 0 0 0.45rem;
-    padding: 0;
-    list-style: none;
-  }
-  .my-weapons li {
-    display: flex;
-    gap: 0.25rem;
-    align-items: center;
-    padding: 0.1rem 0.4rem 0.1rem 0.15rem;
-    border: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
-    border-radius: 99px;
-    font-size: 0.68rem;
-    transition: opacity 0.3s;
-  }
-  .my-weapons li.reloading {
-    opacity: 0.45;
-  }
-  .my-weapons b {
-    color: var(--bad);
-  }
-  .my-weapons b.up {
-    color: var(--good);
-  }
-  .actions .called-shot {
-    grid-column: span 2;
-    border-color: #ffd36e88;
-  }
-  .actions.called button:last-child {
-    grid-column: span 2;
-  }
-  .actions .board {
-    grid-column: span 2;
-    border-color: #5fd38d;
-    color: #a9f0c4;
-    box-shadow: 0 0 16px #5fd38d55;
-    animation: ready 1.1s ease-in-out infinite;
-  }
-  .prize {
-    color: var(--gold);
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    animation: result-in 0.5s var(--ease-spring);
-  }
+
   .grapple {
     position: absolute;
     top: 50%;
@@ -1285,14 +901,222 @@
       opacity: 0;
     }
   }
-  .loot-module {
-    display: flex;
-    gap: 0.4rem;
-    align-items: center;
-  }
+
   @keyframes blink {
     50% {
       opacity: 0.4;
     }
+  }
+
+  .round {
+    color: var(--faint);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .arena {
+    position: relative;
+    height: 150px;
+    overflow: hidden;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .intent {
+    position: absolute;
+    top: var(--space-2);
+    right: 0;
+    z-index: 2;
+    color: var(--muted);
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .intent-overcharge {
+    color: var(--bad);
+  }
+  .bars {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-5);
+    margin: var(--space-4) 0;
+  }
+  .side {
+    display: grid;
+    gap: var(--space-2);
+    align-content: start;
+  }
+  .foe-side {
+    text-align: right;
+  }
+  .who {
+    color: var(--faint);
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .bar {
+    position: relative;
+    display: block;
+    height: 1.1rem;
+  }
+  .bar::before,
+  .bar i {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+  }
+  .bar::before {
+    background: var(--line);
+  }
+  .bar i {
+    background: var(--text);
+    transform: scaleX(var(--f));
+    transform-origin: left;
+  }
+  .foe-side .bar i {
+    transform-origin: right;
+  }
+  .bar.shield i {
+    background: var(--accent);
+  }
+  .bar b {
+    position: absolute;
+    top: -2px;
+    left: 0;
+    font-size: 0.8rem;
+    font-weight: 400;
+  }
+  .foe-side .bar b {
+    left: auto;
+    right: 0;
+  }
+  .bar.shield b {
+    color: var(--accent);
+  }
+  .charge {
+    display: flex;
+    gap: 3px;
+  }
+  .foe-side .charge {
+    justify-content: flex-end;
+  }
+  .charge i {
+    width: 10px;
+    height: 3px;
+    background: var(--line-strong);
+  }
+  .charge i.lit {
+    background: var(--gold);
+  }
+  .status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    min-height: 1rem;
+    font-size: 0.72rem;
+  }
+  .foe-side .status {
+    justify-content: flex-end;
+  }
+  .status em {
+    color: var(--bad);
+    font-style: normal;
+  }
+  .status em.plain {
+    color: var(--faint);
+  }
+  .scan,
+  .my-weapons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-3);
+    padding: 0;
+    list-style: none;
+  }
+  .scan {
+    justify-content: flex-end;
+  }
+  .scan .socket {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border: 1px dashed var(--line-strong);
+    border-radius: 4px;
+    color: var(--faint);
+    font-size: 0.7rem;
+  }
+  .my-weapons li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 0.78rem;
+  }
+  .my-weapons li.reloading {
+    opacity: 0.4;
+  }
+  .my-weapons b {
+    color: var(--bad);
+    font-weight: 400;
+  }
+  .my-weapons b.up {
+    color: var(--good);
+  }
+  .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-2);
+  }
+  .actions button {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: var(--space-2);
+  }
+  .actions small {
+    color: inherit;
+    opacity: 0.6;
+    font-size: 0.72rem;
+    font-weight: 400;
+  }
+  .overcharge.ready {
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+  .result {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2);
+    padding: var(--space-4) 0 0;
+    text-align: center;
+  }
+  .result strong {
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+  .result.tone-good strong {
+    color: var(--good);
+  }
+  .result.tone-bad strong {
+    color: var(--bad);
+  }
+  .result .gold {
+    color: var(--gold);
+  }
+  .result .loot {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--muted);
+  }
+  .result button {
+    width: 100%;
+    margin-top: var(--space-3);
   }
 </style>

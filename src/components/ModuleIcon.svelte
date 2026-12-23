@@ -7,7 +7,7 @@
 <script lang="ts">
   import type { ModuleType } from '../domain/ship/modules';
 
-  /** A module's illustration: line art of the type, tinted by grade, with a small idle motion. */
+  /** A module's illustration: line art of the type, its frame tinted by grade. */
   let {
     type,
     grade,
@@ -24,7 +24,6 @@
   } = $props();
 
   const color = $derived(GRADE_COLORS[grade] ?? GRADE_COLORS[0]);
-  const uid = $props.id();
 </script>
 
 <svg
@@ -39,30 +38,20 @@
   style:--grade={color}
   style:color
 >
-  <defs>
-    <radialGradient id="{uid}-bg" cx="50%" cy="35%" r="70%">
-      <stop offset="0" stop-color={color} stop-opacity="0.32" />
-      <stop offset="1" stop-color="#0b1022" stop-opacity="0.9" />
-    </radialGradient>
-    <linearGradient id="{uid}-metal" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#5d6a8c" />
-      <stop offset="1" stop-color="#262e48" />
-    </linearGradient>
-  </defs>
   <rect
     x="1.5"
     y="1.5"
     width="45"
     height="45"
-    rx="10"
-    fill="url(#{uid}-bg)"
+    rx="5"
+    fill="none"
     stroke={color}
-    stroke-opacity="0.55"
+    stroke-opacity="0.4"
   />
   <g
-    fill="url(#{uid}-metal)"
-    stroke="#cfd8ee"
-    stroke-width="1.2"
+    fill="#ffffff0d"
+    stroke="#cfd5e2"
+    stroke-width="1.1"
     stroke-linejoin="round"
     stroke-linecap="round"
   >
@@ -220,129 +209,10 @@
 </svg>
 
 <style>
+  /* Flat line art: no glow and no idle motion. `still` is kept for callers. */
   .module-icon {
     display: block;
     flex: none;
     overflow: visible;
-    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--grade) 35%, transparent));
-  }
-  .module-icon :global(*) {
-    transform-box: fill-box;
-    transform-origin: center;
-  }
-  .flame {
-    animation: flicker 0.18s steps(2) infinite alternate;
-  }
-  .sweep {
-    transform-origin: 22px 26px !important;
-    transform-box: view-box !important;
-    animation: spin 2.6s linear infinite;
-  }
-  .blip {
-    animation: blink 2.6s ease-in-out infinite;
-  }
-  .beam {
-    animation: blink 1.4s ease-in-out infinite;
-  }
-  .slug {
-    animation: slide 1.6s cubic-bezier(0.5, 0, 0.9, 0.4) infinite;
-  }
-  .bolt,
-  .orb,
-  .lock,
-  .facets {
-    animation: pulse 1.8s ease-in-out infinite;
-  }
-  .ring-a {
-    animation: spin 6s linear infinite;
-  }
-  .ring-b {
-    animation: spin 4s linear infinite reverse;
-  }
-  .turret {
-    transform-origin: 0 100% !important;
-    animation: sway 3s ease-in-out infinite;
-  }
-  .waves {
-    animation: blink 1.2s ease-in-out infinite;
-  }
-  .hover {
-    animation: bob 2.2s ease-in-out infinite;
-  }
-  .cell {
-    transform-origin: 50% 100% !important;
-    animation: charge 2s ease-in-out infinite;
-  }
-  .cell.late {
-    animation-delay: 0.5s;
-  }
-  .gas {
-    transform-origin: 50% 100% !important;
-    animation: charge 3s ease-in-out infinite;
-  }
-  .dome {
-    animation: pulse 2.4s ease-in-out infinite;
-  }
-  .still :global(*) {
-    animation: none !important;
-  }
-  @keyframes flicker {
-    to {
-      transform: scaleX(0.7);
-      opacity: 0.75;
-    }
-  }
-  @keyframes spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-  @keyframes blink {
-    50% {
-      opacity: 0.25;
-    }
-  }
-  @keyframes pulse {
-    50% {
-      transform: scale(1.08);
-      opacity: 0.75;
-    }
-  }
-  @keyframes slide {
-    from {
-      transform: translateX(-12px);
-      opacity: 0;
-    }
-    30% {
-      opacity: 1;
-    }
-    to {
-      transform: translateX(10px);
-      opacity: 0;
-    }
-  }
-  @keyframes sway {
-    50% {
-      transform: rotate(-14deg);
-    }
-  }
-  @keyframes bob {
-    50% {
-      transform: translateY(-2px);
-    }
-  }
-  @keyframes charge {
-    0%,
-    100% {
-      transform: scaleY(0.55);
-    }
-    50% {
-      transform: scaleY(1);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .module-icon :global(*) {
-      animation: none !important;
-    }
   }
 </style>

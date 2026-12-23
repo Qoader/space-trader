@@ -15,7 +15,7 @@ test('refusing pirates starts a battle that plays round by round', async ({ page
 
   await page.getByRole('button', { name: /Fight/ }).click();
   const battle = page.getByRole('dialog', { name: /^(?!Out)/ });
-  await expect(page.getByText(/Battle · round 1/)).toBeVisible();
+  await expect(page.getByText(/^Round 1$/)).toBeVisible();
   const foeHull = page.getByTestId('foe-hull');
   const before = Number(await foeHull.textContent());
   // Fire until a shot lands (bracing while jammed); each round waits for its playback.

@@ -28,130 +28,173 @@
   });
 
   const pct = (p: number) => `${Math.round(p * 100)}%`;
-  const ICONS: Record<Encounter['kind'], string> = {
-    pirates: '☠',
-    derelict: '⚙',
-    storm: '⚡',
-    beacon: '◉',
-    patrol: '⚑',
-    wanted: '☠',
-    skirmish: '⚔'
-  };
+  const fmt = (n: number) => n.toLocaleString('en-US');
   const TITLES: Record<Encounter['kind'], string> = {
-    pirates: 'Pirates!',
-    derelict: 'Derelict freighter',
+    pirates: 'Pirates',
+    derelict: 'Derelict',
     storm: 'Ion storm',
     beacon: 'Distress beacon',
-    patrol: 'Faction patrol',
-    wanted: 'Wanted captain',
-    skirmish: 'Border skirmish'
+    patrol: 'Patrol',
+    wanted: 'Wanted',
+    skirmish: 'Skirmish'
   };
 </script>
 
 <dialog
   bind:this={dialog}
-  class="encounter encounter-{encounter.kind}"
+  class="encounter"
   aria-labelledby="encounter-title"
   oncancel={(e) => e.preventDefault()}
 >
-  <div class="encounter-art" aria-hidden="true">
-    <span class="encounter-ring"></span>
-    <span class="encounter-ring delay"></span>
-    <span class="encounter-icon">{ICONS[encounter.kind]}</span>
-  </div>
-  <p class="encounter-kicker">Out of the jump</p>
   <h2 id="encounter-title">{TITLES[encounter.kind]}</h2>
 
   {#if encounter.kind === 'pirates'}
-    <p>
-      A raider pack locks weapons on you. <em>
-        “Hand over {encounter.demand} cr and nobody gets hurt.”
-      </em>
-    </p>
+    <dl class="facts">
+      <div>
+        <dt>Demand</dt>
+        <dd>{fmt(encounter.demand)}</dd>
+      </div>
+      <div>
+        <dt>Bounty</dt>
+        <dd>{fmt(encounter.bounty)}</dd>
+      </div>
+    </dl>
     {#if foe}<FoeScan {foe} {ship} {stats} />{/if}
-    <div class="encounter-actions">
+    <div class="actions">
       <button
         disabled={credits < encounter.demand}
         onclick={() => controller.resolveEncounter('accept')}
       >
-        Pay {encounter.demand} cr
+        Pay {fmt(encounter.demand)}
       </button>
-      <button class="primary danger" onclick={() => controller.resolveEncounter('refuse')}>
-        ⚔ Fight <small>bounty {encounter.bounty} cr</small>
-      </button>
+      <button class="primary" onclick={() => controller.resolveEncounter('refuse')}>Fight</button>
     </div>
   {:else if encounter.kind === 'derelict'}
     {@const info = RESOURCES[encounter.resource]}
-    <p>
-      A drifting hulk, its hold still sealed: <strong>{encounter.qty} {info.name}</strong>. The
-      reactor flickers ({pct(encounter.risk)} chance it blows).
-    </p>
-    <div class="encounter-actions">
-      <button onclick={() => controller.resolveEncounter('refuse')}>Leave it</button>
+    <dl class="facts">
+      <div>
+        <dt>Cargo</dt>
+        <dd>
+          <span class="gas-dot gas-{info.colour}" aria-hidden="true"></span>{encounter.qty}
+          {info.name}
+        </dd>
+      </div>
+      <div>
+        <dt>Reactor</dt>
+        <dd class="bad">{pct(encounter.risk)}</dd>
+      </div>
+    </dl>
+    <div class="actions">
+      <button onclick={() => controller.resolveEncounter('refuse')}>Leave</button>
       <button class="primary" onclick={() => controller.resolveEncounter('accept')}>Salvage</button>
     </div>
   {:else if encounter.kind === 'storm'}
-    <p>You dropped out of the jump into an ion storm front. Lightning crawls over the hull.</p>
-    <div class="encounter-actions">
-      <button class="primary danger" onclick={() => controller.resolveEncounter('accept')}>
-        Brace!
-      </button>
+    <div class="actions">
+      <button class="primary" onclick={() => controller.resolveEncounter('accept')}>Brace</button>
     </div>
   {:else if encounter.kind === 'wanted'}
-    <p>
-      Your sensors lock onto a familiar hull: <strong>{encounter.target}</strong>, the pirate with a {encounter.reward.toLocaleString(
-        'en-US'
-      )} cr price on their head. They will not run.
-    </p>
+    <dl class="facts">
+      <div>
+        <dt>Target</dt>
+        <dd>{encounter.target}</dd>
+      </div>
+      <div>
+        <dt>Bounty</dt>
+        <dd>{fmt(encounter.reward)}</dd>
+      </div>
+    </dl>
     {#if foe}<FoeScan {foe} {ship} {stats} />{/if}
-    <div class="encounter-actions">
+    <div class="actions">
       <button onclick={() => controller.resolveEncounter('refuse')}>Not now</button>
-      <button class="primary danger" onclick={() => controller.resolveEncounter('accept')}>
-        ⚔ Claim the bounty <small>{encounter.reward.toLocaleString('en-US')} cr</small>
-      </button>
+      <button class="primary" onclick={() => controller.resolveEncounter('accept')}>Fight</button>
     </div>
   {:else if encounter.kind === 'skirmish'}
-    <p>
-      Tracer fire lights the jump point: a <strong>{encounter.allyName}</strong> patrol is pinned
-      down by a <strong>{encounter.enemyName}</strong> raider.
-      <em>“Any ship, any flag: help us and the reward is yours!”</em>
-    </p>
+    <dl class="facts">
+      <div>
+        <dt>Ally</dt>
+        <dd>{encounter.allyName}</dd>
+      </div>
+      <div>
+        <dt>Enemy</dt>
+        <dd>{encounter.enemyName}</dd>
+      </div>
+      <div>
+        <dt>Reward</dt>
+        <dd>{fmt(encounter.reward)}</dd>
+      </div>
+    </dl>
     {#if foe}<FoeScan {foe} {ship} {stats} />{/if}
-    <div class="encounter-actions">
+    <div class="actions">
       <button onclick={() => controller.resolveEncounter('refuse')}>Slip away</button>
-      <button class="primary danger" onclick={() => controller.resolveEncounter('accept')}>
-        ⚔ Join the fight <small>{encounter.reward.toLocaleString('en-US')} cr · standing +</small>
-      </button>
+      <button class="primary" onclick={() => controller.resolveEncounter('accept')}>Join</button>
     </div>
   {:else if encounter.kind === 'patrol'}
-    <p>
-      A {encounter.factionName} cutter hails you.
-      <em>
-        “Your record here is poor, captain. Pay a {encounter.fine} cr fine, or we impound your ship.”
-      </em>
-    </p>
+    <dl class="facts">
+      <div>
+        <dt>Faction</dt>
+        <dd>{encounter.factionName}</dd>
+      </div>
+      <div>
+        <dt>Fine</dt>
+        <dd>{fmt(encounter.fine)}</dd>
+      </div>
+    </dl>
     {#if foe}<FoeScan {foe} {ship} {stats} />{/if}
-    <div class="encounter-actions">
+    <div class="actions">
       <button
         disabled={credits < encounter.fine}
         onclick={() => controller.resolveEncounter('accept')}
       >
-        Pay {encounter.fine} cr <small>standing +</small>
+        Pay {fmt(encounter.fine)}
       </button>
-      <button class="primary danger" onclick={() => controller.resolveEncounter('refuse')}>
-        ⚔ Resist <small>standing −</small>
-      </button>
+      <button class="primary" onclick={() => controller.resolveEncounter('refuse')}>Resist</button>
     </div>
   {:else}
-    <p>
-      A faint call for help, looping on an old frequency. A rescue pays, but raiders like to bait
-      traps ({pct(encounter.risk)} risk).
-    </p>
-    <div class="encounter-actions">
+    <dl class="facts">
+      <div>
+        <dt>Reward</dt>
+        <dd>~{fmt(encounter.reward)}</dd>
+      </div>
+      <div>
+        <dt>Trap</dt>
+        <dd class="bad">{pct(encounter.risk)}</dd>
+      </div>
+    </dl>
+    <div class="actions">
       <button onclick={() => controller.resolveEncounter('refuse')}>Fly on</button>
-      <button class="primary" onclick={() => controller.resolveEncounter('accept')}>
-        Answer <small>~{encounter.reward} cr</small>
-      </button>
+      <button class="primary" onclick={() => controller.resolveEncounter('accept')}>Answer</button>
     </div>
   {/if}
 </dialog>
+
+<style>
+  h2 {
+    margin-bottom: var(--space-4);
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-6);
+    margin: 0;
+  }
+  .facts dt {
+    color: var(--faint);
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .facts dd {
+    margin: 0;
+  }
+  .bad {
+    color: var(--bad);
+  }
+  .actions {
+    display: flex;
+    gap: var(--space-2);
+    margin-top: var(--space-5);
+  }
+  .actions button {
+    flex: 1;
+  }
+</style>

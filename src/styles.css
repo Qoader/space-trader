@@ -191,47 +191,12 @@ dialog section:first-of-type h3 {
 }
 
 /* A small caps label above or beside a value. */
-.label,
-.eyebrow {
+.label {
   color: var(--muted);
   font-size: 0.68rem;
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-}
-
-@keyframes blink {
-  50% {
-    opacity: 0.55;
-  }
-}
-
-@keyframes goal-in {
-  from {
-    transform: translateY(-6px) scale(0.9);
-    opacity: 0;
-  }
-}
-
-@keyframes rise-in {
-  from {
-    transform: translateY(14px);
-    opacity: 0;
-  }
-}
-
-/* Keep the middle of the map free to tap and zoom. */
-
-@keyframes sheet-up {
-  from {
-    transform: translateY(40px);
-    opacity: 0;
-  }
-}
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
 }
 
 .gas-dot {
@@ -255,76 +220,7 @@ dialog section:first-of-type h3 {
   background: currentColor;
 }
 
-.services {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.services li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.4rem 0;
-  border-top: 1px solid #1d2648;
-}
-.services small {
-  display: block;
-}
-
-@media (min-width: 48rem) {
-  .station {
-    margin: auto;
-    border-radius: 1rem;
-  }
-  .sheet {
-    left: auto;
-    width: 24rem;
-  }
-}
-
-.swatches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-
-/* Career panel */
-
-.career[open] {
-  animation: sheet-up 0.38s var(--ease-out);
-}
-.career::backdrop {
-  background: #000a;
-  animation: fade-in 0.3s ease-out;
-}
-.career header {
-  display: flex;
-  justify-content: space-between;
-  align-items: start;
-}
-.career h2 {
-  margin: 0;
-  font-size: 1.6rem;
-  letter-spacing: 0.04em;
-}
-
-.career h3 {
-  margin: 1rem 0 0.4rem;
-  color: var(--muted);
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
-@media (min-width: 48rem) {
-  .career {
-    margin: auto;
-    border-radius: 1rem;
-  }
-}
-
-/* Celebrations */
+/* The top-layer popover that payouts throw coins in. */
 .fx-layer {
   position: fixed;
   inset: 0;
@@ -340,36 +236,7 @@ dialog section:first-of-type h3 {
   background: transparent;
   pointer-events: none;
 }
-@keyframes float-up {
-  0% {
-    transform: translate(-50%, 10px) scale(0.6);
-    opacity: 0;
-  }
-  15% {
-    transform: translate(-50%, 0) scale(1.15);
-    opacity: 1;
-  }
-  30% {
-    transform: translate(-50%, -8px) scale(1);
-  }
-  100% {
-    transform: translate(-50%, -90px) scale(0.95);
-    opacity: 0;
-  }
-}
-@keyframes shine {
-  from {
-    background-position: 120% 0;
-  }
-  to {
-    background-position: -120% 0;
-  }
-}
-@keyframes icon-pop {
-  from {
-    transform: scale(0) rotate(-90deg);
-  }
-}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -380,534 +247,48 @@ dialog section:first-of-type h3 {
   }
 }
 
-/* Contracts */
-
-@keyframes badge-pop {
-  from {
-    transform: scale(0);
-  }
-}
-
-/* Encounters */
-
-.encounter-pirates {
-  --tint: #4a1020;
-  --hue: var(--bad);
-  border-color: var(--bad);
-}
-.encounter-pirates[open],
-.encounter-storm[open] {
-  animation:
-    encounter-in 0.5s var(--ease-spring),
-    shake 0.5s ease-in-out 0.45s;
-}
-.encounter-derelict {
-  --tint: #0f3a3a;
-  --hue: #6ee7e7;
-  border-color: #3aa8a8;
-}
-.encounter-storm {
-  --tint: #2e1850;
-  --hue: var(--frontier);
-  border-color: var(--frontier);
-}
-.encounter-beacon {
-  --tint: #3a2e10;
-  --hue: var(--gold);
-  border-color: #b08a2e;
-}
-
-.encounter-kicker {
-  margin: 0 !important;
-  color: var(--muted);
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.2em;
-}
-.encounter-art {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 5rem;
-  height: 5rem;
-  margin: 0 auto 0.4rem;
-}
-.encounter-icon {
-  color: var(--hue);
-  font-size: 2.6rem;
-  text-shadow: 0 0 18px var(--hue);
-  animation: icon-pop 0.6s var(--ease-spring) 0.1s backwards;
-}
-.encounter-storm .encounter-icon {
-  animation:
-    icon-pop 0.6s var(--ease-spring) 0.1s backwards,
-    flicker 1.3s steps(1) 0.7s infinite;
-}
-.encounter-ring {
-  position: absolute;
-  inset: 0;
-  border: 2px solid var(--hue);
-  border-radius: 50%;
-  opacity: 0;
-  animation: ring-out 2s ease-out infinite;
-}
-.encounter-ring.delay {
-  animation-delay: 1s;
-}
-.encounter-actions {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.8rem;
-}
-.encounter-actions button {
-  display: grid;
-  min-width: 7rem;
-}
-.encounter-actions small {
-  color: var(--muted);
-  font-size: 0.68rem;
-}
-button.danger {
-  border-color: var(--bad);
-  background: linear-gradient(180deg, #5a1424, #3a0d18);
-  box-shadow: 0 0 12px #ff7a8a44;
-}
-@keyframes encounter-in {
-  from {
-    transform: scale(0.7);
-    opacity: 0;
-  }
-}
-@keyframes shake {
-  20%,
-  60% {
-    transform: translateX(-6px) rotate(-0.5deg);
-  }
-  40%,
-  80% {
-    transform: translateX(6px) rotate(0.5deg);
-  }
-}
-@keyframes ring-out {
-  0% {
-    transform: scale(0.5);
-    opacity: 0.8;
-  }
-  100% {
-    transform: scale(1.6);
-    opacity: 0;
-  }
-}
-@keyframes flicker {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  8% {
-    opacity: 0.3;
-  }
-  12% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.6;
-  }
-  54% {
-    opacity: 1;
-  }
-}
-
-/* Trade intel */
-
-.services .part-effect {
-  color: var(--good);
-  font-size: 0.75rem;
-}
-
-/* Investments */
-
-/* Achievements */
-
-/* Factions */
-
-.faction-flag {
-  color: var(--faction);
-  text-shadow: 0 0 8px var(--faction);
-}
-
-.standing-friendly .faction-standing,
-.standing-friendly > strong {
-  color: var(--good);
-}
-.standing-honoured .faction-standing,
-.standing-honoured > strong {
-  color: var(--gold);
-}
-.standing-allied .faction-standing,
-.standing-allied > strong {
-  color: var(--gold);
-  text-shadow: 0 0 8px #ffd36e88;
-}
-.standing-wary .faction-standing,
-.standing-wary > strong {
-  color: #ffb36b;
-}
-.standing-hostile .faction-standing,
-.standing-hostile > strong {
-  color: var(--bad);
-}
-
-@keyframes faction-in {
-  from {
-    transform: translateY(-6px) scale(0.9);
-    opacity: 0;
-  }
-}
-@keyframes hostile-throb {
-  50% {
-    box-shadow: 0 0 12px #ff7a8a88;
-  }
-}
-
-/* Crew */
-
-@keyframes avatar-breathe {
-  50% {
-    box-shadow:
-      0 0 0 2px #0b1022,
-      0 0 0 3px hsl(var(--hue) 70% 60% / 0.9),
-      0 0 14px hsl(var(--hue) 80% 60% / 0.5);
-  }
-}
-
-.cantina-note {
-  margin: 0 0 0.5rem;
-  color: var(--muted);
-  font-size: 0.8rem;
-}
-
-/* Black holes */
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes dive-glow {
-  50% {
-    box-shadow: 0 0 30px #9a5bffaa;
-  }
-}
-
-@keyframes warp-pulse {
-  to {
-    opacity: 0.55;
-    letter-spacing: 0.14em;
-  }
-}
-
-/* Outposts */
-
-@keyframes hammer {
-  0%,
-  80%,
-  100% {
-    transform: rotate(0);
-  }
-  85% {
-    transform: rotate(-18deg);
-  }
-  92% {
-    transform: rotate(10deg);
-  }
-}
-
-/* Bounties */
-
-@keyframes skull-bob {
-  50% {
-    transform: translateY(-3px) rotate(-6deg);
-  }
-}
-
-/* Coins flying to the credits gauge */
+/* Coins flying to the credits figure on a payout: small flat gold points. */
 .fx-coin {
   position: fixed;
-  width: 14px;
-  height: 14px;
-  margin: -7px 0 0 -7px;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff6c8, #ffd36e 45%, #c9952e);
-  box-shadow:
-    0 0 8px #ffd36e,
-    inset -2px -2px 0 #a8781e;
+  background: var(--gold);
   opacity: 0;
-  animation: coin-fly 0.85s cubic-bezier(0.5, -0.4, 0.7, 1) var(--delay) forwards;
+  animation: coin-fly 0.7s cubic-bezier(0.5, 0, 0.7, 1) var(--delay) forwards;
 }
 @keyframes coin-fly {
   0% {
     opacity: 0;
-    transform: translate(0, 0) scale(0.3);
+    transform: translate(0, 0);
   }
   15% {
     opacity: 1;
-    transform: translate(calc(var(--dx) * -0.05), -26px) scale(1.1) rotateY(180deg);
   }
   85% {
     opacity: 1;
   }
   100% {
     opacity: 0;
-    transform: translate(var(--dx), var(--dy)) scale(0.5) rotateY(720deg);
+    transform: translate(var(--dx), var(--dy)) scale(0.6);
   }
 }
 
-/* Lawless space: the HUD chip outside every territory. */
-
-.space-icon {
-  color: var(--space);
-  text-shadow: 0 0 8px var(--space);
-}
-.space-independent {
-  --space: var(--bad);
-}
-
-.space-void {
-  --space: #7d86a8;
-}
-.space-frontier {
-  --space: #ffb36b;
-}
-
-@keyframes hazard-slide {
-  to {
-    background-position: 17px 0;
-  }
-}
-@keyframes skull-wobble {
-  0%,
-  100% {
-    transform: rotate(-8deg);
-  }
-  50% {
-    transform: rotate(8deg) scale(1.12);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .space-chip,
-  .space-chip .space-icon {
-    animation: none !important;
-  }
-}
-
-/* Stakes locked until the faction counts the captain as an ally. */
-
-@keyframes trust-grow {
-  from {
-    transform: scaleX(0);
-  }
-}
-@keyframes lock-jiggle {
-  0%,
-  86%,
-  100% {
-    transform: rotate(0);
-  }
-  90% {
-    transform: rotate(-14deg);
-  }
-  94% {
-    transform: rotate(12deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .trust-lock,
-  .trust-fill,
-  .trust-fill::after {
-    animation: none !important;
-  }
-}
-
-/* Crossing a border: the screen's edges glow in the new territory's colour. */
+/* Crossing a border: the screen's edges tint briefly in the new territory's colour. */
 .border-wash {
   position: fixed;
   inset: 0;
   z-index: 5;
   pointer-events: none;
-  box-shadow: inset 0 0 0 0 transparent;
-  animation: wash 2s var(--ease-out) forwards;
-  overflow: hidden;
-}
-.wash-sweep {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 40%;
-  left: -40%;
-  background: linear-gradient(
-    100deg,
-    transparent,
-    color-mix(in srgb, var(--wash) 22%, transparent),
-    transparent
-  );
-  animation: wash-sweep 1.3s var(--ease-out) 0.1s forwards;
-}
-.wash-lawless {
-  animation-name: wash-lawless;
-}
-.wash-lawless .wash-sweep {
-  background: repeating-linear-gradient(
-    -45deg,
-    color-mix(in srgb, var(--wash) 14%, transparent) 0 10px,
-    transparent 10px 20px
-  );
-}
-.wash-seized {
-  animation: wash-seized 1.8s ease-in-out forwards;
-}
-.wash-seized .wash-sweep {
-  display: none;
+  animation: wash 1.8s var(--ease-out) forwards;
 }
 @keyframes wash {
-  0% {
-    box-shadow: inset 0 0 0 0 transparent;
-  }
-  25% {
-    box-shadow: inset 0 0 90px 18px color-mix(in srgb, var(--wash) 55%, transparent);
-  }
-  100% {
-    box-shadow: inset 0 0 40px 0 transparent;
-  }
-}
-@keyframes wash-lawless {
-  0% {
-    box-shadow: inset 0 0 0 0 transparent;
-  }
-  30% {
-    box-shadow: inset 0 0 70px 10px color-mix(in srgb, var(--wash) 35%, transparent);
-  }
-  100% {
-    box-shadow: inset 0 0 30px 0 transparent;
-  }
-}
-@keyframes wash-seized {
   0%,
   100% {
     box-shadow: inset 0 0 0 0 transparent;
   }
-  15%,
-  45% {
-    box-shadow: inset 0 0 110px 26px #ff5a6a88;
-  }
   30% {
-    box-shadow: inset 0 0 50px 6px #ff5a6a44;
-  }
-}
-@keyframes wash-sweep {
-  to {
-    left: 110%;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .border-wash,
-  .wash-sweep {
-    animation-duration: 0.01s !important;
-  }
-}
-
-/* First contact: rings of the new power's colour spread from the middle of the screen. */
-.wash-contact {
-  animation-duration: 2.2s;
-}
-.wash-ring {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 40px;
-  height: 40px;
-  margin: -20px 0 0 -20px;
-  border: 2px solid var(--wash);
-  border-radius: 50%;
-  box-shadow:
-    0 0 18px var(--wash),
-    inset 0 0 12px var(--wash);
-  opacity: 0;
-  animation: contact-ring 1.6s var(--ease-out) 0.15s forwards;
-}
-.wash-ring-late {
-  animation-delay: 0.45s;
-}
-@keyframes contact-ring {
-  0% {
-    transform: scale(0.2);
-    opacity: 0.9;
-  }
-  100% {
-    transform: scale(14);
-    opacity: 0;
-  }
-}
-
-@keyframes spark-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-/* The power a station answers to, as a ribbon under its name. */
-
-@keyframes banner-unfurl {
-  from {
-    transform: scaleX(0.2);
-    opacity: 0;
-  }
-}
-
-/* The embassy: a power's crest, its standing and its relations. */
-
-@keyframes crest-in {
-  from {
-    transform: scale(0.3) rotate(-30deg);
-    opacity: 0;
-  }
-}
-@keyframes crest-float {
-  50% {
-    transform: translateY(-3px) scale(1.06);
-  }
-}
-@keyframes gift-spark {
-  0% {
-    transform: translateY(0) scale(0.6);
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(-34px) scale(1.4) rotate(90deg);
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .embassy-flag,
-  .embassy-crest,
-  .gift-button::before,
-  .gift-button::after {
-    animation: none !important;
-  }
-}
-
-/* The ship button in the gauges: opens the ship and cargo screen anywhere. */
-
-/* No idle animation: the HUD sits over the canvas, and a constant repaint costs frames. */
-
-/* Shipyard: the module catalogue. */
-
-@keyframes card-flash {
-  0% {
-    box-shadow: 0 0 0 0 #ffd34daa;
-    border-color: #ffd34d;
-  }
-  100% {
-    box-shadow: 0 0 0 14px #ffd34d00;
+    box-shadow: inset 0 0 80px 0 color-mix(in srgb, var(--wash) 30%, transparent);
   }
 }
