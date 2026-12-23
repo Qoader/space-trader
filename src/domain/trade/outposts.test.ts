@@ -4,6 +4,9 @@ import { generateGalaxy, startingPlanet, systemsNear } from '../world/galaxy';
 import { systemBodies } from '../world/system';
 import {
   buildOutpost,
+  MAX_OUTPOST_LEVEL,
+  outpostCost,
+  tierOf,
   collectOutpost,
   outputPerJump,
   siteProblem,
@@ -61,5 +64,19 @@ describe('outposts', () => {
     expect(up.outpost.level).toBe(2);
     expect(up.outpost.stored).toBe(3 * outputPerJump(1));
     expect(up.ship.credits).toBeLessThan(built.ship.credits);
+  });
+});
+
+describe('outpost prices', () => {
+  it('make every level pay back only over many jumps of output, in every region', () => {
+    for (const tier of [0, 1, 2, 3, 4]) {
+      let spent = 0;
+      for (let level = 1; level <= MAX_OUTPOST_LEVEL; level++) {
+        expect(outpostCost(tier, level - 1)).toBeGreaterThan(0);
+        spent += outpostCost(tier, level - 1);
+        const perJump = outputPerJump(level) * 12 * 10 ** (tierOf({ systemTier: tier }) - 1);
+        expect(spent / perJump).toBeGreaterThan(70);
+      }
+    }
   });
 });

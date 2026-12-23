@@ -98,9 +98,10 @@ and their wage. Wages are paid on every jump; a crew member you cannot pay walks
 Build your own refinery outposts on empty planets and moons of systems no civilization lives in;
 in no man's land the fields are untapped and an outpost refines half as much again.
 An outpost refines its system's produced gas on every jump you make, wherever you are, into a
-store it keeps until you fly back to collect it (for free) into your hold. Upgrades (five
-levels) raise its output, its storage and the tier it refines, up to what the region allows. The
-map marks systems with your outposts with an amber square.
+store it keeps until you fly back to collect it (for free) into your hold. It refines the tier of
+its region's settlements (one above the range tier), and upgrades (five levels) raise its output
+and its storage. An outpost is priced by what it refines: it takes some 75–135 jumps of output to
+pay for itself. The map marks systems with your outposts with an amber square.
 
 Black holes are systems of their own: nothing but the hole, which the ship orbits on arrival.
 Sensors mark them on the map as a dark core in a violet ring. They come in twins, 280–400 ly
