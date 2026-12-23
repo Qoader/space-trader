@@ -329,7 +329,7 @@ or a new random galaxy), picks random seeds and writes saves to localStorage.
 
 UI (`src/components/`): Svelte components render the snapshot and call controller commands.
 `Hud.svelte` (the title bar, composed with `hud/`: readouts, jobs under way, and the ship controls with the outpost card), `JumpPanel.svelte` (galaxy map targets),
-`StationDialog.svelte` (a docked station: its tabs and notices live in `station/`), `ShipPanel.svelte` (ship and cargo screen),
+`StationDialog.svelte` (a docked station: its tabs and notices live in `station/`), `ShipPanel.svelte` (ship and cargo screen, with its slot drawers, profile and hold in `ship/`),
 `ModuleIcon.svelte` (module illustrations), `BattleDialog.svelte` (a fight, composed from
 `battle/`: the arena and its round playback, the bars, the radar scan, the actions and the result)
 and `FoeScan.svelte` (the radar's scan before a fight), `CareerPanel.svelte` (goals, stats,
