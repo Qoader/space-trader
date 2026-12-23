@@ -109,7 +109,7 @@ Some modules are private to their folder: `world/starfield.ts`, `world/systemGen
 
 - `exploration.ts` takes a domain `Survey` (galaxy, ship, visited ids) instead of `GameState`.
   `GameState` still satisfies it structurally, so callers did not change. The tests that need a
-  controller moved to `app/gameController.test.ts`.
+  controller moved to the controller tests, now `app/commands/*.test.ts`.
 - `app/newGame.ts` builds new and restored session state. The controller only runs commands
   and the tick.
 - `ship/shipyard.ts` builds `StationServices` (repair cost, fitted parts, parts for sale, hulls). The
@@ -123,6 +123,8 @@ Some modules are private to their folder: `world/starfield.ts`, `world/systemGen
   that had grown inside the controller moved down to the domain: `warpPose`
   (`travel/singularities.ts`), `battlePayout` (`travel/combat.ts`) and `purchaseReputation`
   (`politics/reputation.ts`).
+- The controller's tests are split the same way, one file per command module
+  (`app/commands/*.test.ts`), with shared helpers in `app/commands/testing.ts`.
 
 ## Enforcement
 

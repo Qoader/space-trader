@@ -304,7 +304,8 @@ App (`src/app/`):
   clock, flights, jumps, dives, the map), `arrival.ts` (everything that happens on arrival),
   `station.ts` (docking, gifts, fines, stakes), `trade.ts` (gas, contracts, bounties),
   `shipyard.ts` (repairs, modules, refits), `crew.ts`, `outposts.ts`, `combat.ts` (encounters
-  and battles).
+  and battles). Each has its test beside it, driving a whole controller; `testing.ts` holds
+  their shared helpers.
 
 Rendering (`src/render/`):
 
