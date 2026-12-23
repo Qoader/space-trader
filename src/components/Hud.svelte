@@ -369,11 +369,10 @@
     list-style: none;
   }
   .jobs li {
-    display: grid;
-    grid-template-columns: 0.9rem auto 1fr auto;
+    display: flex;
     align-items: center;
     gap: var(--space-2);
-    max-width: 20rem;
+    min-width: 0;
     color: var(--muted);
     font-size: 0.75rem;
   }

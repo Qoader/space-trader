@@ -49,8 +49,8 @@ export function drawGalaxyView(
       scene
         .moveTo(here.x, here.y)
         .lineTo(t.x, t.y)
-        .stroke({ color: COLORS.selection, width: 1.5, alpha: 0.8 });
-    scene.circle(t.x, t.y, 9).stroke({ color: COLORS.selection, width: 2 });
+        .stroke({ color: COLORS.selection, width: 1, alpha: 0.7 });
+    scene.circle(t.x, t.y, 9).stroke({ color: COLORS.selection, width: 1 });
   }
   drawContractMarkers(scene, state, viewport, screen);
   drawBountyMarkers(scene, state, viewport, screen);
@@ -70,7 +70,7 @@ function drawRoute(scene: Graphics, state: GameState, route: string[], viewport:
       scene
         .moveTo(a.x, a.y)
         .lineTo(b.x, b.y)
-        .stroke({ color: COLORS.selection, width: 2, alpha: 0.9 });
+        .stroke({ color: COLORS.selection, width: 1, alpha: 0.8 });
     } else {
       const length = Math.hypot(b.x - a.x, b.y - a.y);
       const phase = (state.time * 20) % 10;
@@ -80,11 +80,11 @@ function drawRoute(scene: Graphics, state: GameState, route: string[], viewport:
         scene
           .moveTo(a.x + (b.x - a.x) * t0, a.y + (b.y - a.y) * t0)
           .lineTo(a.x + (b.x - a.x) * t1, a.y + (b.y - a.y) * t1)
-          .stroke({ color: COLORS.selection, width: 1.5, alpha: 0.6 });
+          .stroke({ color: COLORS.selection, width: 1, alpha: 0.5 });
       }
     }
     if (i < points.length - 1)
-      scene.circle(b.x, b.y, 6).stroke({ color: COLORS.selection, width: 1.5, alpha: 0.7 });
+      scene.circle(b.x, b.y, 6).stroke({ color: COLORS.selection, width: 1, alpha: 0.6 });
   }
 }
 
@@ -355,7 +355,7 @@ function drawJump(
     .moveTo(from.x, from.y)
     .lineTo(to.x, to.y)
     .stroke({ color: COLORS.selection, width: 1, alpha: 0.35 });
-  scene.circle(to.x, to.y, 9).stroke({ color: COLORS.selection, width: 2, alpha: 0.8 });
+  scene.circle(to.x, to.y, 9).stroke({ color: COLORS.selection, width: 1, alpha: 0.8 });
 
   if (elapsed < JUMP_CHARGE_SECONDS) {
     const charge = elapsed / JUMP_CHARGE_SECONDS;

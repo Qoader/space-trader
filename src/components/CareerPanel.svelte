@@ -135,7 +135,7 @@
       {#each achievements as medal (medal.id)}
         <li class:done={medal.done}>
           <span>{medal.name}</span>
-          <small>{medal.detail}</small>
+          {#if medal.done}<small>{medal.detail}</small>{/if}
         </li>
       {/each}
     </ul>
@@ -210,8 +210,8 @@
   }
   .medals {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-    gap: var(--space-4) var(--space-3);
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: var(--space-3);
     margin: 0;
     padding: 0;
     list-style: none;
