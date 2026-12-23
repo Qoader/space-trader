@@ -154,10 +154,11 @@ export const currentSystem = (state: GameState): StarSystem =>
 export const orbitingPlanet = (state: GameState): Planet | null =>
   state.mode.kind === 'orbiting' ? findPlanet(currentSystem(state), state.mode.planetId) : null;
 
-/** The planet the ship is docked at, its market (settlement or refinery) and stock, or null. */
-export function dockedAt(
-  state: GameState
-): { planet: Planet; market: Market; stock: Stock } | null {
+/** Where the ship is docked: the planet, its market (settlement or refinery) and its stock. */
+export type DockedAt = { planet: Planet; market: Market; stock: Stock };
+
+/** The planet the ship is docked at, its market and stock, or null. */
+export function dockedAt(state: GameState): DockedAt | null {
   const planet = state.docked ? orbitingPlanet(state) : null;
   const market = planet && marketAt(planet);
   if (!planet || !market) return null;

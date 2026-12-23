@@ -1,13 +1,9 @@
 <script lang="ts">
   import type { GameController } from '../app/gameController';
   import type { GameSnapshot } from '../app/snapshot';
-  import { STAR_TYPE_INFO } from '../domain/world/stars';
-  import type { StarSystem } from '../domain/world/system';
   import { RESOURCES } from '../domain/economy/resources';
 
   let { snapshot, controller }: { snapshot: GameSnapshot; controller: GameController } = $props();
-  const starLabel = (system: StarSystem) =>
-    `${STAR_TYPE_INFO[system.starType].name}${system.companion ? ' pair' : ''}`;
   const fmt = (n: number) => n.toLocaleString('en-US');
 </script>
 
@@ -16,23 +12,19 @@
     <h2>{snapshot.jumpingTo}</h2>
     <p class="meta">Jumping</p>
   </section>
-{:else if snapshot.selectedJump}
-  {@const target = snapshot.selectedJump}
-  {@const name = snapshot.selectedScanned ? target.system.name : 'Unknown system'}
+{:else if snapshot.selection}
+  {@const target = snapshot.selection}
   <section class="jump" aria-label="Jump">
     <div class="head">
-      <h2>{name}</h2>
+      <h2>{target.name}</h2>
       <span class="meta">{target.distance.toFixed(1)} ly</span>
     </div>
-    {#if snapshot.selectedScanned}
-      <p class="meta">
-        {starLabel(target.system) +
-          (snapshot.selectedBlackHole ? '' : ` · ${target.system.planets.length} planets`)}
-      </p>
+    {#if target.description}
+      <p class="meta">{target.description}</p>
     {/if}
     <ul class="facts">
-      {#if snapshot.selectedFaction}
-        {@const f = snapshot.selectedFaction}
+      {#if target.faction}
+        {@const f = target.faction}
         <li class="standing-{f.standing.id}">
           <i class="dot" style:background={f.color} aria-hidden="true"></i>
           {f.name}
@@ -41,37 +33,37 @@
           {:else if !f.same && f.relation === 'pact'}<span class="good">Pact</span>{/if}
           {#if f.hostile}<span class="bad">Banned</span>{/if}
         </li>
-      {:else if snapshot.selectedSpace && snapshot.selectedSpace.kind !== 'territory'}
-        {@const space = snapshot.selectedSpace}
+      {:else if target.space && target.space.kind !== 'territory'}
+        {@const space = target.space}
         <li>
           {space.kind === 'independent' ? 'Lawless' : 'Unclaimed'}
           <span class="bad">Piracy {Math.round(space.piracy * 100)}%</span>
         </li>
       {/if}
-      {#if snapshot.selectedContact}
+      {#if target.contact}
         <li>
-          First contact <span class="gold">+{fmt(snapshot.selectedContact.credits)}</span>
+          First contact <span class="gold">+{fmt(target.contact.credits)}</span>
         </li>
       {/if}
-      {#if snapshot.selectedPrices}
+      {#if target.prices}
         <li aria-label="Known prices">
-          {#each snapshot.selectedPrices as price (price.colour)}
+          {#each target.prices as price (price.colour)}
             <span class="price">
               <span class="gas-dot gas-{price.colour}" aria-hidden="true"></span>{price.sell}
             </span>
           {/each}
         </li>
       {/if}
-      {#each snapshot.bounties.filter((b) => b.systemId === target.system.id) as bounty (bounty.id)}
+      {#each snapshot.bounties.filter((b) => b.systemId === target.id) as bounty (bounty.id)}
         <li class="bad">{bounty.target} · {fmt(bounty.reward)} · {bounty.jumpsLeft}j</li>
       {/each}
-      {#if snapshot.selectedBlackHole}
-        {@const hole = snapshot.selectedBlackHole}
+      {#if target.blackHole}
+        {@const hole = target.blackHole}
         <li class="violet">
           Twin{hole.twinName ? ` ${hole.twinName}` : ''} · {fmt(hole.distance)} ly
         </li>
       {/if}
-      {#each snapshot.contracts.filter((c) => c.toSystemId === target.system.id) as contract (contract.id)}
+      {#each snapshot.contracts.filter((c) => c.toSystemId === target.id) as contract (contract.id)}
         <li class="contract">
           {contract.qty}
           {RESOURCES[contract.resource].name} · {fmt(contract.reward)} · {contract.jumpsLeft}j
@@ -84,17 +76,17 @@
     <div class="buttons">
       <button onclick={() => controller.selectSystem(null)}>Cancel</button>
       {#if target.inRange}
-        <button class="primary" onclick={() => controller.jumpTo(target.system.id)}>
-          Jump to {name}
+        <button class="primary" onclick={() => controller.jumpTo(target.id)}>
+          Jump to {target.name}
         </button>
-      {:else if snapshot.selectedRoute}
+      {:else if target.route}
+        {@const route = target.route}
         <button
           class="primary"
-          onclick={() => controller.jumpTo(snapshot.selectedRoute!.next.id)}
-          aria-label="Jump toward {name}: {snapshot.selectedRoute.hops} jumps, next {snapshot
-            .selectedRoute.next.name}"
+          onclick={() => controller.jumpTo(route.next.id)}
+          aria-label="Jump toward {target.name}: {route.hops} jumps, next {route.next.name}"
         >
-          Jump toward · {snapshot.selectedRoute.hops}
+          Jump toward · {route.hops}
         </button>
       {:else}
         <button class="primary" disabled>Out of range</button>

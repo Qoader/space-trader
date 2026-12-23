@@ -84,7 +84,7 @@ describe('game controller', () => {
     const start = controller.getSnapshot().system.id;
     const option = controller.getSnapshot().jumps.find((j) => j.inRange)!;
     controller.selectSystem(option.system.id);
-    expect(controller.getSnapshot().selectedJump?.system.id).toBe(option.system.id);
+    expect(controller.getSnapshot().selection?.id).toBe(option.system.id);
     controller.jumpTo(option.system.id);
     expect(controller.getSnapshot().jumpingTo).toBe(option.system.name);
     expect(controller.getSnapshot().system.id).toBe(start);
@@ -284,10 +284,10 @@ describe('fog of war', () => {
     );
     controller.showGalaxy();
     controller.selectSystem(near!.id);
-    expect(controller.getSnapshot().selectedScanned).toBe(true);
+    expect(controller.getSnapshot().selection?.scanned).toBe(true);
     controller.selectSystem(far!.id);
-    expect(controller.getSnapshot().selectedJump?.system.id).toBe(far!.id);
-    expect(controller.getSnapshot().selectedScanned).toBe(false);
+    expect(controller.getSnapshot().selection?.id).toBe(far!.id);
+    expect(controller.getSnapshot().selection?.scanned).toBe(false);
   });
 });
 
@@ -484,7 +484,7 @@ describe('trade intel', () => {
     controller.jumpTo(option.system.id);
     runFor(controller, JUMP_SECONDS + 0.1);
     controller.selectSystem(home);
-    const prices = controller.getSnapshot().selectedPrices!;
+    const prices = controller.getSnapshot().selection!.prices!;
     expect(prices).toHaveLength(3);
     expect(prices[0]!.sell).toBeGreaterThanOrEqual(prices[2]!.sell);
     controller.state.ship = { ...controller.state.ship, cargo: { [gas]: 1 } };
@@ -504,15 +504,15 @@ describe('routes', () => {
       .filter((s) => distance(s.position, here.position) > 60 && s.tier === 0)
       .sort((a, b) => a.id.localeCompare(b.id))[0]!;
     controller.selectSystem(far.id);
-    const route = controller.getSnapshot().selectedRoute!;
+    const route = controller.getSnapshot().selection!.route!;
     expect(route.hops).toBeGreaterThanOrEqual(3);
     controller.jumpTo(route.next.id);
     runFor(controller, JUMP_SECONDS + 0.1);
     controller.state.encounter = null;
     const snapshot = controller.getSnapshot();
     expect(snapshot.system.id).toBe(route.next.id);
-    expect(snapshot.selectedJump?.system.id).toBe(far.id);
-    expect(snapshot.selectedRoute!.hops).toBe(route.hops - 1);
+    expect(snapshot.selection?.id).toBe(far.id);
+    expect(snapshot.selection!.route!.hops).toBe(route.hops - 1);
   });
 });
 
@@ -643,7 +643,7 @@ describe('first contact', () => {
         (j) => j.inRange && territoryOf(controller.state.galaxy, j.system)?.id === 'r0_0'
       )!;
     controller.selectSystem(option.system.id);
-    expect(controller.getSnapshot().selectedContact).toMatchObject({
+    expect(controller.getSnapshot().selection?.contact).toMatchObject({
       credits: firstContactReward(option.system.tier)
     });
     controller.jumpTo(option.system.id);

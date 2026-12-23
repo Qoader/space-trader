@@ -161,8 +161,9 @@ These are not done yet, roughly in order of value:
 1. **A read-only state for the renderer.** `controller.state` is the mutable `GameState`, and
    the renderer could write to it. Expose `Readonly<GameState>` (deeply) to render, and keep
    mutation inside `app/`.
-2. **Snapshot view models.** The snapshot hands the UI domain objects (`StarSystem` in
-   `JumpOption`, `Planet` in `orbiting`), and the UI still reads catalogs (`RESOURCES`,
+2. **Snapshot view models.** The snapshot's views live in `app/views/`, and the map selection
+   is a flat `SelectionView`, but the snapshot still hands the UI domain objects (`StarSystem`
+   in `JumpOption`, `Planet` in `orbiting`), and the UI still reads catalogs (`RESOURCES`,
    `STAR_TYPE_INFO`). Flat view models (name, label, flags) would let `ui` drop `domain` from
    its allowed imports.
 3. **A map query port for the renderer.** Render calls `systemsNear` and `scannedNear` directly.

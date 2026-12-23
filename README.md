@@ -281,7 +281,11 @@ App (`src/app/`):
   game checked against its galaxy.
 - `save.ts`: the `SavedGame` stored between visits (the state without its galaxy, which the seed
   rebuilds) and the checks a stored save must pass.
-- `snapshot.ts`: the `GameSnapshot` Svelte renders, built from the state.
+- `snapshot.ts`: the `GameSnapshot` Svelte renders, composed from the view models in `views/`,
+  one module per feature: `factions.ts` (standing, territory, embassy, kinds of space),
+  `selection.ts` (the system selected on the map, as far as the captain knows it), `station.ts`
+  (quotes, services, stakes, best known prices), `jobs.ts` (contracts and bounties), `crew.ts`
+  and `outposts.ts`.
 - `gameController.ts`: one game session. Owns the mutable state, composes the commands the UI
   may issue, and publishes a new snapshot only when something discrete changes (never per
   frame).
