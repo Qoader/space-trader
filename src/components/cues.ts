@@ -13,7 +13,7 @@ export type Cue =
   | { kind: 'credits'; up: boolean; motes: number }
   | { kind: 'hull'; strength: number }
   | { kind: 'hold'; colors: string[] }
-  | { kind: 'favour'; up: boolean; color: string };
+  | { kind: 'favour'; up: boolean; color: string; motes: number };
 
 /** The figures cues follow, read from a snapshot. */
 export type Gauges = {
@@ -39,6 +39,9 @@ export function motesFor(delta: number, before: number): number {
   const r = Math.abs(delta) / Math.max(100, Math.abs(before));
   return clamp(Math.round(3 + 1.5 * Math.log2(1 + 20 * r)), 3, 10);
 }
+
+/** Motes for a standing change of `points`: two for a nod, eight for a feat. */
+export const favourMotes = (points: number) => clamp(Math.round(2 + Math.log2(1 + points)), 2, 8);
 
 /** Motes for `qty` units of one gas loaded: one for a unit, four for a full load. */
 const holdMotes = (qty: number) => clamp(Math.round(1 + Math.log2(qty)), 1, 4);
@@ -70,6 +73,9 @@ export function cuesBetween(prev: Gauges, next: Gauges): Cue[] {
   );
   // Both at once (a deed that pleases one power and angers its enemy) shows as a gain.
   const felt = favours.find((e) => e.up) ?? favours[0];
-  if (felt) cues.push({ kind: 'favour', up: felt.up, color: cssColor(felt.faction.color) });
+  if (felt) {
+    const color = cssColor(felt.faction.color);
+    cues.push({ kind: 'favour', up: felt.up, color, motes: favourMotes(felt.change) });
+  }
   return cues;
 }

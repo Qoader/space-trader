@@ -120,7 +120,10 @@ export function createCommandContext(
     applyReputation(result);
     const gained = result.changes.find((c) => c.to > c.from);
     const felt = gained ?? result.changes[0];
-    if (felt) fx({ kind: 'favour', faction: felt.faction, up: gained !== undefined });
+    if (felt) {
+      const change = Math.abs(felt.to - felt.from);
+      fx({ kind: 'favour', faction: felt.faction, up: gained !== undefined, change });
+    }
     const own = result.changes.find((c) => c.faction.id === factionId);
     return own ? own.to - own.from : 0;
   }

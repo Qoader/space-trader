@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FxEvent } from '../app/state';
 import type { Faction } from '../domain/politics/factions';
-import { cuesBetween, motesFor, MODULE_MOTE, type Gauges } from './cues';
+import { cuesBetween, favourMotes, motesFor, MODULE_MOTE, type Gauges } from './cues';
 
 const base: Gauges = {
   credits: 1000,
@@ -13,11 +13,12 @@ const base: Gauges = {
   fx: []
 };
 const faction = (id: string, color: number) => ({ id, color }) as Faction;
-const favour = (id: number, f: Faction, up: boolean): FxEvent => ({
+const favour = (id: number, f: Faction, up: boolean, change = 3): FxEvent => ({
   id,
   kind: 'favour',
   faction: f,
-  up
+  up,
+  change
 });
 
 describe('gauge cues', () => {
@@ -70,10 +71,13 @@ describe('gauge cues', () => {
         ...base,
         fx: [...before.fx, favour(2, enemy, false), favour(3, friend, true)]
       })
-    ).toEqual([{ kind: 'favour', up: true, color: '#00ff00' }]);
+    ).toEqual([{ kind: 'favour', up: true, color: '#00ff00', motes: 4 }]);
     expect(cuesBetween(before, { ...base, fx: [...before.fx, favour(2, enemy, false)] })).toEqual([
-      { kind: 'favour', up: false, color: '#ff0000' }
+      { kind: 'favour', up: false, color: '#ff0000', motes: 4 }
     ]);
+    expect(favourMotes(0.5)).toBe(3);
+    expect(favourMotes(1)).toBeLessThan(favourMotes(20));
+    expect(favourMotes(1000)).toBe(8);
     // Events already seen play no cue again.
     expect(cuesBetween(before, before)).toEqual([]);
   });

@@ -115,23 +115,30 @@
     return fresh;
   }
 
+  /** A ring as wide as the change was large. */
+  const ringFor = (motes: number) => 20 + motes * 5;
+
   function sparksFor(cue: Cue, delay: number): Spark[] {
     switch (cue.kind) {
       case 'credits': {
         const at = anchor(ANCHORS.credits);
         if (!at) return [];
         const colors = Array<string>(cue.motes).fill(cue.up ? 'var(--gold)' : 'var(--bad)');
-        return cue.up ? gather(at, 'coin', colors, 34, delay) : spill(at, 'coin', colors, 34, 0);
+        const ring = ringFor(cue.motes);
+        return cue.up
+          ? gather(at, 'coin', colors, ring, delay)
+          : spill(at, 'coin', colors, ring, 0);
       }
       case 'hold': {
         const at = anchor(ANCHORS.hold);
-        return at ? gather(at, 'cell', cue.colors, 30, delay) : [];
+        return at ? gather(at, 'cell', cue.colors, ringFor(cue.colors.length), delay) : [];
       }
       case 'favour': {
         const at = anchor(ANCHORS.favour);
         if (!at) return [];
-        const colors = Array<string>(5).fill(cue.color);
-        return cue.up ? gather(at, 'gem', colors, 44, delay) : spill(at, 'gem', colors, 44, 0);
+        const colors = Array<string>(cue.motes).fill(cue.color);
+        const ring = ringFor(cue.motes) + 10;
+        return cue.up ? gather(at, 'gem', colors, ring, delay) : spill(at, 'gem', colors, ring, 0);
       }
       case 'hull': {
         const hit = spark({
