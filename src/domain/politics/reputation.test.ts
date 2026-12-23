@@ -5,7 +5,6 @@ import {
   adjustReputation,
   meet,
   nextStanding,
-  SALE_REP_CAP,
   saleReputation,
   STANDINGS,
   standingFor
@@ -54,19 +53,21 @@ describe('reputation', () => {
 
 describe('standing from sales', () => {
   it('grows with the profit, not the number of sales', () => {
-    const whole = saleReputation(240, 1, false);
+    const whole = saleReputation(400, 1, false);
     expect(whole).toBe(2);
-    const split = Array.from({ length: 30 }, () => saleReputation(8, 1, false)).reduce(
+    const split = Array.from({ length: 50 }, () => saleReputation(8, 1, false)).reduce(
       (a, b) => a + b,
       0
     );
     expect(split).toBeLessThan(whole);
   });
 
-  it('scales with the market’s tech level, caps one sale, and doubles for merchants', () => {
-    expect(saleReputation(240, 2, false)).toBe(0.2);
-    expect(saleReputation(1e9, 1, false)).toBe(SALE_REP_CAP);
-    expect(saleReputation(120, 1, true)).toBe(2);
+  it('scales with the gas tier, has no cap to split around, and doubles for merchants', () => {
+    expect(saleReputation(400, 2, false)).toBe(0.2);
+    const big = saleReputation(200_000, 3, false);
+    const chunks = Array.from({ length: 10 }, () => saleReputation(20_000, 3, false));
+    expect(chunks.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(big);
+    expect(saleReputation(200, 1, true)).toBe(2);
     expect(saleReputation(-50, 1, true)).toBe(0);
   });
 });

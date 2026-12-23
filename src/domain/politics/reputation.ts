@@ -99,19 +99,18 @@ export function adjustReputation(
 export const meet = (reputation: Reputation, factionId: string, value = 0): Reputation =>
   factionId in reputation ? reputation : { ...reputation, [factionId]: value };
 
-/** Profit, at tier 1 prices, that earns one point of standing with the buyer. */
-export const PROFIT_PER_POINT = 120;
-/** Most standing one sale can earn, before a mercantile buyer doubles it. */
-export const SALE_REP_CAP = 3;
+/** Profit, at the prices of the gas's tier, that earns one point of standing with the buyer. */
+export const PROFIT_PER_POINT = 200;
 
 /**
  * Standing a profitable sale earns with the buyer's faction: in proportion to the profit at the
- * market's tech level, so splitting a cargo into many small sales earns no more (rounded down to
- * a tenth, it earns less). Mercantile powers value trade twice as much.
+ * price scale of the gas sold, with no cap, so splitting a cargo into many small sales never earns
+ * more (rounded down to a tenth, it earns less), and rich gas sold in a poor market earns no more
+ * than in its own. Mercantile powers value trade twice as much.
  */
-export function saleReputation(profit: number, techLevel: number, mercantile: boolean): number {
+export function saleReputation(profit: number, gasTier: number, mercantile: boolean): number {
   if (profit <= 0) return 0;
-  const points = Math.min(SALE_REP_CAP, profit / (PROFIT_PER_POINT * 10 ** (techLevel - 1)));
+  const points = profit / (PROFIT_PER_POINT * 10 ** (gasTier - 1));
   return Math.floor(points * (mercantile ? 2 : 1) * 10) / 10;
 }
 

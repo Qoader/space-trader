@@ -12,7 +12,7 @@ import { planetPosition } from '../domain/world/bodies';
 import { marketAt, restockSystem } from '../domain/trade/market';
 import { JUMP_SECONDS, jump } from '../domain/travel/navigation';
 import { diveDamage, isBlackHole, WARP_SECONDS } from '../domain/travel/singularities';
-import type { ResourceId } from '../domain/economy/resources';
+import { RESOURCES, type ResourceId } from '../domain/economy/resources';
 import { newGameState, restoredState } from './newGame';
 import { saveGame, type SavedGame } from './save';
 import { type ShipResult } from '../domain/ship/ship';
@@ -661,13 +661,13 @@ export function createGameController({
       state.ship = result.ship;
       const profit = Math.max(0, result.profit);
       const faction = market.kind === 'settlement' ? localFaction(state) : null;
-      const techLevel = market.kind === 'settlement' ? market.civilization.techLevel : 1;
-      const gain = saleReputation(result.profit, techLevel, faction?.ethos === 'mercantile');
+      const { tier } = RESOURCES[resource];
+      const gain = saleReputation(result.profit, tier, faction?.ethos === 'mercantile');
       const rep = faction && gain > 0 ? shiftReputation(faction.id, gain) : 0;
       fx({ kind: 'sale', resource, qty, profit: result.profit, rep });
-      // The trader learns in proportion to the profit, at the market's price scale.
-      if (result.profit > 0)
-        train('trader', Math.min(150, result.profit / (5 * 10 ** (techLevel - 1))));
+      // The trader learns in proportion to the profit, at the gas's price scale.
+      // Rounded down, so many small sales teach no more than one.
+      if (result.profit > 0) train('trader', Math.floor(result.profit / (5 * 10 ** (tier - 1))));
       progress({ profit, sales: 1, bestSale: profit });
       say(null);
     },

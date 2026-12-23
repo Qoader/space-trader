@@ -53,8 +53,9 @@ pnpm test:e2e      # Playwright; also runs in CI
   takes 75–135 jumps of its own output to pay back. Don't shorten these without a reason.
 - Free gas (caches, derelicts, pirate wrecks) is capped at the region's tier (range tier + 1),
   never the ship's tank grade, or a big tank turns tier-0 space into a tier-5 mine.
-- Standing and trader XP from sales are proportional to profit at the market's price scale, so
-  splitting a sale into single units earns nothing extra. Keep new per-action rewards volume-based.
+- Standing and trader XP from sales are proportional to profit at the gas tier's price scale,
+  rounded down and uncapped, so splitting a sale earns nothing extra. A per-action cap would make
+  splitting pay again: keep new per-action rewards linear in volume, rounded down.
 - A system buys its own produced colour at `GLUT_SPREAD` (below any refinery's price), so there is
   no buy-low-sell-high inside one system.
 - To measure balance, play the game with a throwaway bot in a vitest file: drive the controller

@@ -580,9 +580,9 @@ describe('factions in play', () => {
     const home = controller.getSnapshot().faction!;
     expect(home.reputation).toBe(10);
     const gas = importedGas(controller);
-    controller.state.ship = { ...controller.state.ship, cargo: { [gas]: 4 }, paid: { [gas]: 1 } };
+    controller.state.ship = { ...controller.state.ship, cargo: { [gas]: 20 }, paid: { [gas]: 1 } };
     controller.dock();
-    controller.sell(gas, 4);
+    controller.sell(gas, 20);
     expect(controller.getSnapshot().faction!.reputation).toBeGreaterThan(10);
     expect(controller.state.fx.at(-1)).toBeDefined();
   });
