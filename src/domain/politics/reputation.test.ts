@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { findFaction, neighbours } from './factions';
 import { generateGalaxy } from '../world/galaxy';
-import { adjustReputation, meet, nextStanding, STANDINGS, standingFor } from './reputation';
+import {
+  adjustReputation,
+  meet,
+  nextStanding,
+  SALE_REP_CAP,
+  saleReputation,
+  STANDINGS,
+  standingFor
+} from './reputation';
 
 describe('reputation', () => {
   it('maps values to standings, in order', () => {
@@ -41,5 +49,24 @@ describe('reputation', () => {
     expect(reputation[home.id]).toBe(100);
     expect(meet({}, 'f9_9')).toEqual({ f9_9: 0 });
     expect(meet({ f9_9: 30 }, 'f9_9', 5)).toEqual({ f9_9: 30 });
+  });
+});
+
+describe('standing from sales', () => {
+  it('grows with the profit, not the number of sales', () => {
+    const whole = saleReputation(240, 1, false);
+    expect(whole).toBe(2);
+    const split = Array.from({ length: 30 }, () => saleReputation(8, 1, false)).reduce(
+      (a, b) => a + b,
+      0
+    );
+    expect(split).toBeLessThan(whole);
+  });
+
+  it('scales with the market’s tech level, caps one sale, and doubles for merchants', () => {
+    expect(saleReputation(240, 2, false)).toBe(0.2);
+    expect(saleReputation(1e9, 1, false)).toBe(SALE_REP_CAP);
+    expect(saleReputation(120, 1, true)).toBe(2);
+    expect(saleReputation(-50, 1, true)).toBe(0);
   });
 });

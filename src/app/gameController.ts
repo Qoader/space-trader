@@ -58,6 +58,7 @@ import {
   HOSTILE_BELOW,
   meet,
   reputationWith,
+  saleReputation,
   standingFor
 } from '../domain/politics/reputation';
 import { buy, sell } from '../domain/trade/trading';
@@ -659,12 +660,13 @@ export function createGameController({
       state.ship = result.ship;
       const profit = Math.max(0, result.profit);
       const faction = market.kind === 'settlement' ? localFaction(state) : null;
-      const rep =
-        faction && result.profit > 0
-          ? shiftReputation(faction.id, faction.ethos === 'mercantile' ? 2 : 1)
-          : 0;
+      const techLevel = market.kind === 'settlement' ? market.civilization.techLevel : 1;
+      const gain = saleReputation(result.profit, techLevel, faction?.ethos === 'mercantile');
+      const rep = faction && gain > 0 ? shiftReputation(faction.id, gain) : 0;
       fx({ kind: 'sale', resource, qty, profit: result.profit, rep });
-      if (result.profit > 0) train('trader', Math.min(150, Math.max(3, result.profit / 5)));
+      // The trader learns in proportion to the profit, at the market's price scale.
+      if (result.profit > 0)
+        train('trader', Math.min(150, result.profit / (5 * 10 ** (techLevel - 1))));
       progress({ profit, sales: 1, bestSale: profit });
       say(null);
     },
@@ -680,7 +682,7 @@ export function createGameController({
       const result = buyModule(state.ship, civilization, offer, fit);
       if (!result.ok) return say(result.reason);
       const faction = localFaction(state);
-      if (faction) shiftReputation(faction.id, 2);
+      if (faction) shiftReputation(faction.id, 1);
       state.ship = result.ship;
       fx({
         kind: 'module',
