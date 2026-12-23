@@ -21,9 +21,11 @@ test('refusing pirates starts a battle that plays round by round', async ({ page
   // Fire until a shot lands (bracing while jammed); each round waits for its playback.
   await expect(async () => {
     const fire = page.getByRole('button', { name: /Fire/ });
-    await expect(fire.or(page.getByRole('button', { name: /Brace/ })).first()).toBeEnabled();
+    const brace = page.getByRole('button', { name: /Brace/ });
+    // Brace is enabled whenever no round is playing; Fire stays disabled while jammed.
+    await expect(brace).toBeEnabled();
     if (await fire.isEnabled()) await fire.click({ timeout: 2000 });
-    else await page.getByRole('button', { name: /Brace/ }).click({ timeout: 2000 });
+    else await brace.click({ timeout: 2000 });
     expect(Number(await foeHull.textContent())).toBeLessThan(before);
   }).toPass({ timeout: 20_000 });
   await expect(battle).toBeVisible();
