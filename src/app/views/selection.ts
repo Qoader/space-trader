@@ -32,7 +32,7 @@ export type SelectionView = {
   inRange: boolean;
   /** Whether the sensors have scanned it; if not, every detail below is null. */
   scanned: boolean;
-  /** Its stars, and planets unless it is a black hole: "Red dwarf pair · 3 planets". */
+  /** Its stars: "Red dwarf pair". */
   description: string | null;
   /** Its faction (inhabited systems only), and how it stands with the local one. */
   faction: SelectedFactionView | null;
@@ -61,8 +61,7 @@ export function blackHoleView(state: GameState, system: StarSystem): BlackHoleVi
 }
 
 function describe(system: StarSystem): string {
-  const stars = `${STAR_TYPE_INFO[system.starType].name}${system.companion ? ' pair' : ''}`;
-  return isBlackHole(system) ? stars : `${stars} · ${system.planets.length} planets`;
+  return `${STAR_TYPE_INFO[system.starType].name}${system.companion ? ' pair' : ''}`;
 }
 
 function routeView(state: GameState): SelectionView['route'] {
