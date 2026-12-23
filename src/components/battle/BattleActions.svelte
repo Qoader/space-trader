@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { pct } from '../format';
   import type { GameController } from '../../app/gameController';
   import {
     boardingChance,
@@ -30,7 +31,6 @@
     aiming = false;
   });
 
-  const pct = (p: number) => `${Math.round(p * 100)}%`;
   const foe = $derived(foeStats(battle.foe));
   const weapons = $derived(
     stats.weapons.map((w) => ({

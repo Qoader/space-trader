@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { pct } from '../format';
   import { DAMAGE_INFO, DAMAGE_TYPES } from '../../domain/ship/modules';
   import type { ShipStats } from '../../domain/ship/ship';
   import StatValue from '../StatValue.svelte';
@@ -6,7 +7,6 @@
   /** The ship's combat and travel figures; each flashes as a refit changes it. */
   let { stats }: { stats: ShipStats } = $props();
 
-  const pct = (p: number) => `${Math.round(p * 100)}%`;
   const ly = (n: number) => `${Math.round(n)} ly`;
   /** Attack per damage type, for the mix bar. */
   const mix = $derived(

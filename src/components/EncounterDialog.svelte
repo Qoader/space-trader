@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fmt } from './format';
+  import { fmt, pct } from './format';
   import type { GameController } from '../app/gameController';
   import type { Encounter } from '../domain/travel/encounters';
   import { RESOURCES } from '../domain/economy/resources';
@@ -28,7 +28,6 @@
     if (!dialog.open) dialog.showModal();
   });
 
-  const pct = (p: number) => `${Math.round(p * 100)}%`;
   const TITLES: Record<Encounter['kind'], string> = {
     pirates: 'Pirates',
     derelict: 'Derelict',

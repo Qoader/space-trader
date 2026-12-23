@@ -341,7 +341,7 @@ controller options. `session.ts` decides which game a page load shows (pinned se
 or a new random galaxy), picks random seeds and writes saves to localStorage.
 
 UI (`src/components/`): Svelte components render the snapshot and call controller commands.
-Figures go through `format.ts` (`fmt`: rounded, with thousands separators).
+Figures go through `format.ts` (`fmt`: rounded, with thousands separators; `pct`).
 `Hud.svelte` (the title bar, composed with `hud/`: readouts, jobs under way, and the ship controls with the outpost card), `JumpPanel.svelte` (galaxy map targets),
 `StationDialog.svelte` (a docked station: its tabs and notices live in `station/`), `ShipPanel.svelte` (ship and cargo screen, with its slot drawers, profile and hold in `ship/`),
 `ModuleIcon.svelte` (module illustrations), `BattleDialog.svelte` (a fight, composed from
