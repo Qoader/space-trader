@@ -20,6 +20,8 @@
     "test:unit": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "prebalance": "pnpm check:node",
+    "balance": "vitest run --config balance/vitest.config.ts",
     "verify": "pnpm check && pnpm lint && pnpm format:check && pnpm test:unit && pnpm build"
   },
   "dependencies": {

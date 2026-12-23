@@ -184,6 +184,12 @@ check, unit tests, build and e2e tests. On `main` it then publishes `dist/` to t
 branch. GitHub Pages serves that branch (Settings → Pages → Deploy from a branch → `gh-pages`,
 root). Vite's `base` is `/space-trader/` to match the Pages URL.
 
+## Balance bot
+
+`balance/` holds a bot that plays the game through the game controller to measure the economy
+(`pnpm balance`). It is not part of the test suite or CI; see [balance/README.md](balance/README.md),
+and run it only when balance is to be checked.
+
 ## Module ownership
 
 The code is layered; `src/architecture.test.ts` enforces it and

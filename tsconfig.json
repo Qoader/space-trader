@@ -20,6 +20,7 @@
     "src/**/*.ts",
     "src/**/*.svelte",
     "tests/**/*.ts",
+    "balance/**/*.ts",
     "vite.config.ts",
     "vitest.config.ts",
     "playwright.config.ts"

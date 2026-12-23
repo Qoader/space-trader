@@ -60,11 +60,11 @@ pnpm test:e2e      # Playwright; also runs in CI
   purpose (a rich captain should be able to afford to fight). Don't cap it.
 - A system buys its own produced colour at `GLUT_SPREAD` (below any refinery's price), so there is
   no buy-low-sell-high inside one system.
-- To measure balance, play the game with a throwaway bot in a vitest file: drive the controller
-  (`speedMultiplier: 1000`, tick flights until orbiting, `tick(JUMP_SECONDS + 0.1)` for jumps,
-  resolve encounters and battles before acting) and write credits per jump to a file outside the
-  repo. A simple greedy trader earns ~200 cr/jump at tier 1; a bot must repair and seek shipyards
-  or it stalls and tells you nothing.
+- **Run the balance bot (`pnpm balance`, `balance/README.md`) only when the user explicitly asks
+  for balance to be checked.** Never as part of verifying an ordinary change. Otherwise reason
+  from the formulas and `src/app/balance.test.ts`. The bot plays badly on purpose: compare its
+  strategies with each other and with the `trade` baseline (~200 cr/jump at tier 1), and treat a
+  game that stalls (no route, no shipyard in reach) as a bot problem before blaming a formula.
 
 ## Toolchain
 

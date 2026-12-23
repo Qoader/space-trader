@@ -10,7 +10,7 @@ export default tseslint.config(
   ...svelte.configs['flat/recommended'],
   { languageOptions: { globals: { ...globals.browser } } },
   {
-    files: ['scripts/**/*.mjs', '*.config.ts', '*.config.js', 'tests/**/*.ts'],
+    files: ['scripts/**/*.mjs', '*.config.ts', '*.config.js', 'tests/**/*.ts', 'balance/**/*.ts'],
     languageOptions: { globals: { ...globals.node } }
   },
   {
