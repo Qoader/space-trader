@@ -359,12 +359,13 @@
           <li>
             <CrewCard member={recruit}>
               <button
-                class="primary"
+                class="primary hire"
                 disabled={recruit.fee > snapshot.ship.credits || recruit.replaces !== null}
                 onclick={() => controller.hire(recruit.id)}
                 aria-label="Hire {recruit.name} for {recruit.fee} cr"
               >
-                Hire · {fmt(recruit.fee)}
+                <span>Hire · {fmt(recruit.fee)}</span>
+                <small class="wage">{recruit.wage}/j</small>
               </button>
             </CrewCard>
           </li>
@@ -485,7 +486,16 @@
         </div>
         <div>
           <dt>Slots</dt>
-          <dd>{frame.weapon}·{frame.shield}·{frame.utility}</dd>
+          <dd>
+            <span
+              class="hull-slots"
+              aria-label="{frame.weapon} weapon, {frame.shield} shield, {frame.utility} utility slots"
+            >
+              {#each range(frame.weapon) as i (i)}<i class="w" title="Weapon slot"></i>{/each}
+              {#each range(frame.shield) as i (i)}<i class="s" title="Shield slot"></i>{/each}
+              {#each range(frame.utility) as i (i)}<i class="u" title="Utility slot"></i>{/each}
+            </span>
+          </dd>
         </div>
       </dl>
     </div>
@@ -502,6 +512,14 @@
         >
           <ShipPreview look={{ ...look, hull: id }} size={40} />
           <span>{option.name}</span>
+          <span
+            class="hull-slots"
+            aria-label="{option.weapon} weapon, {option.shield} shield, {option.utility} utility slots"
+          >
+            {#each range(option.weapon) as i (i)}<i class="w" title="Weapon slot"></i>{/each}
+            {#each range(option.shield) as i (i)}<i class="s" title="Shield slot"></i>{/each}
+            {#each range(option.utility) as i (i)}<i class="u" title="Utility slot"></i>{/each}
+          </span>
           <small>{fitted ? 'Fitted' : fmt(option.price)}</small>
         </button>
       {/each}
@@ -622,6 +640,9 @@
     margin: 0 calc(-1 * var(--space-5)) var(--space-5);
     padding: 0 var(--space-5);
     overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior: contain;
+    touch-action: pan-x;
     border-bottom: 1px solid var(--line);
     scrollbar-width: none;
   }
@@ -798,6 +819,31 @@
   .segments span.on {
     background: var(--text);
   }
+  .hull-slots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    justify-content: center;
+    min-height: 6px;
+  }
+  .figures .hull-slots {
+    justify-content: flex-start;
+    padding-top: 0.35em;
+  }
+  .hull-slots i {
+    width: 6px;
+    height: 6px;
+    border-radius: 2px;
+  }
+  .hull-slots i.w {
+    background: #ff7a5a;
+  }
+  .hull-slots i.s {
+    background: #5ad1ff;
+  }
+  .hull-slots i.u {
+    background: #ffd34d;
+  }
   .figures {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -895,6 +941,16 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
     gap: var(--space-2);
+  }
+  .hire {
+    display: grid;
+    justify-items: center;
+    padding-block: var(--space-1);
+    line-height: 1.15;
+  }
+  .hire .wage {
+    font-size: 0.7rem;
+    opacity: 0.7;
   }
   .hull {
     display: grid;

@@ -116,7 +116,7 @@ function drawOutpost(
   scene.rect(p.x + 10 - r, p.y - 10 - r, r * 2, r * 2).fill(COLORS.outpost);
 }
 
-/** A salvage cache: a small cyan point circling just off its body. */
+/** A salvage cache: a twinkling four-pointed glint circling just off its body. */
 function drawCache(scene: Graphics, state: GameState, planetId: string, viewport: Viewport) {
   const body = currentSystem(state)
     .planets.flatMap((p) => [p, ...p.moons])
@@ -125,9 +125,32 @@ function drawCache(scene: Graphics, state: GameState, planetId: string, viewport
   const p = worldToScreen(viewport, planetPosition(body, state.time));
   const r = Math.max(4, body.radius * viewport.scale);
   const angle = state.time * 1.3 + body.orbitPhase;
-  const x = p.x + Math.cos(angle) * (r + 10);
-  const y = p.y + Math.sin(angle) * (r + 10);
-  scene.circle(x, y, 2.2).fill(COLORS.cache);
+  const x = p.x + Math.cos(angle) * (r + 12);
+  const y = p.y + Math.sin(angle) * (r + 12);
+  const twinkle = 0.6 + 0.4 * Math.sin(state.time * 7 + body.orbitPhase * 3);
+  const long = 7 * twinkle + 3;
+  const short = 2;
+  scene
+    .poly([
+      x,
+      y - long,
+      x + short,
+      y - short,
+      x + long,
+      y,
+      x + short,
+      y + short,
+      x,
+      y + long,
+      x - short,
+      y + short,
+      x - long,
+      y,
+      x - short,
+      y - short
+    ])
+    .fill({ color: COLORS.cache, alpha: 0.95 });
+  scene.circle(x, y, 9 + 4 * twinkle).fill({ color: COLORS.cache, alpha: 0.12 });
 }
 
 /** Where a contract here can be handed over: every settlement wears a ring in the contract colour. */

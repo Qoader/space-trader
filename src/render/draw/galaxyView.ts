@@ -5,9 +5,7 @@ import { systemBodies, type StarSystem } from '../../domain/world/system';
 import { shipStats } from '../../domain/ship/ship';
 import { JUMP_CHARGE_SECONDS, JUMP_TRAVEL_SECONDS } from '../../domain/travel/navigation';
 import { currentSystem, type GameState, type JumpInProgress } from '../../app/state';
-import { COLORS, GAS_COLORS } from '../palette';
-import { GAS_COLOURS } from '../../domain/economy/resources';
-import { anomalyAt } from '../../domain/travel/anomalies';
+import { COLORS } from '../palette';
 import { isBlackHole } from '../../domain/travel/singularities';
 import {
   claimOf,
@@ -166,7 +164,7 @@ export type WorldRect = { x0: number; y0: number; x1: number; y1: number };
  * Every system inside `rect`, drawn for `viewport`. The galaxy is endless: draw only an area.
  * Systems the sensors have not scanned are dim grey dots: no gas colour, no civilizations.
  * Scanned systems are ringed if they have civilizations, and marked with a small diamond if they
- * have a refinery. Systems whose prices are known carry a chevron in the colour they pay most for.
+ * have a refinery.
  */
 /**
  * A black hole: a dark core in a violet halo with a hot ring. Once the captain has been through
@@ -319,17 +317,10 @@ export function drawGalaxySystems(
         g.stroke({ color: COLORS.mark, width: 1, alpha: 0.45 });
       }
     }
-    if (!state.visited.has(system.id) && anomalyAt(state.galaxy.seed, system)) {
-      // A sensor echo: a small violet point beside the star, unclaimed until visited.
-      g.circle(p.x - 7, p.y - 7, 1.8).fill(COLORS.anomaly);
-    }
-    if (state.known.has(system.id)) {
-      // The colour it pays most for: a short tick under the star.
-      const consumed = GAS_COLOURS.find((c) => system.economy.demand[c] === 'consumes');
-      if (consumed) g.rect(p.x - 3, p.y + 9, 6, 1.5).fill(GAS_COLORS[consumed]);
-    }
     if (systemBodies(system).some((body) => body.refinery))
-      g.circle(p.x + 7, p.y - 7, 1.8).fill(COLORS.refinery);
+      g.poly([p.x + 7, p.y - 9, p.x + 9.5, p.y - 6.5, p.x + 7, p.y - 4, p.x + 4.5, p.y - 6.5]).fill(
+        COLORS.refinery
+      );
   }
   return inView;
 }

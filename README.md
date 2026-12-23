@@ -58,11 +58,10 @@ softens every hit; a hull that gives out gets you towed to safety for a quarter 
 credits and all your cargo.
 
 Every visit scatters salvage caches at some planets and moons (more in empty systems): fly to
-the cyan point to collect credits or free gas.
+the cyan glint to collect credits or free gas.
 
-Docking at a settlement teaches you its system's prices: the galaxy map then marks the system
-with a short tick in the colour it pays most for, selecting it lists what it pays, and gas in your
-hold shows the best price you know elsewhere.
+Docking at a settlement teaches you its system's prices: selecting the system on the galaxy map
+then lists what it pays, and gas in your hold shows the best price you know elsewhere.
 
 Select a system beyond jump range and the map plots the route with the fewest jumps; "Jump
 toward" takes the first hop, and the destination stays selected for the next one.
@@ -76,8 +75,8 @@ Achievements are one-off feats beside the career goals (a 500 cr sale, a rush de
 stakes, a full stake…): each shows in the log once earned. They pay nothing.
 
 About one system in ten holds an anomaly (a relic, a pulsar survey, a lost archive, battle
-wreckage): sensors mark it on the map with a violet point, and the first visit claims it for
-credits, richer in outer tiers.
+wreckage): selecting a scanned system on the map shows whether it holds one, and the first visit
+claims it for credits, richer in outer tiers.
 
 Fights are short turn-based space battles between two loadouts. Each round you fire a volley
 from every ready weapon (builds charge), brace (halves the next hits, restores shields, builds
