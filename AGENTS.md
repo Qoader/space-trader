@@ -56,6 +56,8 @@ pnpm test:e2e      # Playwright; also runs in CI
 - Standing and trader XP from sales are proportional to profit at the gas tier's price scale,
   rounded down and uncapped, so splitting a sale earns nothing extra. A per-action cap would make
   splitting pay again: keep new per-action rewards linear in volume, rounded down.
+- The pirates' empty-hold toll is a share of all the credits, not capped by region: kept on
+  purpose (a rich captain should be able to afford to fight). Don't cap it.
 - A system buys its own produced colour at `GLUT_SPREAD` (below any refinery's price), so there is
   no buy-low-sell-high inside one system.
 - To measure balance, play the game with a throwaway bot in a vitest file: drive the controller

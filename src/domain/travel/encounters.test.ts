@@ -4,8 +4,6 @@ import { createShip } from '../ship/ship';
 import { generateGalaxy, startingPlanet } from '../world/galaxy';
 import {
   skirmishOnArrival,
-  creditToll,
-  CREDIT_TOLL_CAP,
   encounterOnArrival,
   plated,
   QUIET_JUMPS,
@@ -94,23 +92,5 @@ describe('encounters', () => {
     if (!result.ok) return;
     expect(result.ship.cargo.red1).toBe(20);
     expect(result.ship.paid.red1).toBeCloseTo(7.2);
-  });
-});
-
-describe('empty-hold tolls', () => {
-  it('take a share of the credits, but no more than the region’s purse', () => {
-    const poor = { ...createShip(), credits: 1000 };
-    const rich = { ...createShip(), credits: 10_000_000 };
-    expect(creditToll(poor, 1)).toBe(300);
-    expect(creditToll(rich, 1)).toBe(CREDIT_TOLL_CAP);
-    expect(creditToll(rich, 1000)).toBe(CREDIT_TOLL_CAP * 1000);
-  });
-
-  it('demand far less than a fortune from pirates in poor, lawless space', () => {
-    const rich = { ...createShip(), credits: 10_000_000 };
-    for (let j = QUIET_JUMPS + 1; j < 400; j++) {
-      const met = encounterOnArrival(1, j, rich, system, 'lawless');
-      if (met?.kind === 'pirates') expect(met.demand).toBeLessThan(CREDIT_TOLL_CAP);
-    }
   });
 });

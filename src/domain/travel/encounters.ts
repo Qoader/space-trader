@@ -76,15 +76,6 @@ export const plated = (ship: Ship, damage: number): number =>
 /** How rich the neighbourhood is: rewards follow the gas prices of the system's tier. */
 const scale = (system: StarSystem): number => tierMultiplier(Math.min(5, system.tier + 1) as Tier);
 
-/**
- * What pirates eye when the hold is empty: a share of the credits, but no more than a captain of
- * the region would carry, so a fortune is not taxed by the poorest space it crosses.
- */
-export const creditToll = (ship: Ship, scale: number): number =>
-  Math.min(ship.credits * 0.3, CREDIT_TOLL_CAP * scale);
-/** Most an empty-hold toll is based on, at tier-0 prices. */
-export const CREDIT_TOLL_CAP = 600;
-
 function rollEncounter(random: Random, ship: Ship, system: StarSystem, law: Law): Encounter | null {
   const stats = shipStats(ship);
   const loaded = cargoUsed(ship.cargo) > 0;
@@ -95,11 +86,13 @@ function rollEncounter(random: Random, ship: Ship, system: StarSystem, law: Law)
   const pirates = loaded ? PIRATE_SHARE[law] : guarded ? 0 : PIRATE_SHARE[law] / 2;
   if (roll < pirates) {
     const value = cargoValue(ship, system);
+    // An empty hold's toll is a share of all the credits, uncapped on purpose: pirates are greedy,
+    // and a captain rich enough to feel it can afford the guns to refuse.
     return {
       kind: 'pirates',
       demand: Math.max(
         20,
-        Math.round(((loaded ? value : creditToll(ship, s)) * random.range(0.25, 0.45)) / 5) * 5
+        Math.round(((loaded ? value : ship.credits * 0.3) * random.range(0.25, 0.45)) / 5) * 5
       ),
       bounty: Math.round((random.range(80, 200) * s) / 5) * 5,
       escape: Math.min(0.9, 0.4 + stats.escape + 0.05 * coreGrade(ship, 'armour'))
