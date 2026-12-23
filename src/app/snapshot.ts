@@ -1,17 +1,11 @@
 import type { SystemEconomy } from '../domain/economy/economy';
 import type { ShipMode } from '../domain/travel/flight';
 import type { Planet } from '../domain/world/bodies';
-import { marketAt, marketQuotes, type Market, type Quote } from '../domain/trade/market';
+import { marketQuotes, type Market, type Quote } from '../domain/trade/market';
 import { isScanned } from '../domain/travel/exploration';
 import { jumpOption, jumpOptions, type JumpOption } from '../domain/travel/navigation';
 import { hullsOffered, stationServices, type StationServices } from '../domain/ship/shipyard';
 import { shipStats, type Ship, type ShipStats } from '../domain/ship/ship';
-import {
-  archetypeScores,
-  DOCTRINES,
-  type Archetype,
-  type Doctrine
-} from '../domain/ship/doctrines';
 import type { Foe } from '../domain/travel/combat';
 import { findSystem } from '../domain/world/galaxy';
 import { systemBodies, type StarSystem } from '../domain/world/system';
@@ -67,7 +61,6 @@ import {
   dockedAt,
   orbitingPlanet,
   encounterFoe,
-  localDoctrine,
   modulesForSale,
   localFaction,
   localTerritory,
@@ -87,10 +80,7 @@ import {
 } from '../domain/crew/crew';
 import {
   claimOf,
-  ERA_JUMPS,
-  eraOf,
   ETHOS_INFO,
-  newsOfEra,
   firstContactReward,
   isCapital,
   neighbours,
@@ -213,10 +203,6 @@ export type GameSnapshot = {
   market: Market | null;
   ship: Ship;
   stats: ShipStats;
-  /** The play styles the ship's build fits, best first (top three). */
-  archetypes: { archetype: Archetype; score: number }[];
-  /** How the local power builds its warships (raiders where no power rules). */
-  doctrine: Doctrine;
   /** The ship the current encounter would send into a fight, for the radar to scan. */
   encounterFoe: Foe | null;
   quotes: Quote[];
@@ -258,15 +244,6 @@ export type GameSnapshot = {
   selectedFaction: (FactionView & { relation: Relation; same: boolean; capital: boolean }) | null;
   /** Every faction met, best standing first. */
   factions: FactionView[];
-  /**
-   * The galaxy's political news: what changed among the powers the captain knows when the
-   * current era began, and how many jumps until the next.
-   */
-  news: {
-    era: number;
-    nextIn: number;
-    items: { a: string; aColor: string; b: string; bColor: string; to: Relation; from: Relation }[];
-  };
   /** Whether sensors pick up an unclaimed anomaly in the selected system. */
   selectedAnomaly: boolean;
   /** Whether the sensors have scanned the selected system; if not, the map hides its details. */
@@ -282,8 +259,6 @@ export type GameSnapshot = {
   bounties: (Bounty & { jumpsLeft: number; here: boolean })[];
   /** The bounty posted where the ship is docked, if any. */
   bountyOffers: (Bounty & { jumpsLeft: number })[];
-  /** A nudge toward the next useful thing to do, for new captains and for things waiting. */
-  hint: { icon: string; text: string } | null;
   /** Every outpost the captain owns. */
   outposts: OutpostView[];
   /**
@@ -379,23 +354,6 @@ function factionView(state: GameState, id: string): FactionView {
   };
 }
 
-function newsView(state: GameState): GameSnapshot['news'] {
-  const era = eraOf(state.jumps);
-  const known = [...state.contacts].map((id) => findFaction(state.galaxy, id));
-  return {
-    era,
-    nextIn: (era + 1) * ERA_JUMPS - state.jumps,
-    items: newsOfEra(state.galaxy, known, era).map((n) => ({
-      a: n.a.name,
-      aColor: cssColor(n.a.color),
-      b: n.b.name,
-      bColor: cssColor(n.b.color),
-      from: n.from,
-      to: n.to
-    }))
-  };
-}
-
 function embassyView(
   state: GameState,
   docked: ReturnType<typeof dockedAt>
@@ -407,7 +365,7 @@ function embassyView(
   return {
     faction: factionView(state, faction.id),
     gift: { cost: giftCost(currentSystem(state).tier, reputation), gain: GIFT_GAIN },
-    relations: neighbours(state.galaxy, faction, eraOf(state.jumps))
+    relations: neighbours(state.galaxy, faction)
       .filter((n) => n.relation !== 'neutral')
       .map((n) => ({
         name: n.faction.name,
@@ -452,73 +410,10 @@ function selectedFactionView(
   const local = localTerritory(state);
   return {
     ...factionView(state, faction.id),
-    relation: local
-      ? relationBetween(state.galaxy.seed, local, faction, eraOf(state.jumps))
-      : 'neutral',
+    relation: local ? relationBetween(state.galaxy.seed, local, faction) : 'neutral',
     same: local?.id === faction.id,
     capital: isCapital(state.galaxy, system)
   };
-}
-
-/** Standing below which the HUD warns that stakes sold by that faction are at risk. */
-const WARY_WARNING = -10;
-
-/** Lifetime profit past which the captain is no longer new, and gets no trading hints. */
-const NEW_CAPTAIN_PROFIT = 600;
-
-/**
- * The next step: what a waiting outpost or contract asks for, or, while the captain is new, the
- * trade loop itself (find gas, buy it, jump, sell it dearer).
- */
-function hintFor(state: GameState): GameSnapshot['hint'] {
-  if (state.encounter || state.battle || state.jump) return null;
-  const system = currentSystem(state);
-  const docked = dockedAt(state);
-  const deliverHere = state.contracts.some(
-    (c) => c.toSystemId === state.systemId && cargoOf(state.ship, c.resource) >= c.qty
-  );
-  if (deliverHere && !docked) return { icon: '▣', text: 'Dock at a settlement here to deliver' };
-  // Stakes at risk: a power that grows wary may soon seize what it sold.
-  const atRisk = state.holdings.find(
-    (h) => h.factionId && reputationWith(state.reputation, h.factionId) < WARY_WARNING
-  );
-  if (atRisk) {
-    const faction = findFaction(state.galaxy, atRisk.factionId);
-    return {
-      icon: '⚠',
-      text: `The ${faction.name} grows wary: turn hostile and it seizes your stakes`
-    };
-  }
-  const full = state.outposts.find((o) => storedAt(o, state.jumps) >= storageOf(o.level));
-  if (full && full.systemId !== state.systemId)
-    return { icon: '⚒', text: `${full.planetName} outpost is full: fly back to collect` };
-  if (state.career.stats.profit >= NEW_CAPTAIN_PROFIT) return null;
-  const held = (Object.keys(state.ship.cargo) as ResourceId[]).filter(
-    (r) => (state.ship.cargo[r] ?? 0) > 0
-  );
-  if (held.length > 0) {
-    const resource = held[0]!;
-    const paid = state.ship.paid[resource] ?? 0;
-    if (docked?.market.kind === 'settlement') {
-      const { sell } = priceFor(system.economy, resource);
-      if (sell > paid) return { icon: '◆', text: 'Sell here for a profit' };
-    }
-    const best = bestKnownPrices(state)[resource];
-    if (best && best.sell > paid)
-      return { icon: '➶', text: `Haul it to ${best.systemName}: pays ${best.sell} cr` };
-    return { icon: '✦', text: 'Zoom out and jump: other systems pay more for imports' };
-  }
-  if (docked) {
-    const sells = Object.values(docked.stock).some((n) => n > 0);
-    return sells
-      ? { icon: '◆', text: 'Buy gas here cheap, then sell it in another system' }
-      : { icon: '✦', text: 'Nothing for sale here: look for a producer or refinery' };
-  }
-  const here = orbitingPlanet(state);
-  if (here && marketAt(here)) return { icon: '⚓', text: `Dock at ${here.name} to trade` };
-  if (systemBodies(system).some((b) => marketAt(b)))
-    return { icon: '◎', text: 'Tap a ringed planet or a station to fly there' };
-  return { icon: '✦', text: 'Zoom out to the galaxy map and jump to an inhabited system' };
 }
 
 function siteFor(state: GameState): GameSnapshot['site'] {
@@ -628,11 +523,6 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
     market: docked?.market ?? null,
     ship: state.ship,
     stats: shipStats(state.ship),
-    archetypes: archetypeScores({ hull: state.ship.look.hull, fitted: state.ship.fitted }).slice(
-      0,
-      3
-    ),
-    doctrine: DOCTRINES[localDoctrine(state)],
     encounterFoe: encounterFoe(state),
     quotes: docked
       ? marketQuotes(
@@ -663,7 +553,6 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
         ? spaceView(state, selectedJump.system)
         : null,
     selectedFaction: selectedFactionView(state, selectedJump?.system ?? null),
-    news: newsView(state),
     factions: Object.keys(state.reputation)
       .map((id) => factionView(state, id))
       .sort((a, b) => b.reputation - a.reputation),
@@ -702,7 +591,6 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
       ...b,
       jumpsLeft: bountyJumpsLeft(b, state.jumps)
     })),
-    hint: hintFor(state),
     outposts: state.outposts.map((o) => outpostView(o, state.jumps)),
     site: siteFor(state),
     blackHole: blackHoleView(state, system),

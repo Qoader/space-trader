@@ -8,14 +8,7 @@ import { fogVersion } from '../domain/travel/exploration';
 import { shipStats } from '../domain/ship/ship';
 import { distance } from '../core/vector';
 import { currentSystem, saleBonusFor } from './state';
-import {
-  ERA_JUMPS,
-  findFaction,
-  firstContactReward,
-  isIndependent,
-  neighbours,
-  newsOfEra
-} from '../domain/politics/factions';
+import { firstContactReward, isIndependent } from '../domain/politics/factions';
 import { territoryOf } from '../domain/politics/territory';
 import { ORBIT_GAP, planetPosition } from '../domain/world/bodies';
 import { outermostPlanet, systemBodies } from '../domain/world/system';
@@ -320,8 +313,8 @@ describe('career', () => {
     expect(career.goals.find((g) => g.track === 'trade')!.level).toBeGreaterThan(0);
     expect(fx.some((e) => e.kind === 'sale' && e.profit > 0)).toBe(true);
     expect(fx.some((e) => e.kind === 'goal')).toBe(true);
-    // The goal's reward is paid on top of the sale.
-    expect(ship.credits).toBeGreaterThan(credits + career.stats.profit);
+    // Goals pay nothing: the credits are the sale's alone (60 units bought at 1 cr each).
+    expect(ship.credits).toBe(credits + career.stats.profit + 60);
   });
 
   it('awards achievements once', () => {
@@ -639,29 +632,6 @@ describe('first contact', () => {
     const contact = controller.state.fx.find((e) => e.kind === 'contact');
     expect(contact).toMatchObject({ credits: firstContactReward(option.system.tier) });
     expect(controller.state.contacts.has('r0_0')).toBe(true);
-  });
-});
-
-describe('political eras', () => {
-  it('tells of new wars and pacts among known powers when an era begins', () => {
-    const controller = createGameController({ seed: 3 });
-    const galaxy = controller.state.galaxy;
-    const home = findFaction(galaxy, 'r0_0');
-    // Know the home power's neighbours, and find an era whose start changes something.
-    controller.state.contacts = new Set([
-      'r0_0',
-      ...neighbours(galaxy, home).map((n) => n.faction.id)
-    ]);
-    let era = 1;
-    while (newsOfEra(galaxy, [home], era).length === 0) era++;
-    controller.state.jumps = era * ERA_JUMPS - 1;
-    controller.showGalaxy();
-    const option = controller.getSnapshot().jumps.find((j) => j.inRange)!;
-    controller.jumpTo(option.system.id);
-    runFor(controller, JUMP_SECONDS + 0.1);
-    expect(controller.state.fx.some((e) => e.kind === 'diplomacy')).toBe(true);
-    expect(controller.getSnapshot().news.era).toBe(era);
-    expect(controller.getSnapshot().news.items.length).toBeGreaterThan(0);
   });
 });
 

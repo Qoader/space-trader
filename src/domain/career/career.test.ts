@@ -12,7 +12,6 @@ describe('career', () => {
     for (const id of TRACK_IDS) {
       for (let level = 1; level < 20; level++) {
         expect(TRACKS[id].target(level)).toBeGreaterThan(TRACKS[id].target(level - 1));
-        expect(TRACKS[id].reward(level)).toBeGreaterThanOrEqual(TRACKS[id].reward(level - 1));
       }
     }
   });
@@ -23,10 +22,9 @@ describe('career', () => {
     expect(explore.fraction).toBe(0);
   });
 
-  it('pays a goal once reached and reveals the next one, starting its bar from zero', () => {
+  it('completes a goal once reached and reveals the next one, starting its bar from zero', () => {
     const target = TRACKS.trade.target(0);
-    const { career, credits, events } = advanceCareer(newCareer(), { profit: target });
-    expect(credits).toBe(TRACKS.trade.reward(0));
+    const { career, events } = advanceCareer(newCareer(), { profit: target });
     expect(events).toHaveLength(1);
     expect(career.levels.trade).toBe(1);
     expect(currentGoal(career, 'trade').fraction).toBe(0);

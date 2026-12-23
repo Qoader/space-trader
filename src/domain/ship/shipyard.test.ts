@@ -267,20 +267,3 @@ describe('stat changes', () => {
     ]);
   });
 });
-
-describe('archetypes', () => {
-  it('names no build for a stock ship, and the build its bought modules make', async () => {
-    const { archetypeOf } = await import('./doctrines');
-    const ship = createShip();
-    expect(archetypeOf({ hull: ship.look.hull, fitted: ship.fitted }).id).toBe('frigate');
-    const fitted = {
-      ...ship.fitted,
-      weapon1: { type: 'railgun' as const, grade: 2 },
-      weapon2: { type: 'railgun' as const, grade: 2 },
-      armour: { type: 'plating' as const, grade: 3 }
-    };
-    expect(archetypeOf({ hull: 'wedge', fitted }).id).toBe('brawler');
-    const boat = { ...ship.fitted, weapon1: { type: 'missiles' as const, grade: 1 } };
-    expect(archetypeOf({ hull: 'dart', fitted: boat }).id).toBe('missileBoat');
-  });
-});

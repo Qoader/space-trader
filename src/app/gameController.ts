@@ -34,12 +34,10 @@ import {
   saleBonusFor
 } from './state';
 import {
-  eraOf,
   findFaction,
   firstContactReward,
   isIndependent,
   neighbours,
-  newsOfEra,
   type Faction
 } from '../domain/politics/factions';
 import { spaceOf, territoryOf } from '../domain/politics/territory';
@@ -147,12 +145,10 @@ export function createGameController({
     state.fx = [...state.fx, { ...event, id: ++fxId } as FxEvent].slice(-FX_KEPT);
   }
 
-  /** Moves the career on: goals reached pay their credits at once, and are celebrated. */
+  /** Moves the career on: goals reached are celebrated (they pay nothing). */
   function progress(change: CareerProgress) {
     const result = advanceCareer(state.career, change);
     state.career = result.career;
-    if (result.credits > 0)
-      state.ship = { ...state.ship, credits: state.ship.credits + result.credits };
     for (const event of result.events) fx(event);
     checkAchievements();
   }
@@ -182,7 +178,7 @@ export function createGameController({
    * either way is announced. Returns the change with the faction itself.
    */
   function shiftReputation(factionId: string, delta: number): number {
-    const result = adjustReputation(state.reputation, galaxy, factionId, delta, eraOf(state.jumps));
+    const result = adjustReputation(state.reputation, galaxy, factionId, delta);
     state.reputation = result.reputation;
     for (const { faction, from, to } of result.changes) {
       const before = standingFor(from);
@@ -340,12 +336,6 @@ export function createGameController({
       farthest: Math.round(distance(to.position, { x: 0, y: 0 }))
     });
     state.jumps++;
-    if (eraOf(state.jumps) !== eraOf(state.jumps - 1)) {
-      // A new political era: tell of the wars and pacts among the powers the captain knows.
-      const known = [...state.contacts].map((id) => findFaction(galaxy, id));
-      for (const news of newsOfEra(galaxy, known, eraOf(state.jumps)).slice(0, 4))
-        fx({ kind: 'diplomacy', news });
-    }
     state.stocks = restockSystem(to, seed, state.jumps);
     for (const outpost of state.outposts) {
       const cap = storageOf(outpost.level);
@@ -382,7 +372,7 @@ export function createGameController({
         : null;
     const skirmish = territory
       ? skirmishOnArrival(seed, state.jumps, to, territory, () =>
-          neighbours(galaxy, territory, eraOf(state.jumps))
+          neighbours(galaxy, territory)
             .filter((n) => n.relation === 'war')
             .map((n) => n.faction)
         )

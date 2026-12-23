@@ -19,7 +19,6 @@ import {
   claimOf,
   factionOf,
   factionsNear,
-  eraOf,
   isIndependent,
   relationBetween,
   type Faction
@@ -340,7 +339,7 @@ function drawRelations(
     for (let j = i + 1; j < charted.length; j++) {
       const a = charted[i]!;
       const b = charted[j]!;
-      const relation = relationBetween(state.galaxy.seed, a.faction, b.faction, eraOf(state.jumps));
+      const relation = relationBetween(state.galaxy.seed, a.faction, b.faction);
       if (relation === 'neutral') continue;
       const p = worldToScreen(viewport, a.label);
       const q = worldToScreen(viewport, b.label);

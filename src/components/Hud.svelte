@@ -26,9 +26,6 @@
   const pct = (value: number, max: number) => Math.round((value / max) * 100);
   let careerOpen = $state(false);
   let legendOpen = $state(false);
-  /** The political era whose news the captain has read in the career panel. */
-  let newsRead = $state(0);
-  const unreadNews = $derived(snapshot.news.era > newsRead && snapshot.news.items.length > 0);
 
   // The shown credits roll toward the real figure; the test id carries the exact value.
   const shownCredits = new Tween(0, { duration: 650, easing: cubicOut });
@@ -158,57 +155,34 @@
       </button>
     </div>
     <div class="career-cell">
-      <button
-        class="career-badge"
-        aria-label="Career"
-        onclick={() => {
-          careerOpen = true;
-          newsRead = snapshot.news.era;
-        }}
-      >
+      <button class="career-badge" aria-label="Career" onclick={() => (careerOpen = true)}>
         <span class="label"><span aria-hidden="true">★</span> Career</span>
-        {#if unreadNews}<span class="news-dot" aria-hidden="true">⚑</span>{/if}
         <span class="value">
           {snapshot.achievements.filter((a) => a.done).length}/{snapshot.achievements.length}
         </span>
       </button>
     </div>
   </dl>
-  <ul class="goals" aria-label="Goals">
-    {#each snapshot.career.goals as goal (goal.track)}
-      <li
-        class="goal goal-{goal.track}"
-        class:hot={goal === hottest && goal.fraction >= 0.5}
-        title="{goal.title} · {goal.reward} cr"
-      >
-        {#key goal.level}
-          <span class="goal-inner">
-            <span class="goal-icon" aria-hidden="true">{goal.icon}</span>
-            <span class="goal-text">{goal.title}</span>
-            <span class="goal-bar" aria-hidden="true">
-              <span style:--fill={goal.fraction}></span>
+  {#if snapshot.view === 'system'}
+    <ul class="goals" aria-label="Goals">
+      {#each snapshot.career.goals as goal (goal.track)}
+        <li
+          class="goal goal-{goal.track}"
+          class:hot={goal === hottest && goal.fraction >= 0.5}
+          title={goal.title}
+        >
+          {#key goal.level}
+            <span class="goal-inner">
+              <span class="goal-icon" aria-hidden="true">{goal.icon}</span>
+              <span class="goal-text">{goal.title}</span>
+              <span class="goal-bar" aria-hidden="true">
+                <span style:--fill={goal.fraction}></span>
+              </span>
             </span>
-          </span>
-        {/key}
-      </li>
-    {/each}
-  </ul>
-  {#if snapshot.hint}
-    {#key snapshot.hint.text}
-      <p class="hint-chip">
-        <span class="hint-icon" aria-hidden="true">{snapshot.hint.icon}</span>
-        {snapshot.hint.text}
-      </p>
-    {/key}
-  {/if}
-  {#if snapshot.caches.length > 0 && snapshot.view === 'system'}
-    {#key snapshot.caches.length}
-      <p class="cache-chip">
-        <span aria-hidden="true">✧</span>
-        {snapshot.caches.length} salvage {snapshot.caches.length === 1 ? 'cache' : 'caches'} here: fly
-        to the sparkle
-      </p>
-    {/key}
+          {/key}
+        </li>
+      {/each}
+    </ul>
   {/if}
   {#if snapshot.bounties.length > 0}
     <ul class="contract-chips" aria-label="Bounties">
@@ -365,10 +339,7 @@
     seed={snapshot.seed}
     holdings={snapshot.holdings}
     factions={snapshot.factions}
-    news={snapshot.news}
-    crew={snapshot.crew}
     outposts={snapshot.outposts}
-    wages={snapshot.wages}
     income={snapshot.income}
     achievements={snapshot.achievements}
     onClose={() => (careerOpen = false)}

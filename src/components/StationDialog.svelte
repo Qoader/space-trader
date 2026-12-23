@@ -644,11 +644,6 @@
     </div>
   {:else if shipyard}
     <div class="yard-head">
-      <span class="doctrine-chip" title={snapshot.doctrine.counter}>
-        <span aria-hidden="true">{snapshot.doctrine.icon}</span>
-        {snapshot.doctrine.name} doctrine
-        <small>{snapshot.doctrine.blurb}</small>
-      </span>
       <button class="manage-ship" onclick={onOpenShip}>⚙ Manage ship</button>
     </div>
     <h3 class="services-heading">Modules for sale</h3>

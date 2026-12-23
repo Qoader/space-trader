@@ -1,17 +1,12 @@
 <script lang="ts">
   import type { GameSnapshot } from '../app/snapshot';
-  import CrewCard from './CrewCard.svelte';
-  import { ROLE_IDS } from '../domain/crew/crew';
 
   let {
     career,
     seed,
     holdings,
     factions,
-    news,
-    crew,
     outposts,
-    wages,
     income,
     achievements,
     onClose
@@ -20,10 +15,7 @@
     seed: number;
     holdings: GameSnapshot['holdings'];
     factions: GameSnapshot['factions'];
-    news: GameSnapshot['news'];
-    crew: GameSnapshot['crew'];
     outposts: GameSnapshot['outposts'];
-    wages: number;
     achievements: GameSnapshot['achievements'];
     income: number;
     onClose: () => void;
@@ -76,23 +68,12 @@
           <div class="goal-bar"><span style:--fill={goal.fraction}></span></div>
           <small>
             {fmt(goal.progress)} / {fmt(goal.target)}
-            {goal.unit} · reward {fmt(goal.reward)} cr · goal {goal.level + 1}
+            {goal.unit} · goal {goal.level + 1}
           </small>
         </div>
       </li>
     {/each}
   </ul>
-
-  <h3>Crew · {crew.length}/{ROLE_IDS.length}{wages > 0 ? ` · ${wages} cr per jump` : ''}</h3>
-  {#if crew.length > 0}
-    <ul class="crew-list">
-      {#each crew as member (member.id)}
-        <li><CrewCard {member} /></li>
-      {/each}
-    </ul>
-  {:else}
-    <p class="cantina-note">No officers yet: settlements' cantinas have recruits for hire.</p>
-  {/if}
 
   {#if factions.length > 0}
     <h3>Factions · {factions.length} met</h3>
@@ -121,36 +102,6 @@
         </li>
       {/each}
     </ul>
-  {/if}
-
-  <h3>Galactic news · era {news.era + 1}</h3>
-  {#if news.items.length === 0}
-    <p class="news-empty">
-      {news.era === 0 ? 'The powers keep their old treaties.' : 'Quiet borders this era.'} Next era in
-      {news.nextIn} jumps.
-    </p>
-  {:else}
-    <ul class="news-list">
-      {#each news.items as item, i (item.a + item.b)}
-        <li class="news-{item.to}" style:--delay="{i * 70}ms">
-          <span class="news-icon" aria-hidden="true">
-            {item.to === 'war' ? '⚔' : item.to === 'pact' ? '✦' : '☮'}
-          </span>
-          <span>
-            <b style:color={item.aColor}>{item.a}</b>
-            {item.to === 'war'
-              ? 'declared war on'
-              : item.to === 'pact'
-                ? 'signed a pact with'
-                : item.from === 'war'
-                  ? 'made peace with'
-                  : 'broke off its pact with'}
-            <b style:color={item.bColor}>{item.b}</b>
-          </span>
-        </li>
-      {/each}
-    </ul>
-    <p class="news-empty">Next era in {news.nextIn} jumps.</p>
   {/if}
 
   {#if outposts.length > 0}

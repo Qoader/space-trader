@@ -74,8 +74,7 @@ export function adjustReputation(
   reputation: Reputation,
   galaxy: Galaxy,
   factionId: string,
-  delta: number,
-  era = 0
+  delta: number
 ): { reputation: Reputation; changes: ReputationChange[] } {
   if (delta === 0) return { reputation, changes: [] };
   const next = { ...reputation };
@@ -89,7 +88,7 @@ export function adjustReputation(
   };
   const faction = findFaction(galaxy, factionId);
   apply(faction, delta);
-  for (const { faction: other, relation } of neighbours(galaxy, faction, era)) {
+  for (const { faction: other, relation } of neighbours(galaxy, faction)) {
     if (relation === 'pact') apply(other, delta * SPILLOVER);
     else if (relation === 'war') apply(other, -delta * SPILLOVER);
   }

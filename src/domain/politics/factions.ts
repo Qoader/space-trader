@@ -203,50 +203,14 @@ function adjacent(a: Faction, b: Faction): boolean {
 }
 
 /**
- * Politics move on: every `ERA_JUMPS` jumps the captain makes, a new era re-rolls how neighbours
- * stand, so wars break out and pacts form over a long career.
+ * How two factions stand: only neighbours have relations; about a third of them are at war.
+ * Relations are fixed for the whole game.
  */
-export const ERA_JUMPS = 40;
-export const eraOf = (jumps: number): number => Math.floor(jumps / ERA_JUMPS);
-
-/**
- * How two factions stand in political era `era`: only neighbours have relations; about a third
- * of them are at war at any time.
- */
-export function relationBetween(seed: number, a: Faction, b: Faction, era = 0): Relation {
+export function relationBetween(seed: number, a: Faction, b: Faction): Relation {
   if (!adjacent(a, b)) return 'neutral';
   const [x, y] = a.id < b.id ? [a.id, b.id] : [b.id, a.id];
-  const stream =
-    era === 0 ? hashSeed(seed, 'relation', x, y) : hashSeed(seed, 'relation', x, y, era);
-  const roll = createRandom(stream).next();
+  const roll = createRandom(hashSeed(seed, 'relation', x, y)).next();
   return roll < 0.33 ? 'war' : roll < 0.58 ? 'pact' : 'neutral';
-}
-
-/** A change between eras in how two factions stand. */
-export type PoliticalNews = { a: Faction; b: Faction; from: Relation; to: Relation };
-
-/**
- * What changed when era `era` began among the neighbours of `factions`: wars declared, pacts
- * signed, peace made. Each pair once.
- */
-export function newsOfEra(
-  galaxy: Galaxy,
-  factions: readonly Faction[],
-  era: number
-): PoliticalNews[] {
-  if (era === 0) return [];
-  const news: PoliticalNews[] = [];
-  const seen = new Set<string>();
-  for (const faction of factions)
-    for (const { faction: other } of neighbours(galaxy, faction, era)) {
-      const key = faction.id < other.id ? `${faction.id}|${other.id}` : `${other.id}|${faction.id}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      const from = relationBetween(galaxy.seed, faction, other, era - 1);
-      const to = relationBetween(galaxy.seed, faction, other, era);
-      if (from !== to) news.push({ a: faction, b: other, from, to });
-    }
-  return news;
 }
 
 /**
@@ -263,14 +227,13 @@ export function nearbyFactions(galaxy: Galaxy, faction: Faction): Faction[] {
 /** The neighbours of a faction and how it stands with each. */
 export function neighbours(
   galaxy: Galaxy,
-  faction: Faction,
-  era = 0
+  faction: Faction
 ): { faction: Faction; relation: Relation }[] {
   const r = Math.hypot(faction.capital.x, faction.capital.y);
   return factionsNear(galaxy, faction.capital, 0.5 * realmSpacing(r))
     .filter((other) => adjacent(faction, other) && claimOf(galaxy, other).exists)
     .map((other) => ({
       faction: other,
-      relation: relationBetween(galaxy.seed, faction, other, era)
+      relation: relationBetween(galaxy.seed, faction, other)
     }));
 }

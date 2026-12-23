@@ -93,8 +93,9 @@ jumps)`) like contracts, and cleared on arrival. Seeds 3, 4, 10, 11 start with t
 - Salvage caches (`state.caches`) are rolled per system and visit, never at the arrival body (nor
   at the start planet of a new game), and collected when a flight arrives at their body. A unit
   or e2e test that flies somewhere may therefore gain credits or gas on the way.
-- Career goals pay credits as they complete (`advanceCareer`), so a sale's credits in unit
-  tests may exceed the sale price. Only faction standing, an independent world's black market and
+- Career goals and achievements pay nothing: a sale's credits in unit tests are the sale price
+  alone. There is no hint chip under the goals (removed on purpose, with the cache chip, the
+  build archetypes and the galactic news): don't add them back. Only faction standing, an independent world's black market and
   a trader aboard raise sale prices
   (`saleBonusFor`, passed to `marketPrice`/`sell`); a fresh seed-1 game has neither.
 
@@ -221,10 +222,8 @@ jumps)`) like contracts, and cleared on arrival. Seeds 3, 4, 10, 11 start with t
 - The map shows rumoured realms only within `RUMOUR_RANGE` of visited systems: each new territory
   shape costs a `claimOf` scan (up to ~250 ms on the dev VM), and an unbounded zoomed-out view
   queued dozens and made mobile e2e time out.
-- Relations change by era (`eraOf(jumps)`, every `ERA_JUMPS` = 40): pass the era to
-  `relationBetween`, `neighbours` and `adjustReputation`. Era 0 keeps the original rolls, so
-  tests on fresh games see the same relations as before; a test that sets `state.jumps` high
-  moves into another era.
+- Relations between factions are fixed for the whole game (`relationBetween`, one roll per pair);
+  political eras were removed on purpose.
 - Independent settlements pay `BLACK_MARKET_BONUS` (+20 %) through `saleBonusFor`, so sale-price
   tests in lawless space see it. Outposts built in no man's land are `untapped` (+50 % output).
 - Factions (`domain/politics/`) are computed from the galaxy, never stored in systems: an empty

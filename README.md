@@ -23,8 +23,7 @@ against some types (prism screens against energy and ion, deflectors against slu
 phase shields against everything), and utilities add point defence, ECM, repair drones, targeting,
 capacitors, afterburners or cargo pods. The "Ship" button opens the ship and cargo screen anywhere:
 swap modules between slots and the hold (each spare module takes two cargo units), read the combat
-profile, and see which build archetype the loadout fits (brawler, striker, interceptor, missile
-boat, disruptor, fortress, runner or frigate; a codex there ranks all eight). Shipyards sell modules without limit (duplicates
+profile, and see the crew aboard. Shipyards sell modules without limit (duplicates
 too) at the grade of their tech level or one below, mostly those of the local power's doctrine,
 and buy spare modules back for half. Gas comes in three colours (red, green, blue) and five tiers; each
 tier is worth ten times the one below, and a market sells only the tier of its tech level, so
@@ -42,9 +41,9 @@ system produces. Prices are fixed; markets hold limited
 stock, which restocks once you jump out of the system. Sold gas is consumed.
 
 A captain's career runs alongside: three goal tracks (Trade: lifetime profit, Explore: systems
-visited, Frontier: distance from home) each show their next goal in the HUD, pay credits the
-moment it is reached and reveal the next. Tap "Career" in the HUD to see goals, crew, factions
-and achievements.
+visited, Frontier: distance from home) each show their next goal in the system view's HUD and
+reveal the next once it is reached; goals pay nothing. Tap "Career" in the HUD to see goals,
+factions and achievements.
 
 Settlements post delivery contracts: carry some gas to a settlement in another system within a
 number of jumps, for a reward well above its market value. Up to three run at once; the HUD
@@ -74,7 +73,7 @@ under your credits). Richer refineries cost more and pay more; a stake pays for 
 20–35 jumps. Fall to Hostile with that faction and it seizes them all.
 
 Achievements are one-off feats beside the career goals (a 500 cr sale, a rush delivery, three
-stakes, a full stake…): each shows in the career panel once earned.
+stakes, a full stake…): each shows in the career panel once earned. They pay nothing.
 
 About one system in ten holds an anomaly (a relic, a pulsar survey, a lost archive, battle
 wreckage): sensors mark it on the map with a violet glint, and the first visit claims it for
@@ -105,8 +104,7 @@ in no man's land the fields are untapped and an outpost refines half as much aga
 An outpost refines its system's produced gas on every jump you make, wherever you are, into a
 store it keeps until you fly back to collect it (for free) into your hold. Upgrades (five
 levels) raise its output, its storage and the tier it refines, up to what the region allows. The
-map marks systems with your outposts with an amber square, and a hint tells you when a store
-fills up.
+map marks systems with your outposts with an amber square.
 
 Black holes are systems of their own: nothing but the hole, which the ship orbits on arrival.
 Sensors mark them on the map as a dark core in a violet halo. They come in twins, 280–400 ly
@@ -115,8 +113,7 @@ horizon and out of its twin, and diving into the twin brings it back, so a dive 
 ship, whatever region it lands in. Each dive costs some hull to tidal forces. Once you have been through both twins, the map
 joins them with a violet thread.
 
-While a captain is new (and whenever an outpost fills up or a delivery waits), a hint chip under
-the goals names the next useful step. Every payout throws a shower of coins into the credits
+Every payout throws a shower of coins into the credits
 gauge, more for bigger sums.
 
 Settlements post bounties, militarist factions most often: a named pirate captain hiding in a
@@ -143,9 +140,7 @@ you pay an amnesty fee. Allies send escorts: pirates rarely trouble you in their
 war, an arrival may land in a border skirmish: join its patrol against the enemy's raider for a
 reward and standing (the enemy's foes like you better too), or slip away. Only
 allies may buy refinery stakes, and a faction you turn hostile to seizes every stake it sold you.
-Politics move on: every 40 jumps a new era begins, wars break
-out and pacts form between neighbours, and the career panel's galactic news tells what changed
-among the powers you know. Every faction settlement has an embassy: it shows the power's
+Wars and pacts are fixed: they never change during a game. Every faction settlement has an embassy: it shows the power's
 standing, size and wars and pacts, and takes gifts that buy standing, dearer the warmer it is.
 The galaxy map draws wars (red fronts, crossed swords) and pacts (green threads) between charted
 powers. The first time you enter a power's territory its envoys pay for your star charts (first contact,
@@ -230,8 +225,8 @@ played out in the world.
   (`loadoutStats`, shared with foes). `ship/modules.ts`: module types, names, prices, damage
   types, weapon and shield specs. `ship/hulls.ts`: hull frames (stats, slot layout) and refit
   costs. `ship/fitting.ts`: moving modules between slots and the hold, hull swaps.
-  `ship/doctrines.ts`: how each power builds warships (`buildFor`) and the player's build
-  archetypes. `ship/appearance.ts`: hull shape ids and paint swatches. `ship/shipyard.ts`:
+  `ship/doctrines.ts`: how each power builds warships (`buildFor`).
+  `ship/appearance.ts`: hull shape ids and paint swatches. `ship/shipyard.ts`:
   repairs, module catalogues, buying and selling, refits and what a station offers.
 - `world/galaxy.ts`: the endless galaxy, its sector cache and queries (`systemsNear`,
   `findSystem`, start position). `GENERATOR_VERSION` names what a seed builds;
@@ -259,8 +254,7 @@ played out in the world.
   the bonus a crew gives and its wages.
 - `trade/outposts.ts`: the captain's refinery outposts: where they may stand, what they refine
   per jump, their store, upgrades and collection.
-- `career/career.ts`: the captain's career: lifetime stats, the three goal tracks and their
-  rewards. Depends on no other slice: the controller feeds it.
+- `career/career.ts`: the captain's career: lifetime stats, the three goal tracks. Depends on no other slice: the controller feeds it.
 - `travel/caches.ts`: salvage caches: where they lie on each visit and what collecting one gives.
 - `travel/combat.ts`: space battles between loadouts: foes built to doctrines, hit chances and
   damage types (`landShot`), the round (your action, the foe's answer), loot, `matchup` odds.

@@ -20,8 +20,6 @@
         return Math.max(0, event.profit);
       case 'contract':
         return event.contract.reward;
-      case 'goal':
-        return event.goal.reward;
       case 'anomaly':
         return event.anomaly.credits;
       case 'bounty':

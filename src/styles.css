@@ -664,11 +664,6 @@ small {
   font-size: 1.6rem;
   letter-spacing: 0.04em;
 }
-@keyframes spin-star {
-  to {
-    transform: rotate(360deg);
-  }
-}
 .career-kicker {
   margin: 0;
   color: var(--muted);
@@ -1100,24 +1095,6 @@ button.danger {
   54% {
     opacity: 1;
   }
-}
-
-/* Salvage caches */
-.cache-chip {
-  display: inline-flex;
-  gap: 0.3rem;
-  margin: 0.3rem 0 0;
-  padding: 0.1rem 0.5rem;
-  border: 1px solid #9ff7ff66;
-  border-radius: 1rem;
-  color: #c8fbff;
-  background: #0a2a30cc;
-  font-size: 0.68rem;
-  animation: goal-in 0.45s var(--ease-spring);
-}
-.cache-chip span {
-  animation: spin-star 3s linear infinite;
-  display: inline-block;
 }
 
 /* Trade intel */
@@ -1867,47 +1844,6 @@ button.danger {
   }
 }
 
-/* Next-step hint */
-.hint-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin: 0.3rem 0.3rem 0 0;
-  padding: 0.15rem 0.6rem 0.15rem 0.4rem;
-  border: 1px solid #58c4ff66;
-  border-radius: 1rem;
-  color: #d6f0ff;
-  background: linear-gradient(100deg, #0d2a44dd, #0e1428cc);
-  font-size: 0.7rem;
-  animation: hint-in 0.5s var(--ease-spring);
-}
-.hint-icon {
-  display: grid;
-  place-items: center;
-  width: 1.1rem;
-  height: 1.1rem;
-  border-radius: 50%;
-  color: #05070f;
-  background: var(--accent);
-  font-size: 0.62rem;
-  animation: hint-ping 2s ease-out infinite;
-}
-@keyframes hint-in {
-  from {
-    transform: translateX(-10px);
-    opacity: 0;
-  }
-}
-@keyframes hint-ping {
-  0% {
-    box-shadow: 0 0 0 0 #58c4ffaa;
-  }
-  70%,
-  100% {
-    box-shadow: 0 0 0 7px #58c4ff00;
-  }
-}
-
 /* Lawless space: the HUD chip outside every territory. */
 .space-chip {
   --space: #9aa6cc;
@@ -2523,64 +2459,8 @@ button.danger {
   }
 }
 
-/* Galactic news: the wars and pacts of the current era. */
-.news-list {
-  display: grid;
-  gap: 0.35rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.8rem;
-}
-.news-list li {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  padding: 0.35rem 0.6rem;
-  border-radius: 0.5rem;
-  background: #ffffff08;
-  animation: rise-in 0.4s var(--ease-spring) var(--delay) backwards;
-}
-.news-war {
-  background: linear-gradient(90deg, #ff5a6a22, transparent) !important;
-}
-.news-pact {
-  background: linear-gradient(90deg, #7cf2b01c, transparent) !important;
-}
-.news-icon {
-  font-size: 1rem;
-}
-.news-war .news-icon {
-  color: var(--bad);
-  animation: hostile-throb 1.6s ease-in-out infinite;
-}
-.news-pact .news-icon {
-  color: var(--good);
-}
-.news-empty {
-  margin: 0.2rem 0 0.6rem;
-  color: var(--muted);
-  font-size: 0.78rem;
-}
 .career-badge {
   position: relative;
-}
-.news-dot {
-  position: absolute;
-  top: -0.35rem;
-  right: -0.35rem;
-  display: grid;
-  place-items: center;
-  width: 1.1rem;
-  height: 1.1rem;
-  border-radius: 50%;
-  background: var(--bad);
-  color: #fff;
-  font-size: 0.6rem;
-  box-shadow: 0 0 10px #ff5a6a;
-  animation:
-    rise-in 0.4s var(--ease-spring),
-    hostile-throb 1.4s ease-in-out infinite;
 }
 .escort-shield {
   font-size: 0.75rem;
@@ -2664,30 +2544,8 @@ button.danger {
   display: flex;
   gap: 0.5rem;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   margin-top: 0.4rem;
-}
-.doctrine-chip {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  column-gap: 0.35rem;
-  align-items: center;
-  padding: 0.3rem 0.55rem;
-  border: 1px solid #ffffff22;
-  border-radius: 0.6rem;
-  background: linear-gradient(120deg, #ffffff10, transparent);
-  font-size: 0.78rem;
-  font-weight: 600;
-}
-.doctrine-chip > span {
-  grid-row: span 2;
-  font-size: 1.2rem;
-  animation: crest-float 2.6s ease-in-out infinite;
-}
-.doctrine-chip small {
-  color: var(--muted);
-  font-size: 0.66rem;
-  font-weight: 400;
 }
 .manage-ship {
   flex: none;

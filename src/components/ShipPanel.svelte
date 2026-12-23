@@ -18,7 +18,8 @@
     type Module
   } from '../domain/ship/modules';
   import { holdUsed, shipStats, statChanges, type Ship } from '../domain/ship/ship';
-  import { archetypeScores } from '../domain/ship/doctrines';
+  import { ROLE_IDS } from '../domain/crew/crew';
+  import CrewCard from './CrewCard.svelte';
   import ModuleIcon, { GRADE_COLORS, GRADE_NAMES } from './ModuleIcon.svelte';
   import ShipPreview from './ShipPreview.svelte';
   import StatValue from './StatValue.svelte';
@@ -95,16 +96,6 @@
       share: stats.weapons.filter((w) => w.spec.type === type).reduce((sum, w) => sum + w.damage, 0)
     })).filter((m) => m.share > 0)
   );
-  const resists = $derived(
-    DAMAGE_TYPES.filter((t) => stats.shield > 0 && stats.shieldTaken[t] < 0.95).map((t) => ({
-      type: t,
-      cut: 1 - stats.shieldTaken[t]
-    }))
-  );
-  const top = $derived(snapshot.archetypes[0]!);
-  /** Every archetype, by how close the build is: the codex. */
-  const codex = $derived(archetypeScores({ hull: ship.look.hull, fitted: ship.fitted }, stats));
-  let codexOpen = $state(false);
   const keyOf = (m: Module | undefined) => (m ? `${m.type}${m.grade}` : 'empty');
 </script>
 
@@ -135,25 +126,6 @@
         <i style:--f={ship.hull / stats.maxHull}></i>
       </span>
     </div>
-    {#key top.archetype.id}
-      <div class="sp-archetype" in:scale={{ start: 0.85, duration: 380, easing: backOut }}>
-        <span class="sp-arch-icon" aria-hidden="true">{top.archetype.icon}</span>
-        <div>
-          <small>Build archetype</small>
-          <strong data-testid="archetype">{top.archetype.name}</strong>
-          <p>{top.archetype.plan}</p>
-        </div>
-      </div>
-    {/key}
-    <ul class="sp-leanings" aria-label="Closest archetypes">
-      {#each snapshot.archetypes as a (a.archetype.id)}
-        <li animate:flip={{ duration: 300 }} title={a.archetype.recipe}>
-          <span aria-hidden="true">{a.archetype.icon}</span>
-          {a.archetype.name}
-          <i style:--f={Math.max(0.08, a.score / Math.max(top.score, 0.01))}></i>
-        </li>
-      {/each}
-    </ul>
   </section>
 
   {#if snapshot.message}
@@ -328,52 +300,20 @@
       </div>
     {/if}
   </dl>
-  <ul class="sp-tags">
-    {#each stats.weapons as w (w.slot)}
-      <li style:--c={DAMAGE_INFO[w.spec.type].color}>
-        {DAMAGE_INFO[w.spec.type].icon}
-        {moduleName(w.module)} · {w.damage}
-      </li>
-    {/each}
-    {#each resists as r (r.type)}
-      <li class="resist" style:--c={DAMAGE_INFO[r.type].color}>
-        ⛨ −{pct(r.cut)}
-        {DAMAGE_INFO[r.type].name.toLowerCase()}
-      </li>
-    {/each}
-    {#if stats.calledShots}<li class="called">◎ Called shots</li>{/if}
-    <li class="intel">
-      📡 Radar: {['hulls', 'weapons', 'loadout', 'intent', 'intent+', 'intent+'][stats.intel]}
-    </li>
-  </ul>
 
-  <details class="sp-codex" bind:open={codexOpen}>
-    <summary>
-      <span aria-hidden="true">📖</span> Build archetypes
-      <small>how close your build is to each play style</small>
-    </summary>
-    {#if codexOpen}
-      <ul>
-        {#each codex as { archetype, score }, i (archetype.id)}
-          <li
-            class:current={i === 0}
-            animate:flip={{ duration: 300 }}
-            in:fly={{ y: 8, duration: 240, delay: i * 40 }}
-          >
-            <span class="sp-codex-icon" aria-hidden="true">{archetype.icon}</span>
-            <span class="sp-codex-text">
-              <strong>{archetype.name}</strong>
-              <small>{archetype.recipe}</small>
-              <span class="sp-codex-plan">{archetype.plan}</span>
-            </span>
-            <span class="sp-codex-bar" aria-hidden="true">
-              <i style:--f={Math.max(0.04, score / Math.max(codex[0]!.score, 0.01))}></i>
-            </span>
-          </li>
-        {/each}
-      </ul>
-    {/if}
-  </details>
+  <h3 class="sp-heading">
+    Crew <span class="sp-used">{snapshot.crew.length}/{ROLE_IDS.length}</span>
+    {#if snapshot.wages > 0}<small class="sp-wages">{snapshot.wages} cr per jump</small>{/if}
+  </h3>
+  {#if snapshot.crew.length > 0}
+    <ul class="crew-list">
+      {#each snapshot.crew as member (member.id)}
+        <li><CrewCard {member} /></li>
+      {/each}
+    </ul>
+  {:else}
+    <p class="sp-none">No officers yet: settlements' cantinas have recruits for hire.</p>
+  {/if}
 
   <h3 class="sp-heading">
     Hold <span class="sp-used" class:full={used >= stats.cargoCapacity}>
@@ -475,17 +415,14 @@
     vertical-align: middle;
   }
   .sp-hero {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 0.4rem 0.8rem;
-    align-items: center;
+    display: flex;
+    justify-content: center;
     margin: 0.6rem 0;
   }
   .sp-ship {
     position: relative;
     display: grid;
     place-items: center;
-    grid-row: span 2;
     animation: sp-float 4s ease-in-out infinite;
   }
   .sp-ship-glow {
@@ -519,70 +456,6 @@
     width: calc(var(--f) * 100%);
     height: 100%;
     background: linear-gradient(90deg, #5fd38d, #b6f3c9);
-    transition: width 0.5s var(--ease-spring);
-  }
-  .sp-archetype {
-    display: flex;
-    gap: 0.6rem;
-    align-items: center;
-    padding: 0.5rem 0.6rem;
-    border: 1px solid #ffd34d55;
-    border-radius: 0.7rem;
-    background: linear-gradient(120deg, #ffd34d1a, transparent 70%);
-  }
-  .sp-arch-icon {
-    display: grid;
-    place-items: center;
-    width: 2.4rem;
-    height: 2.4rem;
-    flex: none;
-    border-radius: 50%;
-    background: radial-gradient(circle, #ffd34d55, #ffd34d11);
-    color: #ffe9a8;
-    font-size: 1.3rem;
-    text-shadow: 0 0 10px #ffd34d;
-    animation: sp-breathe 2.6s ease-in-out infinite;
-  }
-  .sp-archetype small {
-    color: #ffd34dcc;
-    font-size: 0.62rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-  .sp-archetype strong {
-    display: block;
-    font-size: 1.05rem;
-  }
-  .sp-archetype p {
-    margin: 0.1rem 0 0;
-    color: var(--muted);
-    font-size: 0.74rem;
-    line-height: 1.3;
-  }
-  .sp-leanings {
-    display: flex;
-    gap: 0.3rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .sp-leanings li {
-    position: relative;
-    flex: 1;
-    padding: 0.2rem 0.35rem 0.35rem;
-    border-radius: 0.4rem;
-    background: #ffffff0a;
-    font-size: 0.66rem;
-    white-space: nowrap;
-    overflow: hidden;
-  }
-  .sp-leanings i {
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    height: 3px;
-    width: calc(var(--f) * 100%);
-    background: #ffd34d;
     transition: width 0.5s var(--ease-spring);
   }
   .sp-message {
@@ -860,27 +733,16 @@
     background: var(--c);
     transition: flex 0.4s;
   }
-  .sp-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
-    margin: 0.4rem 0 0;
-    padding: 0;
-    list-style: none;
-  }
-  .sp-tags li {
-    padding: 0.1rem 0.45rem;
-    border: 1px solid color-mix(in srgb, var(--c, #8fc4ff) 50%, transparent);
-    border-radius: 99px;
-    color: color-mix(in srgb, var(--c, #8fc4ff) 70%, white);
-    font-size: 0.68rem;
-  }
-  .sp-tags .called {
-    --c: #ffd34d;
-  }
   .sp-used {
     color: var(--text);
     letter-spacing: 0;
+  }
+  .sp-wages {
+    margin-left: auto;
+    color: var(--muted);
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
   }
   .sp-used.full {
     color: var(--bad);
@@ -905,96 +767,9 @@
   .sp-gas .gas-dot {
     flex: none;
   }
-  .sp-codex {
-    margin-top: 0.7rem;
-    border: 1px solid #ffd34d33;
-    border-radius: 0.7rem;
-    background: #ffd34d08;
-  }
-  .sp-codex summary {
-    padding: 0.45rem 0.6rem;
-    cursor: pointer;
-    font-size: 0.82rem;
-    font-weight: 700;
-    list-style: none;
-  }
-  .sp-codex summary::-webkit-details-marker {
-    display: none;
-  }
-  .sp-codex summary small {
-    margin-left: 0.3rem;
-    color: var(--muted);
-    font-weight: 400;
-  }
-  .sp-codex summary:hover {
-    color: #ffe08a;
-  }
-  .sp-codex ul {
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-    margin: 0;
-    padding: 0 0.5rem 0.5rem;
-    list-style: none;
-  }
-  .sp-codex li {
-    display: grid;
-    grid-template-columns: auto 1fr 3.5rem;
-    gap: 0.5rem;
-    align-items: center;
-    padding: 0.35rem 0.45rem;
-    border-radius: 0.5rem;
-    background: #ffffff08;
-  }
-  .sp-codex li.current {
-    background: linear-gradient(120deg, #ffd34d22, transparent);
-    box-shadow: inset 0 0 0 1px #ffd34d55;
-  }
-  .sp-codex-icon {
-    display: grid;
-    place-items: center;
-    width: 1.8rem;
-    height: 1.8rem;
-    border-radius: 50%;
-    background: #ffffff10;
-    font-size: 1rem;
-  }
-  .current .sp-codex-icon {
-    background: #ffd34d33;
-    text-shadow: 0 0 8px #ffd34d;
-  }
-  .sp-codex-text {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    font-size: 0.78rem;
-  }
-  .sp-codex-text small {
-    color: #ffd34dcc;
-    font-size: 0.66rem;
-  }
-  .sp-codex-plan {
-    color: var(--muted);
-    font-size: 0.68rem;
-    line-height: 1.25;
-  }
-  .sp-codex-bar {
-    height: 5px;
-    border-radius: 3px;
-    background: #ffffff12;
-    overflow: hidden;
-  }
-  .sp-codex-bar i {
-    display: block;
-    width: calc(var(--f) * 100%);
-    height: 100%;
-    background: linear-gradient(90deg, #c9952e, #ffd34d);
-    transition: width 0.5s var(--ease-spring);
-  }
   @media (prefers-reduced-motion: reduce) {
     .sp-ship,
     .sp-ship-glow,
-    .sp-arch-icon,
     .sp-slot.waiting {
       animation: none;
     }

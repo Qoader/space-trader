@@ -2,8 +2,8 @@
  * The captain's career: lifetime stats and three goal tracks.
  *
  * Goals nest. Every sale, jump and purchase moves a stat; each track's next goal is a few of
- * those away and pays credits the moment it is reached, at once revealing the next, larger goal
- * of that track. The three tracks run on staggered horizons, so one is nearly always about to
+ * those away; reaching it at once reveals the next, larger goal of that track. Goals pay
+ * nothing: they only mark progress. The three tracks run on staggered horizons, so one is nearly always about to
  * complete.
  */
 
@@ -60,8 +60,6 @@ type Track = {
   stat: keyof CareerStats;
   /** What reaching the goal at `level` requires. */
   target: (level: number) => number;
-  /** Credits paid on reaching the goal at `level`. */
-  reward: (level: number) => number;
   /** How the goal reads, e.g. "Earn 400 cr profit". */
   describe: (target: number) => string;
   unit: string;
@@ -74,7 +72,6 @@ export const TRACKS: Record<TrackId, Track> = {
     icon: '◆',
     stat: 'profit',
     target: (level) => roundNice(150 * 2.4 ** level),
-    reward: (level) => roundNice(40 * 2.4 ** level),
     describe: (target) => `Earn ${target.toLocaleString('en-US')} cr profit`,
     unit: 'cr'
   },
@@ -85,7 +82,6 @@ export const TRACKS: Record<TrackId, Track> = {
     stat: 'visited',
     // 3, 5, 8, 12, 17, 23 … systems: each goal needs one more new system than the last.
     target: (level) => 3 + (level * (level + 3)) / 2,
-    reward: (level) => roundNice(120 * 1.8 ** level),
     describe: (target) => `Visit ${target} systems`,
     unit: 'systems'
   },
@@ -95,7 +91,6 @@ export const TRACKS: Record<TrackId, Track> = {
     icon: '➶',
     stat: 'farthest',
     target: (level) => roundNice(40 * 1.45 ** level),
-    reward: (level) => roundNice(150 * 2 ** level),
     describe: (target) => `Go ${target} ly out`,
     unit: 'ly'
   }
@@ -132,7 +127,6 @@ export type Goal = {
   progress: number;
   /** 0 to 1. */
   fraction: number;
-  reward: number;
   unit: string;
 };
 
@@ -151,7 +145,6 @@ export function currentGoal(career: Career, id: TrackId): Goal {
     target,
     progress: Math.floor(Math.min(value, target)),
     fraction: Math.max(0, Math.min(1, (value - floor) / (target - floor))),
-    reward: track.reward(level),
     unit: track.unit
   };
 }
@@ -162,13 +155,13 @@ export type CareerEvent = { kind: 'goal'; goal: Goal };
 export type CareerProgress = Partial<CareerStats>;
 
 /**
- * Applies progress, then completes every goal it reached, in turn. Returns the new career, the
- * credits its goals pay and the events to celebrate.
+ * Applies progress, then completes every goal it reached, in turn. Returns the new career and
+ * the events to celebrate.
  */
 export function advanceCareer(
   career: Career,
   progress: CareerProgress
-): { career: Career; credits: number; events: CareerEvent[] } {
+): { career: Career; events: CareerEvent[] } {
   const stats = { ...career.stats };
   for (const [key, value] of Object.entries(progress) as [keyof CareerStats, number][]) {
     stats[key] =
@@ -176,15 +169,13 @@ export function advanceCareer(
   }
   let next: Career = { stats, levels: { ...career.levels } };
   const events: CareerEvent[] = [];
-  let credits = 0;
   for (const id of TRACK_IDS) {
     for (;;) {
       const goal = currentGoal(next, id);
       if (stats[TRACKS[id].stat] < goal.target) break;
       events.push({ kind: 'goal', goal: { ...goal, progress: goal.target, fraction: 1 } });
-      credits += goal.reward;
       next = { ...next, levels: { ...next.levels, [id]: goal.level + 1 } };
     }
   }
-  return { career: next, credits, events };
+  return { career: next, events };
 }
