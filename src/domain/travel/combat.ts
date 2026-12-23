@@ -167,6 +167,16 @@ export function boardingChance(battle: Battle): number {
 
 const PIRATE_NAMES = ['Red Talon', 'Void Jackal', 'Rust Widow', 'Grin Reaper', 'Black Comet'];
 
+/**
+ * The credits a finished battle pays: the bounty for a win (more for a boarded prize), half of it
+ * when the foe was routed, nothing otherwise.
+ */
+export function battlePayout(battle: Battle): number {
+  if (battle.outcome === 'won')
+    return Math.round(battle.bounty * (battle.boarded ? BOARDING_BONUS : 1));
+  return battle.outcome === 'routed' ? Math.round(battle.bounty / 2) : 0;
+}
+
 /** A foe's stats: its loadout's, with its shield scaled. */
 export function foeStats(foe: Foe): ShipStats {
   const stats = loadoutStats({ hull: foe.look.hull, fitted: foe.fitted });

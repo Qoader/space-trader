@@ -282,9 +282,16 @@ App (`src/app/`):
 - `save.ts`: the `SavedGame` stored between visits (the state without its galaxy, which the seed
   rebuilds) and the checks a stored save must pass.
 - `snapshot.ts`: the `GameSnapshot` Svelte renders, built from the state.
-- `gameController.ts`: one game session. Owns the mutable state, the `tick(dt)` simulation and
-  every command the UI may issue, and publishes a new snapshot only when something discrete
-  changes (never per frame).
+- `gameController.ts`: one game session. Owns the mutable state, composes the commands the UI
+  may issue, and publishes a new snapshot only when something discrete changes (never per
+  frame).
+- `commands/`: the controller's commands, one module per feature. `context.ts` holds what they
+  share: the state, publishing, refusals (`say`), UI events (`fx`) and the bookkeeping that
+  follows a deed (career, achievements, standing, crew training). `travel.ts` (the `tick(dt)`
+  clock, flights, jumps, dives, the map), `arrival.ts` (everything that happens on arrival),
+  `station.ts` (docking, gifts, fines, stakes), `trade.ts` (gas, contracts, bounties),
+  `shipyard.ts` (repairs, modules, refits), `crew.ts`, `outposts.ts`, `combat.ts` (encounters
+  and battles).
 
 Rendering (`src/render/`):
 

@@ -123,3 +123,10 @@ export const GIFT_GAIN = 4;
  */
 export const giftCost = (tier: number, reputation: number): number =>
   Math.round((250 * 10 ** tier * (1 + Math.max(0, reputation) / 20)) / 10) * 10;
+
+/**
+ * Standing a purchase of `price` at a faction's shipyard earns: half what a gift of the same price
+ * would, so buying modules to sell them back for half is never a cheaper way to court a power.
+ */
+export const purchaseReputation = (tier: number, reputation: number, price: number): number =>
+  Math.floor((10 * GIFT_GAIN * price) / (2 * giftCost(tier, reputation))) / 10;

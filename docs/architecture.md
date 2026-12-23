@@ -117,6 +117,13 @@ Some modules are private to their folder: `world/starfield.ts`, `world/systemGen
 - `flight.ts` no longer re-exports `ORBIT_GAP` (owned by `world/bodies.ts`). `session.ts` and
   `urlOptions.ts` moved to `platform/`.
 
+- The controller's commands are split by feature into `app/commands/` (travel, arrival,
+  station, trade, shipyard, crew, outposts, combat), sharing one `CommandContext` (state,
+  publish, events and reward bookkeeping). `gameController.ts` only composes them. Pure rules
+  that had grown inside the controller moved down to the domain: `warpPose`
+  (`travel/singularities.ts`), `battlePayout` (`travel/combat.ts`) and `purchaseReputation`
+  (`politics/reputation.ts`).
+
 ## Enforcement
 
 `src/architecture.test.ts` runs with the unit tests (`pnpm test:unit`, so also `pnpm verify` and
@@ -161,5 +168,3 @@ These are not done yet, roughly in order of value:
 3. **A map query port for the renderer.** Render calls `systemsNear` and `scannedNear` directly.
    An app-level `mapQueries(state)` would leave render depending on `app` and `core` only,
    which is the strict variant of D.
-4. **Commands by feature.** If `gameController.ts` keeps growing, split its commands into
-   `app/commands/{travel,trade,shipyard}.ts` that share the publish helper.
