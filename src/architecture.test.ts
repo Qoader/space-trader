@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
@@ -180,7 +180,9 @@ function importsOf(file: string): string[] {
       return spec.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0]!;
     }
     const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), spec));
-    return /\.(ts|svelte|css)$/.test(target) ? target : `${target}.ts`;
+    // `./x.svelte` may name a component or a rune module, `x.svelte.ts`.
+    const isFile = existsSync(path.join(ROOT, target)) && /\.(ts|svelte|css)$/.test(target);
+    return isFile ? target : `${target}.ts`;
   });
 }
 

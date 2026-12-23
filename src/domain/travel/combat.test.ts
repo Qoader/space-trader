@@ -4,6 +4,8 @@ import { createShip, shipStats, type Fitted, type Ship } from '../ship/ship';
 import { DOCTRINE_IDS, buildFor } from '../ship/doctrines';
 import { WEAPONS } from '../ship/modules';
 import {
+  battlePayout,
+  BOARDING_BONUS,
   battleRound,
   foeStats,
   landShot,
@@ -239,5 +241,20 @@ describe('boarding', () => {
       } else expect(round.events[0]).toMatchObject({ kind: 'board', ok: false });
     }
     expect(taken).toBeGreaterThan(10);
+  });
+});
+
+describe('battle payout', () => {
+  const battle = startBattle(createShip(), makeFoe(createRandom(1), 'pirates', 1, 'raider'), {
+    ...options,
+    bounty: 1000
+  });
+  it('pays the bounty for a win, more for a boarded prize, half for a rout', () => {
+    expect(battlePayout(battle)).toBe(0);
+    expect(battlePayout({ ...battle, outcome: 'won' })).toBe(1000);
+    expect(battlePayout({ ...battle, outcome: 'won', boarded: true })).toBe(1000 * BOARDING_BONUS);
+    expect(battlePayout({ ...battle, outcome: 'routed' })).toBe(500);
+    expect(battlePayout({ ...battle, outcome: 'fled' })).toBe(0);
+    expect(battlePayout({ ...battle, outcome: 'lost' })).toBe(0);
   });
 });

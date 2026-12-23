@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createShip } from '../ship/ship';
 import { generateGalaxy, systemsNear } from '../world/galaxy';
-import { diveDamage, isBlackHole } from './singularities';
+import { diveDamage, isBlackHole, WARP_SECONDS, warpPose } from './singularities';
 
 describe('black holes', () => {
   it('are told apart from stars by their system type', () => {
@@ -14,5 +14,15 @@ describe('black holes', () => {
     const ship = createShip();
     expect(diveDamage(ship, 3, 1)).toBeGreaterThan(0);
     expect(diveDamage({ ...ship, hull: 1 }, 3, 1)).toBe(0);
+  });
+
+  it('pull a diving ship from its orbit down onto the hole', () => {
+    const orbit = { position: { x: 30, y: 40 }, heading: 0 };
+    expect(warpPose(orbit, 0).position).toEqual({ x: 30, y: 40 });
+    const end = warpPose(orbit, WARP_SECONDS * 2).position;
+    expect(Math.hypot(end.x, end.y)).toBeCloseTo(0);
+    expect(Math.hypot(...Object.values(warpPose(orbit, WARP_SECONDS / 2).position))).toBeLessThan(
+      50
+    );
   });
 });

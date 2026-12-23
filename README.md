@@ -258,7 +258,9 @@ played out in the world.
 - `career/career.ts`: the captain's career: lifetime stats, the three goal tracks. Depends on no other slice: the controller feeds it.
 - `travel/caches.ts`: salvage caches: where they lie on each visit and what collecting one gives.
 - `travel/combat.ts`: space battles between loadouts: foes built to doctrines, hit chances and
-  damage types (`landShot`), the round (your action, the foe's answer), loot, `matchup` odds.
+  damage types (`landShot`), the round (your action, the foe's answer), loot, payout,
+  `matchup` odds. `travel/intel.ts`: what the radar reads of a foe, and how well a weapon suits
+  the target.
 - `travel/singularities.ts`: diving into black holes: how long it takes, what it costs.
 - `travel/bounties.ts`: wanted pirate captains: which settlement posts one, where they hide,
   the reward and the deadline.
@@ -327,8 +329,9 @@ or a new random galaxy), picks random seeds and writes saves to localStorage.
 UI (`src/components/`): Svelte components render the snapshot and call controller commands.
 `Hud.svelte` (gauges, controls, destinations), `JumpPanel.svelte` (galaxy map targets),
 `StationDialog.svelte` (market and shipyard), `ShipPanel.svelte` (ship and cargo screen),
-`ModuleIcon.svelte` (module illustrations), `BattleDialog.svelte` and `FoeScan.svelte` (fights and
-the radar's scan before one), `CareerPanel.svelte` (goals, stats,
+`ModuleIcon.svelte` (module illustrations), `BattleDialog.svelte` (a fight, composed from
+`battle/`: the arena and its round playback, the bars, the radar scan, the actions and the result)
+and `FoeScan.svelte` (the radar's scan before a fight), `CareerPanel.svelte` (goals, stats,
 achievements), `CoinShower.svelte` (coins thrown into the credits gauge for each payout among the
 controller's `fx` events). The game shows no notification popups: an event is heard (sounds),
 seen in the system view (particles) or, for an encounter's outcome, told in the status toast.

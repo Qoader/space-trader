@@ -3,7 +3,10 @@ import { findFaction, neighbours } from './factions';
 import { generateGalaxy } from '../world/galaxy';
 import {
   adjustReputation,
+  GIFT_GAIN,
+  giftCost,
   meet,
+  purchaseReputation,
   nextStanding,
   saleReputation,
   STANDINGS,
@@ -69,5 +72,13 @@ describe('standing from sales', () => {
     expect(chunks.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(big);
     expect(saleReputation(200, 1, true)).toBe(2);
     expect(saleReputation(-50, 1, true)).toBe(0);
+  });
+});
+
+describe('purchase reputation', () => {
+  it('earns half what a gift of the same price would', () => {
+    const gift = giftCost(2, 20);
+    expect(purchaseReputation(2, 20, gift)).toBeCloseTo(GIFT_GAIN / 2);
+    expect(purchaseReputation(2, 20, gift / 4)).toBeCloseTo(GIFT_GAIN / 8, 1);
   });
 });

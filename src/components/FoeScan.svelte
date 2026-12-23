@@ -1,7 +1,8 @@
 <script lang="ts">
   import { foeStats, matchup, type Foe } from '../domain/travel/combat';
   import { DOCTRINES } from '../domain/ship/doctrines';
-  import { HULLS, slotKindOf, slotsOf } from '../domain/ship/hulls';
+  import { HULLS } from '../domain/ship/hulls';
+  import { radarRead } from '../domain/travel/intel';
   import { DAMAGE_INFO, moduleName } from '../domain/ship/modules';
   import type { Ship, ShipStats } from '../domain/ship/ship';
   import ModuleIcon from './ModuleIcon.svelte';
@@ -14,15 +15,7 @@
   const theirs = $derived(foeStats(foe));
   const odds = $derived(matchup(ship, foe));
   const intel = $derived(stats.intel);
-  const modules = $derived(
-    slotsOf(foe.look.hull)
-      .filter((s) => !['cargo', 'containment'].includes(slotKindOf(s)))
-      .map((slot) => ({
-        slot,
-        module: foe.fitted[slot],
-        known: slotKindOf(slot) === 'weapon' ? intel >= 1 : intel >= 2
-      }))
-  );
+  const modules = $derived(radarRead(foe, intel));
   const VERDICTS = {
     favourable: 'Favourable',
     even: 'Even',
