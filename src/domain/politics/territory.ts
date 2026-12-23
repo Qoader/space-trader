@@ -18,7 +18,7 @@ const THRESHOLD = 0.3;
 const REPULSION = 1.4;
 
 /** How far each claimed system's pull reaches: wider where the claim is sparse. */
-function pullOf(claim: Claim): number {
+export function pullOf(claim: Claim): number {
   const { realm } = claim.faction;
   const n = Math.max(1, claim.systems.length);
   return Math.max(26, 1.5 * realm.radius * Math.sqrt(Math.PI / n));

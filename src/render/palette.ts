@@ -18,6 +18,8 @@ export const COLORS = {
   orbit: 0x26304d,
   belt: 0x9c8f80,
   civilization: 0x7cf2b0,
+  /** Neutral marks on the galaxy map: inhabited rings. */
+  mark: 0xd8dde8,
   refinery: 0xffa94d,
   /** Systems beyond sensor range on the galaxy map. */
   unscanned: 0x8a94a8,

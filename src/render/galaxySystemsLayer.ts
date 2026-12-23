@@ -1,14 +1,12 @@
-import { Container, Graphics, Text } from 'pixi.js';
-import { cssColor } from '../core/color';
+import { Container, Graphics } from 'pixi.js';
 import { fogVersion } from '../domain/travel/exploration';
 import type { GameState } from '../app/state';
 import { HOSTILE_BELOW, STANDINGS } from '../domain/politics/reputation';
 
 const ALLIED_AT = STANDINGS.at(-1)!.min;
-import { drawGalaxySystems, type MapTerritory, type WorldRect } from './draw/galaxyView';
+import { drawGalaxySystems, type WorldRect } from './draw/galaxyView';
 import type { Faction } from '../domain/politics/factions';
 import { territoryShape } from '../domain/politics/territory';
-import { worldToScreen } from './viewport';
 import { screenToWorld, type Viewport } from './viewport';
 
 /** Screen pixels drawn beyond each edge of the screen, so small pans need no redraw. */
@@ -27,42 +25,8 @@ const MAX_RESCALE = 1.25;
  */
 export function createGalaxySystemsLayer() {
   const graphics = new Graphics();
-  const labels = new Container();
   const layer = new Container();
-  layer.addChild(graphics, labels);
-  /** One name label per faction, kept between redraws. */
-  const texts = new Map<string, Text>();
-
-  /** Writes each territory's name across it, when it is wide enough on screen to hold it. */
-  const placeLabels = (territories: MapTerritory[], viewport: Viewport) => {
-    for (const text of texts.values()) text.visible = false;
-    for (const { shape, charted } of territories) {
-      const width = (shape.bounds.x1 - shape.bounds.x0) * viewport.scale;
-      if (width < 90) continue;
-      let text = texts.get(shape.faction.id);
-      if (!text) {
-        text = new Text({
-          text: shape.faction.name.toUpperCase(),
-          style: {
-            fill: cssColor(shape.faction.color),
-            fontFamily: 'system-ui, sans-serif',
-            fontSize: 13,
-            fontWeight: '600',
-            letterSpacing: 4,
-            dropShadow: { color: '#05070f', blur: 4, distance: 0, alpha: 1 }
-          }
-        });
-        text.anchor.set(0.5);
-        texts.set(shape.faction.id, text);
-        labels.addChild(text);
-      }
-      const p = worldToScreen(viewport, shape.label);
-      text.position.set(p.x, p.y);
-      text.scale.set(Math.min(1.6, Math.max(0.8, width / 260)));
-      text.alpha = charted ? 0.72 : 0.45;
-      text.visible = true;
-    }
-  };
+  layer.addChild(graphics);
   let drawn: { viewport: Viewport; rect: WorldRect; fog: string } | null = null;
   /** Territories in view whose shapes are not worked out yet. */
   let pending: Faction[] = [];
@@ -107,9 +71,7 @@ export function createGalaxySystemsLayer() {
       if (!covered) {
         const rect = screenRect(viewport, width, height, MARGIN_PX);
         drawn = { viewport, rect, fog: version(state) };
-        const drawnNow = drawGalaxySystems(graphics, state, viewport, rect);
-        placeLabels(drawnNow.territories, viewport);
-        pending = drawnNow.pending;
+        pending = drawGalaxySystems(graphics, state, viewport, rect).pending;
       }
       // Drawn at screen point s for the drawing's viewport; now at centre + (s − centre₀)·k.
       const scale = drawn ? viewport.scale / drawn.viewport.scale : 1;

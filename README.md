@@ -61,7 +61,7 @@ Every visit scatters salvage caches at some planets and moons (more in empty sys
 the sparkle to collect credits or free gas.
 
 Docking at a settlement teaches you its system's prices: the galaxy map then marks the system
-with a chevron in the colour it pays most for, selecting it lists what it pays, and gas in your
+with a short tick in the colour it pays most for, selecting it lists what it pays, and gas in your
 hold shows the best price you know elsewhere.
 
 Select a system beyond jump range and the map plots the route with the fewest jumps; "Jump
@@ -76,7 +76,7 @@ Achievements are one-off feats beside the career goals (a 500 cr sale, a rush de
 stakes, a full stake…): each shows in the career panel once earned. They pay nothing.
 
 About one system in ten holds an anomaly (a relic, a pulsar survey, a lost archive, battle
-wreckage): sensors mark it on the map with a violet glint, and the first visit claims it for
+wreckage): sensors mark it on the map with a violet point, and the first visit claims it for
 credits, richer in outer tiers.
 
 Fights are short turn-based space battles between two loadouts. Each round you fire a volley
@@ -107,7 +107,7 @@ levels) raise its output, its storage and the tier it refines, up to what the re
 map marks systems with your outposts with an amber square.
 
 Black holes are systems of their own: nothing but the hole, which the ship orbits on arrival.
-Sensors mark them on the map as a dark core in a violet halo. They come in twins, 280–400 ly
+Sensors mark them on the map as a dark core in a violet ring. They come in twins, 280–400 ly
 apart (never in the start sector): diving into one drags the ship down a spiral into the event
 horizon and out of its twin, and diving into the twin brings it back, so a dive never strands the
 ship, whatever region it lands in. Each dive costs some hull to tidal forces. Once you have been through both twins, the map
@@ -124,12 +124,10 @@ that posted it. A bounty lapses after a number of jumps.
 
 Factions hold realms, homelands scattered on rings around the start and sized to the local star
 density: a minor power holds 5–10 settled worlds, a regional power 10–20, a great power 20–50,
-claimed nearest its capital first (crowned on the map). In a faction's space its patrol cutters sweep the outer system, beacons lit in its colour.
-The galaxy map fills each charted territory with its
-faction's colour inside a glowing border (the one you are in shimmers), and shows rumoured
-realms as dashed outlines with their names. Settlements a faction does not claim are
-independent: no patrol protects them, so pirates prowl there (a broken red ring on the map, a
-skull in the HUD, red-lit raiders loitering past the outer planets), but their black markets pay 20% more for imports. Between realms lies no man's land: stars and planets, but no settlement and no
+claimed nearest its capital first. In a faction's space its patrol cutters sweep the outer system, beacons lit in its colour.
+The galaxy map tints each realm with a faint haze of its
+faction's colour, fainter for realms only rumoured; it names none of them. Settlements a faction does not claim are
+independent: no patrol protects them, so pirates prowl there (a broken ring on the map, red-lit raiders loitering past the outer planets), but their black markets pay 20% more for imports. Between realms lies no man's land: stars and planets, but no settlement and no
 refinery, a quiet place for your own outposts, with only the odd pirate to meet. Neighbouring
 factions are at war, bound by a pact or indifferent. Your standing with each runs from Hostile to
 Allied: profitable sales, deliveries, modules bought and the deed a faction's ethos favours (trade,
@@ -141,10 +139,8 @@ war, an arrival may land in a border skirmish: join its patrol against the enemy
 reward and standing (the enemy's foes like you better too), or slip away. Only
 allies may buy refinery stakes, and a faction you turn hostile to seizes every stake it sold you.
 Wars and pacts are fixed: they never change during a game. Every faction settlement has an embassy: it shows the power's
-standing, size and wars and pacts, and takes gifts that buy standing, dearer the warmer it is.
-The galaxy map draws wars (red fronts, crossed swords) and pacts (green threads) between charted
-powers. The first time you enter a power's territory its envoys pay for your star charts (first contact,
-richer further out). The map's "?" button opens a legend of its marks.
+standing, size and wars and pacts, and takes gifts that buy standing, dearer the warmer it is. The first time you enter a power's territory its envoys pay for your star charts (first contact,
+richer further out).
 
 Play it at <https://qoader.github.io/space-trader/>.
 
