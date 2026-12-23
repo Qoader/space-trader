@@ -1,11 +1,7 @@
 import { findFaction } from '../../domain/politics/factions';
 import { crewBonus } from '../../domain/crew/crew';
-import {
-  rescue,
-  RESCUE_DETAIL,
-  resolveEncounter,
-  type EncounterChoice
-} from '../../domain/travel/encounters';
+import type { EncounterChoice } from '../../domain/travel/encounters';
+import { rescue, RESCUE_DETAIL, resolveEncounter } from '../../domain/travel/encounterOutcomes';
 import {
   battlePayout,
   battleRound,

@@ -229,6 +229,20 @@ export const holdUsed = (ship: Pick<Ship, 'cargo' | 'stored'>): number =>
 export const freeCargo = (ship: Ship): number => shipStats(ship).cargoCapacity - holdUsed(ship);
 export const cargoOf = (ship: Ship, resource: ResourceId): number => ship.cargo[resource] ?? 0;
 
+/**
+ * Loads `qty` units of gas that cost `cost` in all (nothing for salvage, loot or an outpost's
+ * output), keeping the average price paid per unit: free gas pulls it down. Checks nothing.
+ */
+export function loadGas(ship: Ship, resource: ResourceId, qty: number, cost = 0): Ship {
+  const held = cargoOf(ship, resource);
+  const paid = ((ship.paid[resource] ?? 0) * held + cost) / (held + qty);
+  return {
+    ...ship,
+    cargo: { ...ship.cargo, [resource]: held + qty },
+    paid: { ...ship.paid, [resource]: paid }
+  };
+}
+
 /** Lines comparing two ships' stats where they differ, e.g. "Jump range 22 → 30 ly". */
 export function statChanges(before: ShipStats, after: ShipStats): string[] {
   const lines: string[] = [];

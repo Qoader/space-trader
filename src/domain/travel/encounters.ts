@@ -1,14 +1,7 @@
 import { createRandom, hashSeed, type Random } from '../../core/random';
-import { fail, type Result } from '../../core/result';
 import { priceFor, producedColour } from '../economy/economy';
-import {
-  cargoUsed,
-  RESOURCES,
-  tierMultiplier,
-  type ResourceId,
-  type Tier
-} from '../economy/resources';
-import { coreGrade, freeCargo, shipStats, type Ship } from '../ship/ship';
+import { cargoUsed, tierMultiplier, type ResourceId, type Tier } from '../economy/resources';
+import { coreGrade, shipStats, type Ship } from '../ship/ship';
 import type { StarSystem } from '../world/system';
 
 /**
@@ -57,21 +50,12 @@ export const PIRATE_SHARE: Record<Law, number> = {
   unpatrolled: 0.5,
   lawless: 0.72
 };
-/** What a rescue costs when the hull gives out: this share of the credits. */
-export const RESCUE_FEE = 0.25;
-/** The hull a rescue patches the ship up to, as a share of its maximum. */
-export const RESCUE_HULL = 0.3;
-
 /** What gas aboard is worth at the arrival system's prices. */
 const cargoValue = (ship: Ship, system: StarSystem): number =>
   Object.entries(ship.cargo).reduce(
     (sum, [id, qty]) => sum + priceFor(system.economy, id as ResourceId).buy * (qty ?? 0),
     0
   );
-
-/** Damage after armour: each grade of hull plating absorbs a share. */
-export const plated = (ship: Ship, damage: number): number =>
-  Math.max(1, Math.round(damage * (1 - shipStats(ship).armour)));
 
 /** How rich the neighbourhood is: rewards follow the gas prices of the system's tier. */
 const scale = (system: StarSystem): number => tierMultiplier(Math.min(5, system.tier + 1) as Tier);
@@ -136,42 +120,6 @@ export function encounterOnArrival(
   return rollEncounter(random, ship, system, law);
 }
 
-/** How an encounter ended, for the UI to tell. */
-export type Outcome = {
-  ship: Ship;
-  tone: 'good' | 'bad' | 'neutral';
-  title: string;
-  detail: string;
-  /** True when the hull gave out and the ship had to be rescued. */
-  rescued: boolean;
-};
-
-/** A ship whose hull gave out, towed to safety: it pays a share of its credits and loses its cargo. */
-export function rescue(ship: Ship): Ship {
-  const fee = Math.round(ship.credits * RESCUE_FEE);
-  return {
-    ...ship,
-    hull: Math.round(shipStats(ship).maxHull * RESCUE_HULL),
-    credits: ship.credits - fee,
-    cargo: {},
-    paid: {}
-  };
-}
-
-/**
- * What a captain who cannot pay a fine or a toll hands over instead: every credit and the cargo.
- * Never more than a fight would risk, but never cheaper than paying: emptying the purse before a
- * jump saves nothing.
- */
-const stripped = (ship: Ship): Ship => ({ ...ship, credits: 0, cargo: {}, paid: {} });
-
-/** Applies hull damage; at zero the ship is towed to safety for a fee, losing its cargo. */
-function damage(ship: Ship, amount: number): { ship: Ship; rescued: boolean } {
-  const hull = ship.hull - amount;
-  if (hull > 0) return { ship: { ...ship, hull }, rescued: false };
-  return { ship: rescue(ship), rescued: true };
-}
-
 /** Chance that an arrival in the space of a faction that dislikes you meets its patrol. */
 export const PATROL_CHANCE = { wary: 0.25, hostile: 0.45 } as const;
 
@@ -227,163 +175,4 @@ export function skirmishOnArrival(
     enemyName: enemy.name,
     reward: Math.round((random.range(120, 240) * scale(system)) / 10) * 10
   };
-}
-
-export const RESCUE_DETAIL = `Hull breached! A tug hauled you in: cargo lost, ${RESCUE_FEE * 100}% of your credits paid.`;
-
-/** Plays out the captain's choice. `random` decides risks; pass a seeded stream. */
-export function resolveEncounter(
-  encounter: Encounter,
-  choice: EncounterChoice,
-  ship: Ship,
-  random: Random
-): Result<Outcome> {
-  switch (encounter.kind) {
-    case 'wanted':
-      return fail(choice === 'accept' ? 'Hunting a bounty means a fight.' : 'Let them go.');
-    case 'skirmish':
-      if (choice === 'accept') return fail('Joining a skirmish means a fight.');
-      return {
-        ok: true,
-        ship,
-        tone: 'neutral',
-        title: 'Slipped away',
-        detail: `You left the ${encounter.allyName} and the ${encounter.enemyName} to their war.`,
-        rescued: false
-      };
-    case 'patrol': {
-      if (choice === 'refuse') return fail('Refusing a patrol means a fight.');
-      if (ship.credits < encounter.fine)
-        return {
-          ok: true,
-          ship: stripped(ship),
-          tone: 'bad',
-          title: 'Hold impounded',
-          detail: `Short of the ${encounter.fine} cr fine, the ${encounter.factionName} patrol took every credit and your cargo.`,
-          rescued: false
-        };
-      return {
-        ok: true,
-        ship: { ...ship, credits: ship.credits - encounter.fine },
-        tone: 'neutral',
-        title: 'Fine paid',
-        detail: `The ${encounter.factionName} patrol took ${encounter.fine} cr and logged your compliance.`,
-        rescued: false
-      };
-    }
-    case 'pirates': {
-      if (choice === 'accept') {
-        if (ship.credits < encounter.demand)
-          return {
-            ok: true,
-            ship: stripped(ship),
-            tone: 'bad',
-            title: 'Stripped by pirates',
-            detail: `Short of the ${encounter.demand} cr they asked, they took every credit and your cargo.`,
-            rescued: false
-          };
-        return {
-          ok: true,
-          ship: { ...ship, credits: ship.credits - encounter.demand },
-          tone: 'neutral',
-          title: 'Paid off the pirates',
-          detail: `They took ${encounter.demand} cr and let you pass.`,
-          rescued: false
-        };
-      }
-      return fail('Refusing pirates means a fight.');
-    }
-    case 'derelict': {
-      if (choice === 'refuse')
-        return {
-          ok: true,
-          ship,
-          tone: 'neutral',
-          title: 'Left the derelict',
-          detail: 'Some wrecks are best left alone.',
-          rescued: false
-        };
-      const qty = Math.min(encounter.qty, freeCargo(ship));
-      const name = RESOURCES[encounter.resource].name;
-      let next: Ship = ship;
-      if (qty > 0) {
-        const held = ship.cargo[encounter.resource] ?? 0;
-        const paid = ship.paid[encounter.resource] ?? 0;
-        next = {
-          ...ship,
-          cargo: { ...ship.cargo, [encounter.resource]: held + qty },
-          // Salvage costs nothing: it pulls the average paid down.
-          paid: { ...ship.paid, [encounter.resource]: (paid * held) / (held + qty) }
-        };
-      }
-      if (random.chance(encounter.risk)) {
-        const hit = plated(next, random.int(8, 20));
-        const after = damage(next, hit);
-        return {
-          ok: true,
-          ship: after.ship,
-          tone: 'bad',
-          title: 'The reactor blew',
-          detail: after.rescued
-            ? RESCUE_DETAIL
-            : `${qty > 0 ? `Salvaged ${qty} ${name}, but` : 'Nothing salvaged, and'} the blast cost ${hit} hull.`,
-          rescued: after.rescued
-        };
-      }
-      return {
-        ok: true,
-        ship: next,
-        tone: qty > 0 ? 'good' : 'neutral',
-        title: qty > 0 ? 'Salvage recovered' : 'Hold full',
-        detail:
-          qty > 0 ? `${qty} ${name} hauled aboard for free.` : 'No room aboard for the salvage.',
-        rescued: false
-      };
-    }
-    case 'storm': {
-      const hit = plated(ship, encounter.damage);
-      const after = damage(ship, hit);
-      return {
-        ok: true,
-        ship: after.ship,
-        tone: 'bad',
-        title: 'Ion storm',
-        detail: after.rescued ? RESCUE_DETAIL : `Lightning arced across the hull: ${hit} damage.`,
-        rescued: after.rescued
-      };
-    }
-    case 'beacon': {
-      if (choice === 'refuse')
-        return {
-          ok: true,
-          ship,
-          tone: 'neutral',
-          title: 'Beacon ignored',
-          detail: 'You fly on. The signal fades behind you.',
-          rescued: false
-        };
-      if (random.chance(encounter.risk)) {
-        const hit = plated(ship, random.int(15, 30));
-        const after = damage(ship, hit);
-        return {
-          ok: true,
-          ship: after.ship,
-          tone: 'bad',
-          title: 'It was a trap',
-          detail: after.rescued
-            ? RESCUE_DETAIL
-            : `Raiders hid behind the beacon: ${hit} hull damage.`,
-          rescued: after.rescued
-        };
-      }
-      return {
-        ok: true,
-        ship: { ...ship, credits: ship.credits + encounter.reward },
-        tone: 'good',
-        title: 'Crew rescued',
-        detail: `The grateful crew paid ${encounter.reward} cr.`,
-        rescued: false
-      };
-    }
-  }
 }

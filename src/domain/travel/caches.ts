@@ -1,6 +1,6 @@
 import { createRandom, hashSeed } from '../../core/random';
 import { GAS_COLOURS, tierMultiplier, type ResourceId, type Tier } from '../economy/resources';
-import { freeCargo, shipStats, type Ship } from '../ship/ship';
+import { freeCargo, loadGas, shipStats, type Ship } from '../ship/ship';
 import { systemBodies, outermostPlanet, type StarSystem } from '../world/system';
 
 /**
@@ -60,17 +60,7 @@ export function collectCache(ship: Ship, cache: Cache): { ship: Ship; got: numbe
     case 'gas': {
       const qty = Math.min(cache.qty, freeCargo(ship));
       if (qty === 0) return { ship, got: 0 };
-      const held = ship.cargo[cache.resource] ?? 0;
-      const paid = ship.paid[cache.resource] ?? 0;
-      return {
-        ship: {
-          ...ship,
-          cargo: { ...ship.cargo, [cache.resource]: held + qty },
-          // Free gas pulls the average paid down.
-          paid: { ...ship.paid, [cache.resource]: (paid * held) / (held + qty) }
-        },
-        got: qty
-      };
+      return { ship: loadGas(ship, cache.resource, qty), got: qty };
     }
   }
 }

@@ -2,7 +2,7 @@ import type { SystemEconomy } from '../economy/economy';
 import { marketPrice, type Market, type Stock } from './market';
 import { RESOURCES, type ResourceId } from '../economy/resources';
 import { fail, type Result } from '../../core/result';
-import { cargoOf, freeCargo, shipStats, type Ship } from '../ship/ship';
+import { cargoOf, freeCargo, loadGas, shipStats, type Ship } from '../ship/ship';
 
 /** Buying also drains the planet's stock. Ships and stocks are never mutated. */
 export type BuyResult = Result<{ ship: Ship; stock: Stock }>;
@@ -24,16 +24,9 @@ export function buy(
   const cost = marketPrice(market, economy, resource).buy * qty;
   if (cost > ship.credits) return fail('Not enough credits.');
   if (qty > freeCargo(ship)) return fail('Not enough cargo space.');
-  const held = cargoOf(ship, resource);
-  const paid = ((ship.paid[resource] ?? 0) * held + cost) / (held + qty);
   return {
     ok: true,
-    ship: {
-      ...ship,
-      credits: ship.credits - cost,
-      cargo: { ...ship.cargo, [resource]: held + qty },
-      paid: { ...ship.paid, [resource]: paid }
-    },
+    ship: { ...loadGas(ship, resource, qty, cost), credits: ship.credits - cost },
     stock: { ...stock, [resource]: stock[resource] - qty }
   };
 }

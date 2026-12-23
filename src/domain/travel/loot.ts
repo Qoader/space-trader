@@ -1,7 +1,7 @@
 import type { Random } from '../../core/random';
 import type { ResourceId, Tier } from '../economy/resources';
 import { MODULE_BULK, moduleValue, type Module } from '../ship/modules';
-import { freeCargo, shipStats, type Ship } from '../ship/ship';
+import { freeCargo, loadGas, shipStats, type Ship } from '../ship/ship';
 import type { Foe } from './foes';
 
 export type Loot = {
@@ -30,13 +30,7 @@ export function lootOf(
     const resource: ResourceId = `${random.pick(['red', 'green', 'blue'] as const)}${tier}`;
     const qty = Math.min(freeCargo(next), random.int(2, 8));
     if (qty > 0) {
-      const held = next.cargo[resource] ?? 0;
-      const paid = next.paid[resource] ?? 0;
-      next = {
-        ...next,
-        cargo: { ...next.cargo, [resource]: held + qty },
-        paid: { ...next.paid, [resource]: (paid * held) / (held + qty) }
-      };
+      next = loadGas(next, resource, qty);
       loot.resource = resource;
       loot.qty = qty;
     }

@@ -7,7 +7,7 @@ import {
   type ResourceId,
   type Tier
 } from '../economy/resources';
-import { cargoOf, freeCargo, shipStats, type Ship } from '../ship/ship';
+import { freeCargo, loadGas, shipStats, type Ship } from '../ship/ship';
 import type { Planet } from '../world/bodies';
 import { systemBodies, type StarSystem } from '../world/system';
 
@@ -149,16 +149,10 @@ export function collectOutpost(
   const stored = storedAt(outpost, jumps);
   const qty = Math.min(stored, freeCargo(ship));
   if (qty <= 0) return fail(stored > 0 ? 'No room in the hold.' : 'Nothing stored yet.');
-  const held = cargoOf(ship, resource);
-  const paid = ship.paid[resource] ?? 0;
   return {
     ok: true,
     qty,
-    ship: {
-      ...ship,
-      cargo: { ...ship.cargo, [resource]: held + qty },
-      paid: { ...ship.paid, [resource]: (paid * held) / (held + qty) }
-    },
+    ship: loadGas(ship, resource, qty),
     outpost: { ...outpost, stored: stored - qty, asOf: jumps }
   };
 }

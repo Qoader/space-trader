@@ -266,7 +266,8 @@ played out in the world.
 - `travel/bounties.ts`: wanted pirate captains: which settlement posts one, where they hide,
   the reward and the deadline.
 - `travel/encounters.ts`: what the ship may meet on arrival (pirates, derelicts, storms,
-  beacons), the odds, and how each choice plays out, including the rescue when the hull fails.
+  beacons, patrols, skirmishes) and the odds. `travel/encounterOutcomes.ts`: how each choice
+  plays out, including the rescue when the hull fails.
 - `travel/route.ts`: the fewest-jumps route to a far system (breadth-first over the systems in a
   corridor), so the map can plot it and jump toward it hop by hop.
 - `travel/navigation.ts`: interstellar jumps (range, and how long a jump

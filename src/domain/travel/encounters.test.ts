@@ -2,15 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createRandom } from '../../core/random';
 import { createShip } from '../ship/ship';
 import { generateGalaxy, startingPlanet } from '../world/galaxy';
-import {
-  skirmishOnArrival,
-  encounterOnArrival,
-  plated,
-  QUIET_JUMPS,
-  RESCUE_FEE,
-  resolveEncounter,
-  type Encounter
-} from './encounters';
+import { skirmishOnArrival, encounterOnArrival, QUIET_JUMPS, type Encounter } from './encounters';
+import { plated, RESCUE_FEE, resolveEncounter } from './encounterOutcomes';
 
 const { system } = startingPlanet(generateGalaxy(1));
 const random = (seed = 1) => createRandom(seed);
