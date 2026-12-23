@@ -4,16 +4,18 @@ import type { Particles } from './particles';
 
 /**
  * Particle bursts at the ship for the events the controller queued: an arrival, a cache, a
- * profitable sale, a goal or delivery, a bad turn. Each event bursts once.
+ * profitable sale, a goal or delivery, a bad turn, a hit outside battle. Each event bursts once.
  */
 export function createEventBursts(state: GameState, particles: Particles) {
   // Events already queued when the view opens were celebrated before.
   let lastFx = state.fx.at(-1)?.id ?? 0;
   let lastSystemId = state.systemId;
+  let lastHull = state.ship.hull;
 
   /** Marks every queued event as seen, without bursts (the map celebrates in the HUD alone). */
   function skip() {
     lastFx = Math.max(lastFx, state.fx.at(-1)?.id ?? 0);
+    lastHull = state.ship.hull;
   }
 
   /** Bursts for what happened since the last frame; `scale` is the view's pixels per unit. */
@@ -25,6 +27,9 @@ export function createEventBursts(state: GameState, particles: Particles) {
       particles.clear();
       particles.burst(at, { count: 14, colors: [COLORS.shipEngine], speed: px(120), life: 0.8 });
     }
+    // A hit outside battle throws sparks off the hull (a fight shows its own damage).
+    if (state.ship.hull < lastHull && !state.battle)
+      particles.burst(at, { count: 18, colors: [0xff5a6a, 0xffb27a], speed: px(170), life: 0.7 });
     for (const event of state.fx) {
       if (event.id <= lastFx) continue;
       if (event.kind === 'cache')

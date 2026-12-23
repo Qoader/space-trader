@@ -17,6 +17,7 @@ import { COLORS } from './palette';
 import { createParticles } from './particles';
 import { screenToWorld } from './viewport';
 import { createEventBursts } from './eventBursts';
+import { createHullFlash } from './hullFlash';
 import { updateCanvasProbes } from './canvasProbes';
 
 export type GameRuntime = { destroy: () => void };
@@ -55,6 +56,7 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
   const content = new Container();
   content.addChild(scene, systems.layer, ambient.layer, particleLayer, shipLayer);
   const bursts = createEventBursts(state, particles);
+  const hullFlash = createHullFlash(state);
   const warmPolitics = createPoliticsWarmer(state);
   const root = new Container();
   root.addChild(stars, content);
@@ -147,6 +149,7 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
       particles.draw(particleLayer, viewport);
       drawShip(shipLayer, state, viewport);
     }
+    hullFlash.apply(shipLayer, dt);
   };
 
   const onResize = () =>
