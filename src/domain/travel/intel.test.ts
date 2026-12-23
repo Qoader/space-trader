@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createRandom } from '../../core/random';
 import { WEAPONS } from '../ship/modules';
-import { foeStats, makeFoe } from './combat';
+import { foeStats, makeFoe } from './foes';
 import { radarRead, weaponEdge } from './intel';
 
 const foe = makeFoe(createRandom(3), 'patrol', 2, 'ironclad');

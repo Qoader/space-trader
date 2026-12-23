@@ -7,15 +7,13 @@ import {
   battlePayout,
   BOARDING_BONUS,
   battleRound,
-  foeStats,
   landShot,
-  makeFoe,
-  matchup,
   MAX_CHARGE,
   startBattle,
-  type Battle,
-  type Foe
+  type Battle
 } from './combat';
+import { foeStats, makeFoe, type Foe } from './foes';
+import { matchup } from './intel';
 
 const options = { bounty: 100, escape: 0.5, factionId: 'f0_0' };
 const fight = (ship: Ship, tier: number, seed: number, foe?: Foe) => {

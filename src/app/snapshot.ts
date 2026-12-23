@@ -5,7 +5,7 @@ import type { Market, Quote } from '../domain/trade/market';
 import { jumpOptions, type JumpOption } from '../domain/travel/navigation';
 import type { StationServices } from '../domain/ship/shipyard';
 import { shipStats, type Ship, type ShipStats } from '../domain/ship/ship';
-import type { Foe } from '../domain/travel/combat';
+import type { Foe } from '../domain/travel/foes';
 import { findSystem } from '../domain/world/galaxy';
 import { systemBodies, type StarSystem } from '../domain/world/system';
 import { currentGoal, TRACK_IDS, type CareerStats, type Goal } from '../domain/career/career';

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createGameController } from './gameController';
 import { findSystem, generateGalaxy, startingPlanet, systemsNear } from '../domain/world/galaxy';
-import { makeFoe, startBattle } from '../domain/travel/combat';
+import { makeFoe } from '../domain/travel/foes';
+import { startBattle } from '../domain/travel/combat';
 import { createRandom } from '../core/random';
 import { fogVersion } from '../domain/travel/exploration';
 import { shipStats } from '../domain/ship/ship';

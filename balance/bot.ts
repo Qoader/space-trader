@@ -26,7 +26,7 @@ import { coreGrade, freeCargo, shipStats } from '../src/domain/ship/ship';
 import { catalogue } from '../src/domain/ship/shipyard';
 import { MAX_OUTPOST_LEVEL, outpostCost, siteProblem } from '../src/domain/trade/outposts';
 import { marketAt, marketPrice } from '../src/domain/trade/market';
-import { matchup } from '../src/domain/travel/combat';
+import { matchup } from '../src/domain/travel/intel';
 import { JUMP_SECONDS } from '../src/domain/travel/navigation';
 import { planRoute } from '../src/domain/travel/route';
 import { findSystem, systemsNear } from '../src/domain/world/galaxy';

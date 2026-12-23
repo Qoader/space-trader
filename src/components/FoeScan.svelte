@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { foeStats, matchup, type Foe } from '../domain/travel/combat';
+  import { foeStats, type Foe } from '../domain/travel/foes';
+  import { matchup } from '../domain/travel/intel';
   import { DOCTRINES } from '../domain/ship/doctrines';
   import { HULLS } from '../domain/ship/hulls';
   import { radarRead } from '../domain/travel/intel';

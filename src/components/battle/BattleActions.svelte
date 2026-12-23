@@ -3,13 +3,13 @@
   import {
     boardingChance,
     canBoard,
-    foeStats,
     hitChance,
     MAX_CHARGE,
     OVERCHARGE,
     SUBSYSTEMS,
     type Battle
   } from '../../domain/travel/combat';
+  import { foeStats } from '../../domain/travel/foes';
   import { weaponEdge } from '../../domain/travel/intel';
   import type { ShipStats } from '../../domain/ship/ship';
   import { DAMAGE_INFO } from '../../domain/ship/modules';

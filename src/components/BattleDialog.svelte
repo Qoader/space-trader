@@ -3,7 +3,8 @@
   import { Tween } from 'svelte/motion';
   import { cubicOut } from 'svelte/easing';
   import type { GameController } from '../app/gameController';
-  import { foeStats, hitChance, type Battle } from '../domain/travel/combat';
+  import { foeStats } from '../domain/travel/foes';
+  import { hitChance, type Battle } from '../domain/travel/combat';
   import type { Ship, ShipStats } from '../domain/ship/ship';
   import { DOCTRINES } from '../domain/ship/doctrines';
   import { HULLS } from '../domain/ship/hulls';

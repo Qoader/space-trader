@@ -1,19 +1,9 @@
 import type { Random } from '../../core/random';
-import type { ShipLook } from '../ship/appearance';
-import { buildFor, type DoctrineId } from '../ship/doctrines';
-import { HULLS, type SlotId } from '../ship/hulls';
-import { MAX_GRADE, type DamageType, type Module, type ModuleType } from '../ship/modules';
-import {
-  freeCargo,
-  loadoutStats,
-  shipStats,
-  type Fitted,
-  type Mount,
-  type Ship,
-  type ShipStats
-} from '../ship/ship';
-import type { ResourceId, Tier } from '../economy/resources';
-import { MODULE_BULK, moduleValue } from '../ship/modules';
+import type { SlotId } from '../ship/hulls';
+import type { DamageType, ModuleType } from '../ship/modules';
+import { shipStats, type Mount, type Ship, type ShipStats } from '../ship/ship';
+import { foeStats, type Foe } from './foes';
+import { lootOf, type Loot } from './loot';
 
 /**
  * Space battles: a short turn-based duel between two loadouts. Each round the captain picks an
@@ -34,27 +24,8 @@ export type BattleAction = 'fire' | 'brace' | 'overcharge' | 'flee' | 'target' |
 export const SUBSYSTEMS = ['weapons', 'shields', 'engine'] as const;
 export type Subsystem = (typeof SUBSYSTEMS)[number];
 
-export type FoeKind = 'pirates' | 'patrol';
-
 /** What the foe means to do next round. */
 export type Intent = 'fire' | 'brace' | 'overcharge';
-
-export type Foe = {
-  kind: FoeKind;
-  name: string;
-  /** The doctrine its ship was built to. */
-  doctrine: DoctrineId;
-  look: ShipLook;
-  fitted: Fitted;
-  hull: number;
-  maxHull: number;
-  /** Multiplies every shot: keeps foes of every build in step with their system's tier. */
-  power: number;
-  /** Multiplies its shield capacity likewise. */
-  shieldScale: number;
-  /** A wanted captain fights to the end instead of fleeing. */
-  fearless?: boolean;
-};
 
 /** One side's state in a fight, beyond the hull. */
 export type Side = {
@@ -96,13 +67,6 @@ export type BattleEvent =
   | { who: 'you' | 'foe'; kind: 'idle' };
 
 export type BattleOutcome = 'won' | 'routed' | 'fled' | 'lost';
-
-export type Loot = {
-  resource: ResourceId | null;
-  qty: number;
-  /** A module salvaged from the wreck into the hold. */
-  module?: Module;
-};
 
 export type Battle = {
   foe: Foe;
@@ -165,8 +129,6 @@ export function boardingChance(battle: Battle): number {
   );
 }
 
-const PIRATE_NAMES = ['Red Talon', 'Void Jackal', 'Rust Widow', 'Grin Reaper', 'Black Comet'];
-
 /**
  * The credits a finished battle pays: the bounty for a win (more for a boarded prize), half of it
  * when the foe was routed, nothing otherwise.
@@ -177,53 +139,8 @@ export function battlePayout(battle: Battle): number {
   return battle.outcome === 'routed' ? Math.round(battle.bounty / 2) : 0;
 }
 
-/** A foe's stats: its loadout's, with its shield scaled. */
-export function foeStats(foe: Foe): ShipStats {
-  const stats = loadoutStats({ hull: foe.look.hull, fitted: foe.fitted });
-  return { ...stats, shield: Math.round(stats.shield * foe.shieldScale), maxHull: foe.maxHull };
-}
-
-/**
- * A foe for a system of range tier `tier`, built to `doctrine`. Its build decides how it fights;
- * its strength is scaled to the tier (patrols and wanted captains hit harder).
- */
-export function makeFoe(
-  random: Random,
-  kind: FoeKind,
-  tier: number,
-  doctrine: DoctrineId,
-  name?: string,
-  menace = 1
-): Foe {
-  const k = (kind === 'patrol' ? 1.25 : 1) * menace;
-  const grade = Math.min(MAX_GRADE, tier + (menace > 1 ? 1 : 0));
-  const build = buildFor(doctrine, grade, random);
-  const stats = loadoutStats(build);
-  const armour = build.fitted.armour?.grade ?? 0;
-  const maxHull = Math.round(
-    (50 + 40 * tier) *
-      k *
-      (HULLS[build.hull].hull / 115) *
-      (1 + 0.15 * armour) *
-      random.range(0.85, 1.15)
-  );
-  // A full volley lands near the tier's norm, a little more for more guns.
-  const norm = (10 + 8 * tier) * k * (1 + 0.15 * (stats.weapons.length - 1));
-  return {
-    kind,
-    name: name ?? random.pick(PIRATE_NAMES),
-    doctrine,
-    look: build.look,
-    fitted: build.fitted,
-    hull: maxHull,
-    maxHull,
-    power: stats.attack > 0 ? norm / stats.attack : 1,
-    shieldScale: 0.8 * k,
-    fearless: menace > 1
-  };
-}
-
-const newSide = (stats: ShipStats, bonusShield = 0): Side => ({
+/** A side as it enters a fight: shields full, charge from its capacitors. */
+export const newSide = (stats: ShipStats, bonusShield = 0): Side => ({
   shield: stats.shield + bonusShield,
   maxShield: stats.shield + bonusShield,
   charge: Math.min(MAX_CHARGE, stats.startCharge),
@@ -553,82 +470,4 @@ export function battleRound(
     },
     ship: next
   };
-}
-
-/** A won fight's spoils: pirates often carry gas, and any wreck may leave a module intact. */
-function lootOf(
-  foe: Foe,
-  ship: Ship,
-  random: Random,
-  boarded = false
-): { ship: Ship; loot: Loot } | null {
-  let next = ship;
-  const loot: Loot = { resource: null, qty: 0 };
-  if (foe.kind === 'pirates' && random.chance(0.6)) {
-    // Pirates haul their region's gas: foes are built to the grade of their system's tier.
-    const grade = Math.max(0, ...Object.values(foe.fitted).map((m) => m?.grade ?? 0));
-    const tier = random.int(
-      1,
-      Math.max(1, Math.min(shipStats(ship).maxGasTier, grade + 1))
-    ) as Tier;
-    const resource: ResourceId = `${random.pick(['red', 'green', 'blue'] as const)}${tier}`;
-    const qty = Math.min(freeCargo(next), random.int(2, 8));
-    if (qty > 0) {
-      const held = next.cargo[resource] ?? 0;
-      const paid = next.paid[resource] ?? 0;
-      next = {
-        ...next,
-        cargo: { ...next.cargo, [resource]: held + qty },
-        paid: { ...next.paid, [resource]: (paid * held) / (held + qty) }
-      };
-      loot.resource = resource;
-      loot.qty = qty;
-    }
-  }
-  const salvageable = (Object.values(foe.fitted) as (Module | undefined)[]).filter(
-    (m): m is Module => !!m && m.grade > 0 && !['hold', 'tank'].includes(m.type)
-  );
-  if (
-    salvageable.length > 0 &&
-    (boarded || random.chance(0.35)) &&
-    freeCargo(next) >= MODULE_BULK
-  ) {
-    // A prize crew picks the best module aboard; a wreck leaves whatever survived.
-    const module = boarded
-      ? salvageable.reduce((best, m) => (moduleValue(m) > moduleValue(best) ? m : best))
-      : random.pick(salvageable);
-    next = { ...next, stored: [...next.stored, module] };
-    loot.module = module;
-  }
-  return loot.qty > 0 || loot.module ? { ship: next, loot } : null;
-}
-
-/** Rough damage per round one loadout deals another, after aim, cooldowns and armour. */
-function pressure(attacker: ShipStats, power: number, defender: ShipStats): number {
-  const side = newSide(defender);
-  return attacker.weapons.reduce((sum, { spec, damage }) => {
-    const chance = hitChance(spec, attacker, defender, side);
-    const hull = spec.vsHull * (1 - defender.armour * (1 - spec.pierce));
-    const shield = defender.shield > 0 ? spec.vsShield / defender.shieldTaken[spec.type] : hull;
-    return sum + (damage * power * chance * (hull + shield)) / 2 / (spec.cooldown + 1);
-  }, 0);
-}
-
-export type Verdict = 'favourable' | 'even' | 'risky' | 'deadly';
-
-/**
- * How a fight against `foe` should go: rounds each side needs to wear the other down, and a
- * verdict. The radar's scan before the fight shows it.
- */
-export function matchup(ship: Ship, foe: Foe): { verdict: Verdict; yours: number; theirs: number } {
-  const mine = shipStats(ship);
-  const theirs = foeStats(foe);
-  const yours = (foe.hull + theirs.shield) / Math.max(1, pressure(mine, 1, theirs));
-  const them = (ship.hull + mine.shield) / Math.max(1, pressure(theirs, foe.power, mine));
-  const ratio = them / yours;
-  // Thresholds measured by playing thousands of fights: the rough estimate above flatters the
-  // captain, so a fight is only even when it seems to favour them about twofold.
-  const verdict: Verdict =
-    ratio >= 3.5 ? 'favourable' : ratio >= 1.5 ? 'even' : ratio >= 1 ? 'risky' : 'deadly';
-  return { verdict, yours: Math.ceil(yours), theirs: Math.ceil(them) };
 }

@@ -1,7 +1,9 @@
 import { slotKindOf, slotsOf, type SlotId } from '../ship/hulls';
 import type { Module, SlotKind, WeaponSpec } from '../ship/modules';
 import type { ShipStats } from '../ship/ship';
-import type { Foe } from './combat';
+import { hitChance, newSide } from './combat';
+import { foeStats, type Foe } from './foes';
+import { shipStats, type Ship } from '../ship/ship';
 
 /**
  * What the captain can read of a fight before shooting: the foe's modules, as far as the radar
@@ -32,6 +34,43 @@ export const radarRead = (foe: Foe, intel: number): ScannedSlot[] =>
  * stand (`shieldLeft` > 0), else against its armoured hull. Above 1 it suits the target.
  */
 export function weaponEdge(spec: WeaponSpec, target: ShipStats, shieldLeft: number): number {
-  if (target.shield > 0 && shieldLeft > 0) return spec.vsShield / target.shieldTaken[spec.type];
-  return spec.vsHull * (1 - target.armour * (1 - spec.pierce));
+  return target.shield > 0 && shieldLeft > 0 ? shieldEdge(spec, target) : hullEdge(spec, target);
+}
+
+/** How well a weapon wears down the target's armoured hull, 1 being plain. */
+const hullEdge = (spec: WeaponSpec, target: ShipStats): number =>
+  spec.vsHull * (1 - target.armour * (1 - spec.pierce));
+
+/** How well a weapon drains the target's shields, 1 being plain. */
+const shieldEdge = (spec: WeaponSpec, target: ShipStats): number =>
+  spec.vsShield / target.shieldTaken[spec.type];
+
+/** Rough damage per round one loadout deals another, after aim, cooldowns and armour. */
+function pressure(attacker: ShipStats, power: number, defender: ShipStats): number {
+  const side = newSide(defender);
+  return attacker.weapons.reduce((sum, { spec, damage }) => {
+    const chance = hitChance(spec, attacker, defender, side);
+    const hull = hullEdge(spec, defender);
+    const shield = defender.shield > 0 ? shieldEdge(spec, defender) : hull;
+    return sum + (damage * power * chance * (hull + shield)) / 2 / (spec.cooldown + 1);
+  }, 0);
+}
+
+export type Verdict = 'favourable' | 'even' | 'risky' | 'deadly';
+
+/**
+ * How a fight against `foe` should go: rounds each side needs to wear the other down, and a
+ * verdict. The radar's scan before the fight shows it.
+ */
+export function matchup(ship: Ship, foe: Foe): { verdict: Verdict; yours: number; theirs: number } {
+  const mine = shipStats(ship);
+  const theirs = foeStats(foe);
+  const yours = (foe.hull + theirs.shield) / Math.max(1, pressure(mine, 1, theirs));
+  const them = (ship.hull + mine.shield) / Math.max(1, pressure(theirs, foe.power, mine));
+  const ratio = them / yours;
+  // Thresholds measured by playing thousands of fights: the rough estimate above flatters the
+  // captain, so a fight is only even when it seems to favour them about twofold.
+  const verdict: Verdict =
+    ratio >= 3.5 ? 'favourable' : ratio >= 1.5 ? 'even' : ratio >= 1 ? 'risky' : 'deadly';
+  return { verdict, yours: Math.ceil(yours), theirs: Math.ceil(them) };
 }

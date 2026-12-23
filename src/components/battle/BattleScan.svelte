@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Foe } from '../../domain/travel/combat';
+  import type { Foe } from '../../domain/travel/foes';
   import { radarRead } from '../../domain/travel/intel';
   import { moduleName } from '../../domain/ship/modules';
   import ModuleIcon from '../ModuleIcon.svelte';

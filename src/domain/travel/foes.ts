@@ -1,0 +1,75 @@
+import type { Random } from '../../core/random';
+import type { ShipLook } from '../ship/appearance';
+import { buildFor, type DoctrineId } from '../ship/doctrines';
+import { HULLS } from '../ship/hulls';
+import { MAX_GRADE } from '../ship/modules';
+import { loadoutStats, type Fitted, type ShipStats } from '../ship/ship';
+
+/** The ships the captain fights: pirates and patrols, built to a doctrine and scaled to a tier. */
+
+export type FoeKind = 'pirates' | 'patrol';
+
+export type Foe = {
+  kind: FoeKind;
+  name: string;
+  /** The doctrine its ship was built to. */
+  doctrine: DoctrineId;
+  look: ShipLook;
+  fitted: Fitted;
+  hull: number;
+  maxHull: number;
+  /** Multiplies every shot: keeps foes of every build in step with their system's tier. */
+  power: number;
+  /** Multiplies its shield capacity likewise. */
+  shieldScale: number;
+  /** A wanted captain fights to the end instead of fleeing. */
+  fearless?: boolean;
+};
+
+const PIRATE_NAMES = ['Red Talon', 'Void Jackal', 'Rust Widow', 'Grin Reaper', 'Black Comet'];
+
+/** A foe's stats: its loadout's, with its shield scaled. */
+export function foeStats(foe: Foe): ShipStats {
+  const stats = loadoutStats({ hull: foe.look.hull, fitted: foe.fitted });
+  return { ...stats, shield: Math.round(stats.shield * foe.shieldScale), maxHull: foe.maxHull };
+}
+
+/**
+ * A foe for a system of range tier `tier`, built to `doctrine`. Its build decides how it fights;
+ * its strength is scaled to the tier (patrols and wanted captains hit harder).
+ */
+export function makeFoe(
+  random: Random,
+  kind: FoeKind,
+  tier: number,
+  doctrine: DoctrineId,
+  name?: string,
+  menace = 1
+): Foe {
+  const k = (kind === 'patrol' ? 1.25 : 1) * menace;
+  const grade = Math.min(MAX_GRADE, tier + (menace > 1 ? 1 : 0));
+  const build = buildFor(doctrine, grade, random);
+  const stats = loadoutStats(build);
+  const armour = build.fitted.armour?.grade ?? 0;
+  const maxHull = Math.round(
+    (50 + 40 * tier) *
+      k *
+      (HULLS[build.hull].hull / 115) *
+      (1 + 0.15 * armour) *
+      random.range(0.85, 1.15)
+  );
+  // A full volley lands near the tier's norm, a little more for more guns.
+  const norm = (10 + 8 * tier) * k * (1 + 0.15 * (stats.weapons.length - 1));
+  return {
+    kind,
+    name: name ?? random.pick(PIRATE_NAMES),
+    doctrine,
+    look: build.look,
+    fitted: build.fitted,
+    hull: maxHull,
+    maxHull,
+    power: stats.attack > 0 ? norm / stats.attack : 1,
+    shieldScale: 0.8 * k,
+    fearless: menace > 1
+  };
+}

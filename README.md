@@ -257,10 +257,11 @@ played out in the world.
   per jump, their store, upgrades and collection.
 - `career/career.ts`: the captain's career: lifetime stats, the three goal tracks. Depends on no other slice: the controller feeds it.
 - `travel/caches.ts`: salvage caches: where they lie on each visit and what collecting one gives.
-- `travel/combat.ts`: space battles between loadouts: foes built to doctrines, hit chances and
-  damage types (`landShot`), the round (your action, the foe's answer), loot, payout,
-  `matchup` odds. `travel/intel.ts`: what the radar reads of a foe, and how well a weapon suits
-  the target.
+- `travel/combat.ts`: space battles between loadouts: hit chances and damage types
+  (`landShot`), the round (your action, the foe's answer), boarding and the payout.
+  `travel/foes.ts`: the ships fought, built to a doctrine and scaled to a tier.
+  `travel/loot.ts`: what a won fight brings aboard. `travel/intel.ts`: what the radar reads of a
+  foe, how well a weapon suits the target, and the `matchup` odds before a fight.
 - `travel/singularities.ts`: diving into black holes: how long it takes, what it costs.
 - `travel/bounties.ts`: wanted pirate captains: which settlement posts one, where they hide,
   the reward and the deadline.

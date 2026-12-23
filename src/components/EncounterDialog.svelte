@@ -2,7 +2,7 @@
   import type { GameController } from '../app/gameController';
   import type { Encounter } from '../domain/travel/encounters';
   import { RESOURCES } from '../domain/economy/resources';
-  import type { Foe } from '../domain/travel/combat';
+  import type { Foe } from '../domain/travel/foes';
   import type { Ship, ShipStats } from '../domain/ship/ship';
   import FoeScan from './FoeScan.svelte';
 
