@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createRandom } from '../../core/random';
 import { createShip, shipStats, type Fitted, type Ship } from '../ship/ship';
 import { DOCTRINE_IDS, buildFor } from '../ship/doctrines';
-import { WEAPONS } from '../ship/modules';
+import { WEAPONS } from '../ship/armaments';
 import {
   battlePayout,
   BOARDING_BONUS,

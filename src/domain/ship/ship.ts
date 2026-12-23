@@ -5,28 +5,29 @@ import { HULLS, slotKindOf, slotsOf, type SlotId } from './hulls';
 import {
   ARMOUR_PER_GRADE,
   critAt,
-  DAMAGE_TYPES,
   DRIVE_DODGE,
   DRIVE_ESCAPE,
+  afterburnerDodgeAt,
+  afterburnerEscapeAt,
+  droneJumpRepairAt,
   dronesAt,
+  overchargeAt,
+  startChargeAt,
+  targetingAimAt,
   ecmAt,
   holdCapacityAt,
   interceptAt,
   jumpRangeAt,
-  MODULE_BULK,
   PLATING_HULL,
   podCapacityAt,
   SCANNER_AIM,
-  sensorRangeAt,
-  SHIELDS,
-  WEAPONS,
-  type CoreKind,
-  type DamageType,
-  type Module,
-  type WeaponSpec
-} from './modules';
+  sensorRangeAt
+} from './moduleStats';
+import { DAMAGE_TYPES, MODULE_BULK, type CoreKind, type DamageType, type Module } from './modules';
+import { SHIELDS, WEAPONS, type WeaponSpec } from './armaments';
 
-export { MAX_GRADE, jumpRangeAt, sensorRangeAt } from './modules';
+export { MAX_GRADE } from './modules';
+export { jumpRangeAt, sensorRangeAt } from './moduleStats';
 export type { SlotId } from './hulls';
 
 /** The modules fitted in a hull's slots; core slots always hold one. */
@@ -171,20 +172,20 @@ export function loadoutStats({ hull, fitted }: Loadout): ShipStats {
         break;
       case 'drones':
         stats.repair += dronesAt(g);
-        stats.jumpRepair += 2 * g;
+        stats.jumpRepair += droneJumpRepairAt(g);
         break;
       case 'targeting':
-        stats.aim += 0.03 + 0.015 * g;
+        stats.aim += targetingAimAt(g);
         stats.crit += critAt(g);
         stats.calledShots = true;
         break;
       case 'capacitor':
-        stats.startCharge = Math.max(stats.startCharge, g >= 3 ? 2 : 1);
-        stats.overcharge += 0.12 * g;
+        stats.startCharge = Math.max(stats.startCharge, startChargeAt(g));
+        stats.overcharge += overchargeAt(g);
         break;
       case 'afterburner':
-        stats.dodge += 0.03 + 0.015 * g;
-        stats.escape += 0.1 + 0.04 * g;
+        stats.dodge += afterburnerDodgeAt(g);
+        stats.escape += afterburnerEscapeAt(g);
         break;
       case 'cargoPod':
         stats.cargoCapacity += podCapacityAt(g);

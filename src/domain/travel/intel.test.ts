@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createRandom } from '../../core/random';
-import { WEAPONS } from '../ship/modules';
+import { WEAPONS } from '../ship/armaments';
 import { foeStats, makeFoe } from './foes';
 import { radarRead, weaponEdge } from './intel';
 

@@ -1,5 +1,6 @@
 import { slotKindOf, slotsOf, type SlotId } from '../ship/hulls';
-import type { Module, SlotKind, WeaponSpec } from '../ship/modules';
+import type { Module, SlotKind } from '../ship/modules';
+import type { WeaponSpec } from '../ship/armaments';
 import type { ShipStats } from '../ship/ship';
 import { hitChance, newSide } from './combat';
 import { foeStats, type Foe } from './foes';

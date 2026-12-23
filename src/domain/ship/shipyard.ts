@@ -8,7 +8,6 @@ import {
   MODULES,
   MODULE_BULK,
   MODULE_TYPES,
-  moduleFacts,
   moduleName,
   moduleValue,
   RESALE,
@@ -17,6 +16,7 @@ import {
   type Module,
   type ModuleType
 } from './modules';
+import { moduleFacts } from './moduleStats';
 import { DOCTRINES, type DoctrineId } from './doctrines';
 import { bestSlotFor, changeHull, installModule } from './fitting';
 import { coreGrade, freeCargo, shipStats, statChanges, type Ship, type ShipResult } from './ship';

@@ -225,7 +225,8 @@ played out in the world.
   prices derived from it.
 - `ship/ship.ts`: ship state (fitted and stored modules) and the stats a loadout adds up to
   (`loadoutStats`, shared with foes). `ship/modules.ts`: module types, names, prices, damage
-  types, weapon and shield specs. `ship/hulls.ts`: hull frames (stats, slot layout) and refit
+  types. `ship/armaments.ts`: weapon and shield specs. `ship/moduleStats.ts`: what each module
+  does per grade, and the facts shipyard cards show. `ship/hulls.ts`: hull frames (stats, slot layout) and refit
   costs. `ship/fitting.ts`: moving modules between slots and the hold, hull swaps.
   `ship/doctrines.ts`: how each power builds warships (`buildFor`).
   `ship/appearance.ts`: hull shape ids and paint swatches. `ship/shipyard.ts`:

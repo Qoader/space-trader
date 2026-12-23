@@ -1,13 +1,8 @@
 <script lang="ts">
   import type { GameController } from '../../app/gameController';
   import { slotKindOf, type SlotId } from '../../domain/ship/hulls';
-  import {
-    isCoreKind,
-    MODULES,
-    moduleFacts,
-    moduleName,
-    SLOT_KIND_NAMES
-  } from '../../domain/ship/modules';
+  import { isCoreKind, MODULES, moduleName, SLOT_KIND_NAMES } from '../../domain/ship/modules';
+  import { moduleFacts } from '../../domain/ship/moduleStats';
   import { shipStats, statChanges, type Ship, type ShipStats } from '../../domain/ship/ship';
   import { fitModule } from '../../domain/ship/fitting';
   import ModuleIcon, { GRADE_COLORS, GRADE_NAMES } from '../ModuleIcon.svelte';
