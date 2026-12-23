@@ -100,7 +100,8 @@ function rollEncounter(random: Random, ship: Ship, system: StarSystem, law: Law)
   const patrolled = law === 'patrolled';
   const rest = patrolled ? roll : (roll - pirates) / (1 - pirates);
   if (rest < (patrolled ? 0.55 : 0.36)) {
-    const tier = random.int(1, stats.maxGasTier) as Tier;
+    // A derelict carries the region's gas, never richer than its markets sell.
+    const tier = random.int(1, Math.max(1, Math.min(stats.maxGasTier, system.tier + 1))) as Tier;
     const colour = random.chance(0.5)
       ? producedColour(system.economy)
       : random.pick(['red', 'green', 'blue'] as const);

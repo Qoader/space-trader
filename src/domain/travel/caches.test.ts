@@ -3,6 +3,9 @@ import { createShip } from '../ship/ship';
 import { generateGalaxy, startingPlanet } from '../world/galaxy';
 import { outermostPlanet } from '../world/system';
 import { cachesFor, collectCache } from './caches';
+import { RESOURCES } from '../economy/resources';
+
+const tank5 = { type: 'tank' as const, grade: 5 };
 
 describe('salvage caches', () => {
   it('scatters a few caches, never at the arrival body, the same for the same visit', () => {
@@ -16,6 +19,15 @@ describe('salvage caches', () => {
       expect(new Set(caches.map((c) => c.planetId)).size).toBe(caches.length);
       expect(cachesFor(1, system, visit, ship)).toEqual(caches);
     }
+  });
+
+  it('holds gas no richer than the region sells, whatever the ship can carry', () => {
+    const galaxy = generateGalaxy(1);
+    const { system } = startingPlanet(galaxy);
+    const tanker = { ...createShip(), fitted: { ...createShip().fitted, containment: tank5 } };
+    for (let visit = 0; visit < 60; visit++)
+      for (const cache of cachesFor(1, system, visit, tanker))
+        if (cache.kind === 'gas') expect(RESOURCES[cache.resource].tier).toBe(system.tier + 1);
   });
 
   it('pays credits, or hauls free gas up to the free space', () => {

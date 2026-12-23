@@ -25,7 +25,8 @@ export function cachesFor(seed: number, system: StarSystem, visit: number, ship:
   const spots = systemBodies(system).filter((b) => b.id !== arrival);
   const count = Math.min(spots.length, inhabited(system) ? random.int(0, 1) : random.int(1, 3));
   const scale = tierMultiplier(Math.min(5, system.tier + 1) as Tier);
-  const maxTier = shipStats(ship).maxGasTier;
+  // Gas no richer than the region's own: one tier above its range tier, as its markets sell.
+  const maxTier = Math.min(shipStats(ship).maxGasTier, system.tier + 1);
   const caches: Cache[] = [];
   for (let i = 0; i < count; i++) {
     const [spot] = spots.splice(random.int(0, spots.length - 1), 1);
