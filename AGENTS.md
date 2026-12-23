@@ -264,7 +264,7 @@ jumps)`) like contracts, and cleared on arrival. Seeds 3, 4, 10, 11 start with t
 - Without `?seed=`, the app loads and saves its game in localStorage (`src/platform/session.ts`). E2E
   tests that rely on a known galaxy pin the seed; Playwright gives every test a fresh context, so
   a test without a seed starts with nothing saved.
-- New saved state with a sensible default gets a migration in `MIGRATIONS` (`app/save.ts`) along
+- New saved state with a sensible default gets a migration in `MIGRATIONS` (`app/saveMigrations.ts`) along
   with the `SAVE_VERSION` bump, so players keep their game; a plain bump discards every save.
 - Arriving in a territory not in `state.contacts` pays `firstContactReward` (a `contact` fx), so
   unit tests that jump into a new power's space gain credits. The start faction is contacted.
