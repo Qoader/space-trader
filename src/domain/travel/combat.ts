@@ -555,7 +555,12 @@ function lootOf(
   let next = ship;
   const loot: Loot = { resource: null, qty: 0 };
   if (foe.kind === 'pirates' && random.chance(0.6)) {
-    const tier = random.int(1, shipStats(ship).maxGasTier) as Tier;
+    // Pirates haul their region's gas: foes are built to the grade of their system's tier.
+    const grade = Math.max(0, ...Object.values(foe.fitted).map((m) => m?.grade ?? 0));
+    const tier = random.int(
+      1,
+      Math.max(1, Math.min(shipStats(ship).maxGasTier, grade + 1))
+    ) as Tier;
     const resource: ResourceId = `${random.pick(['red', 'green', 'blue'] as const)}${tier}`;
     const qty = Math.min(freeCargo(next), random.int(2, 8));
     if (qty > 0) {
