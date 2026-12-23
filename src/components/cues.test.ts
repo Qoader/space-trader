@@ -46,6 +46,10 @@ describe('gauge cues', () => {
       expect(heavy[0]!.strength).toBeGreaterThan(light[0]!.strength);
     expect(cuesBetween(base, { ...base, hull: 50, inBattle: true })).toEqual([]);
     expect(cuesBetween(base, { ...base, hull: 120 })).toEqual([]);
+    // Towed after the hull gave out: the hull reads higher, but it was the worst hit.
+    expect(
+      cuesBetween({ ...base, hull: 5 }, { ...base, hull: 25, fx: [{ id: 1, kind: 'wrecked' }] })
+    ).toEqual([{ kind: 'hull', strength: 1 }]);
   });
 
   it('drops motes of the gas colour, and of modules, into the hold', () => {

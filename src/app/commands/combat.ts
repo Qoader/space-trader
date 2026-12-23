@@ -130,6 +130,7 @@ export function combatCommands(ctx: CommandContext) {
       const hullBefore = state.ship.hull;
       state.ship = result.ship;
       if (!result.rescued) ctx.weathered(hullBefore);
+      else ctx.fx({ kind: 'wrecked' });
       state.encounter = null;
       ctx.fx({ kind: 'notice', tone: result.tone, title: result.title, detail: result.detail });
       if (paidInFull) ctx.shiftReputation(met.factionId, 6);

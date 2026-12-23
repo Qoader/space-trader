@@ -20,6 +20,16 @@ describe('hull flash', () => {
     expect(ship.tint).toBe(0xffffff);
   });
 
+  it('flashes for a wreck, though the tow leaves the hull higher', () => {
+    const { state } = createGameController({ seed: 1 });
+    const flash = createHullFlash(state);
+    const ship = fakeShip();
+    flash.apply(ship, 0.016);
+    state.fx = [...state.fx, { id: 999, kind: 'wrecked' }];
+    flash.apply(ship, 0.016);
+    expect(ship.tint).not.toBe(0xffffff);
+  });
+
   it('stays quiet for damage taken in a fight', () => {
     const { state } = createGameController({ seed: 1 });
     const flash = createHullFlash(state);

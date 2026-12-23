@@ -38,6 +38,8 @@ export function createEventBursts(state: GameState, particles: Particles) {
         particles.burst(at, { count: 8, colors: [0xe9c46a], speed: px(80), life: 0.7 });
       else if (event.kind === 'goal' || event.kind === 'contract')
         particles.burst(at, { count: 16, colors: [0xe9c46a, 0xe6e9f0], speed: px(140), life: 1 });
+      else if (event.kind === 'wrecked')
+        particles.burst(at, { count: 30, colors: [0xff5a6a, 0xffb27a], speed: px(220), life: 0.9 });
       else if (event.kind === 'notice' && event.tone === 'bad')
         particles.burst(at, { count: 10, colors: [0xff7a85], speed: px(110), life: 0.6 });
     }

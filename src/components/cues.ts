@@ -66,8 +66,12 @@ export function cuesBetween(prev: Gauges, next: Gauges): Cue[] {
   if (credits !== 0)
     cues.push({ kind: 'credits', up: credits > 0, motes: motesFor(credits, prev.credits) });
 
+  const seen = prev.fx.at(-1)?.id ?? 0;
+  const fresh = next.fx.filter((e) => e.id > seen);
   const lost = prev.hull - next.hull;
-  if (lost > 0 && !next.inBattle && next.maxHull === prev.maxHull)
+  // A wreck reads as a full hit, though the tow leaves the hull higher than it was.
+  if (fresh.some((e) => e.kind === 'wrecked')) cues.push({ kind: 'hull', strength: 1 });
+  else if (lost > 0 && !next.inBattle && next.maxHull === prev.maxHull)
     cues.push({ kind: 'hull', strength: clamp(0.4 + (3 * lost) / next.maxHull, 0.4, 1) });
 
   const loads: Load[] = [];
@@ -81,9 +85,8 @@ export function cuesBetween(prev: Gauges, next: Gauges): Cue[] {
     loads.push({ resource: null, color: MODULE_MOTE, motes: Math.min(4, modules + 1) });
   if (loads.length > 0) cues.push({ kind: 'hold', loads: capLoads(loads) });
 
-  const seen = prev.fx.at(-1)?.id ?? 0;
-  const favours = next.fx.filter(
-    (e): e is Extract<FxEvent, { kind: 'favour' }> => e.kind === 'favour' && e.id > seen
+  const favours = fresh.filter(
+    (e): e is Extract<FxEvent, { kind: 'favour' }> => e.kind === 'favour'
   );
   // Both at once (a deed that pleases one power and angers its enemy) shows as a gain.
   const felt = favours.find((e) => e.up) ?? favours[0];

@@ -167,3 +167,23 @@ describe('bounties in play', () => {
     expect(controller.state.career.stats.bounties).toBe(1);
   });
 });
+
+describe('wrecks outside battle', () => {
+  it('queues a wreck when a storm breaks the hull, though the tow leaves it higher', () => {
+    const controller = createGameController({ seed: 1 });
+    controller.state.ship = { ...controller.state.ship, hull: 1 };
+    controller.state.encounter = { kind: 'storm', damage: 30 };
+    controller.state.fx = [];
+    controller.resolveEncounter('accept');
+    expect(controller.state.ship.hull).toBeGreaterThan(1);
+    expect(controller.state.fx.some((e) => e.kind === 'wrecked')).toBe(true);
+  });
+
+  it('queues no wreck for a storm the hull rides out', () => {
+    const controller = createGameController({ seed: 1 });
+    controller.state.encounter = { kind: 'storm', damage: 10 };
+    controller.state.fx = [];
+    controller.resolveEncounter('accept');
+    expect(controller.state.fx.some((e) => e.kind === 'wrecked')).toBe(false);
+  });
+});

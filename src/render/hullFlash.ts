@@ -12,15 +12,19 @@ const HIT_COLOR = 0xff5a6a;
  */
 export function createHullFlash(state: GameState) {
   let lastHull = state.ship.hull;
+  let lastFx = state.fx.at(-1)?.id ?? 0;
   let left = 0;
   let strength = 0;
 
   /** Notices a hit, then tints and shakes `ship` (already positioned for this frame). */
   function apply(ship: Container, dt: number) {
     const hull = state.ship.hull;
-    if (hull < lastHull && !state.battle) {
+    // A wreck counts in full: the tow leaves the hull higher than the blow did.
+    const wrecked = state.fx.some((e) => e.id > lastFx && e.kind === 'wrecked');
+    lastFx = Math.max(lastFx, state.fx.at(-1)?.id ?? 0);
+    if (wrecked || (hull < lastHull && !state.battle)) {
       left = FLASH_SECONDS;
-      strength = Math.min(1, 0.5 + (lastHull - hull) / 20);
+      strength = wrecked ? 1 : Math.min(1, 0.5 + (lastHull - hull) / 20);
     }
     lastHull = hull;
     if (left <= 0) {

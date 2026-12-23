@@ -49,6 +49,8 @@ export type FxEvent = { id: number } & (
    * that faction's, in reputation points.
    */
   | { kind: 'favour'; faction: Faction; up: boolean; change: number }
+  /** The hull gave out outside battle and the ship was towed (its hull then reads higher). */
+  | { kind: 'wrecked' }
   | { kind: 'territory'; faction: Faction | null; standing: Standing | null }
   | { kind: 'seized'; faction: Faction; holdings: Holding[]; value: number }
   | { kind: 'contact'; faction: Faction; credits: number }

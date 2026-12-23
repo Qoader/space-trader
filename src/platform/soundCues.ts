@@ -9,6 +9,7 @@ export type Cue = [SoundName, number?];
 export function soundOf(event: FxEvent): Cue | null {
   switch (event.kind) {
     case 'favour':
+    case 'wrecked':
       return null;
     case 'sale':
       return event.profit > 0 ? ['coin', event.profit / 50] : ['loss'];
