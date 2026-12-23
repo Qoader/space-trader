@@ -44,6 +44,25 @@ pnpm test:e2e      # Playwright; also runs in CI
   a refactor means generation changed by accident. After a deliberate change, bump
   `GENERATOR_VERSION` and record the new digests (the failure prints them).
 
+## Balance
+
+- Gas is worth ten times more per tier, so every price and reward must grow about tenfold per
+  tier or grade too (modules, advanced hulls, gifts, fines, bounties, stakes, outposts). Anything
+  that grows slower is pocket change a tier later. `src/app/balance.test.ts` pins these rules.
+- Passive income stays far below its price: a stake pays 0.1 % of its cost per jump, an outpost
+  takes 75–135 jumps of its own output to pay back. Don't shorten these without a reason.
+- Free gas (caches, derelicts, pirate wrecks) is capped at the region's tier (range tier + 1),
+  never the ship's tank grade, or a big tank turns tier-0 space into a tier-5 mine.
+- Standing and trader XP from sales are proportional to profit at the market's price scale, so
+  splitting a sale into single units earns nothing extra. Keep new per-action rewards volume-based.
+- A system buys its own produced colour at `GLUT_SPREAD` (below any refinery's price), so there is
+  no buy-low-sell-high inside one system.
+- To measure balance, play the game with a throwaway bot in a vitest file: drive the controller
+  (`speedMultiplier: 1000`, tick flights until orbiting, `tick(JUMP_SECONDS + 0.1)` for jumps,
+  resolve encounters and battles before acting) and write credits per jump to a file outside the
+  repo. A simple greedy trader earns ~200 cr/jump at tier 1; a bot must repair and seek shipyards
+  or it stalls and tells you nothing.
+
 ## Toolchain
 
 - Node comes from nvm: `source ~/.nvm/nvm.sh && nvm use 26`. `pnpm test:unit` fails at once
