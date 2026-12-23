@@ -54,7 +54,8 @@ export function bountyOffered(
   const to = random.pick(candidates);
   const hops = Math.max(1, Math.ceil(distance(from.position, to.position) / range));
   const menace = random.range(1.2, 1.6);
-  const scale = 1 + to.tier;
+  // Rewards follow the gas prices of the hideout's tier, like ordinary pirates' bounties.
+  const scale = 10 ** to.tier;
   return {
     id: `${stationId}:${visit}:bounty`,
     target: `${random.pick(NAMES)} ${random.pick(EPITHETS)}`,

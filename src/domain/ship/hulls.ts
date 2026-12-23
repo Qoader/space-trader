@@ -72,7 +72,7 @@ export const HULLS: Record<HullId, HullFrame> = {
   saucer: {
     id: 'saucer',
     name: 'Saucer',
-    price: 1200,
+    price: 12_000,
     role: 'Bulwark',
     blurb: 'Two shield emitters and a utility bay: built to outlast.',
     hull: 110,
@@ -86,7 +86,7 @@ export const HULLS: Record<HullId, HullFrame> = {
   twin: {
     id: 'twin',
     name: 'Twin',
-    price: 1500,
+    price: 150_000,
     role: 'Gunship',
     blurb: 'Three hardpoints on a heavy frame.',
     hull: 160,
@@ -100,7 +100,7 @@ export const HULLS: Record<HullId, HullFrame> = {
   corsair: {
     id: 'corsair',
     name: 'Corsair',
-    price: 1000,
+    price: 10_000,
     role: 'Hunter',
     blurb: 'Forward-swept and fast: twin guns and two utility bays, but no shield.',
     hull: 105,
@@ -114,7 +114,7 @@ export const HULLS: Record<HullId, HullFrame> = {
   bastion: {
     id: 'bastion',
     name: 'Bastion',
-    price: 4200,
+    price: 4_000_000,
     role: 'Dreadnought',
     blurb: 'A fortress that flies: three guns, two shields, two bays, and no dodge at all.',
     hull: 220,

@@ -260,8 +260,11 @@ export function moduleName({ type, grade }: Module): string {
   return `${name} Mk ${MARKS[grade] ?? grade}`;
 }
 
-/** Price of a module of `grade` before its type's factor: doubles with each grade. */
-export const basePartPrice = (grade: number): number => 400 * Math.pow(2, grade - 1);
+/**
+ * Price of a module of `grade` before its type's factor: tenfold with each grade, like the gas of
+ * the tier it opens, so every grade costs about as many jumps of trading at the tier before.
+ */
+export const basePartPrice = (grade: number): number => 400 * Math.pow(10, grade - 1);
 
 /** What a shipyard asks for a module before its own price factor; stock modules are worthless. */
 export const moduleValue = ({ type, grade }: Module): number =>

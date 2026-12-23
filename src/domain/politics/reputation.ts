@@ -58,8 +58,8 @@ export const nextStanding = (standing: Standing): Standing | null =>
 export const reputationWith = (reputation: Reputation, factionId: string): number =>
   reputation[factionId] ?? 0;
 
-/** What lifting a ban costs: a fine scaled by how rich the faction's space is. */
-export const amnestyFee = (tier: number): number => Math.round((250 * 3 ** tier) / 50) * 50;
+/** What lifting a ban costs: a fine scaled, like the gas, by how rich the faction's space is. */
+export const amnestyFee = (tier: number): number => Math.round((250 * 10 ** tier) / 50) * 50;
 
 export type ReputationChange = { faction: Faction; from: number; to: number };
 
@@ -123,4 +123,4 @@ export const GIFT_GAIN = 4;
  * so gifts open doors but never replace deeds.
  */
 export const giftCost = (tier: number, reputation: number): number =>
-  Math.round((250 * 2.4 ** tier * (1 + Math.max(0, reputation) / 20)) / 10) * 10;
+  Math.round((250 * 10 ** tier * (1 + Math.max(0, reputation) / 20)) / 10) * 10;
