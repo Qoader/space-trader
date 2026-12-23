@@ -6,7 +6,8 @@ import { systemBodies, outermostPlanet, type StarSystem } from '../world/system'
 /**
  * Salvage caches: drifting pods left at some planets and moons of a system, found anew on each
  * visit. Flying to a cache's body collects it. Empty systems hold more, so even a system with
- * nobody to trade with is worth a quick sweep before jumping on.
+ * nobody to trade with is worth a quick sweep before jumping on; but a sweep pays well under what
+ * trading in the region does, so hopping between empty systems is no living.
  */
 export type Cache = { planetId: string } & (
   { kind: 'credits'; amount: number } | { kind: 'gas'; resource: ResourceId; qty: number }
@@ -23,7 +24,7 @@ export function cachesFor(seed: number, system: StarSystem, visit: number, ship:
   const random = createRandom(hashSeed(seed, 'caches', system.id, visit));
   const arrival = outermostPlanet(system).id;
   const spots = systemBodies(system).filter((b) => b.id !== arrival);
-  const count = Math.min(spots.length, inhabited(system) ? random.int(0, 1) : random.int(1, 3));
+  const count = Math.min(spots.length, inhabited(system) ? random.int(0, 1) : random.int(0, 2));
   const scale = tierMultiplier(Math.min(5, system.tier + 1) as Tier);
   // Gas no richer than the region's own: one tier above its range tier, as its markets sell.
   const maxTier = Math.min(shipStats(ship).maxGasTier, system.tier + 1);
@@ -36,7 +37,7 @@ export function cachesFor(seed: number, system: StarSystem, visit: number, ship:
       caches.push({
         planetId,
         kind: 'credits',
-        amount: Math.round((random.range(25, 70) * scale) / 5) * 5
+        amount: Math.round((random.range(15, 40) * scale) / 5) * 5
       });
     } else {
       const tier = random.int(1, maxTier) as Tier;
@@ -44,7 +45,7 @@ export function cachesFor(seed: number, system: StarSystem, visit: number, ship:
         planetId,
         kind: 'gas',
         resource: `${random.pick(GAS_COLOURS)}${tier}`,
-        qty: random.int(2, 5)
+        qty: random.int(1, 3)
       });
     }
   }
