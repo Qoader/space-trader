@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+  import { cssColor } from '../core/color';
   import type { GameController } from '../app/gameController';
   import type { GameSnapshot } from '../app/snapshot';
   import CareerPanel from './CareerPanel.svelte';
@@ -23,6 +25,20 @@
   } = $props();
 
   let careerOpen = $state(false);
+
+  // Standing that moved leaves a fading hairline under the title once its diamonds land: the
+  // faction's colour for a gain (which wins over a loss in the same moment), red for a loss.
+  let favourTrace = $state({ n: 0, color: 'var(--good)' });
+  let seenFx = untrack(() => snapshot.fx.at(-1)?.id ?? 0);
+  $effect(() => {
+    const fresh = snapshot.fx.filter((e) => e.id > seenFx);
+    seenFx = Math.max(seenFx, snapshot.fx.at(-1)?.id ?? 0);
+    const favours = fresh.filter((e) => e.kind === 'favour');
+    const felt = favours.find((e) => e.up) ?? favours[0];
+    if (!felt) return;
+    const color = felt.up ? cssColor(felt.faction.color) : 'var(--bad)';
+    setTimeout(() => (favourTrace = { n: untrack(() => favourTrace.n) + 1, color }), 700);
+  });
 </script>
 
 <header class="hud">
@@ -49,6 +65,11 @@
       {:else if !snapshot.faction && snapshot.space.kind === 'independent'}
         <span class="standing standing-hostile" data-testid="space">Lawless</span>
       {/if}
+      {#key favourTrace.n}
+        {#if favourTrace.n > 0}
+          <i class="trace" style:--tone={favourTrace.color} aria-hidden="true"></i>
+        {/if}
+      {/key}
     </h1>
     <nav class="menu" aria-label="Menu">
       <button aria-label="Ship and cargo" onclick={onOpenShip}>Ship</button>
@@ -124,6 +145,9 @@
     letter-spacing: 0.14em;
     text-transform: uppercase;
     white-space: nowrap;
+  }
+  h1 {
+    position: relative;
   }
   h1 > span:first-of-type {
     overflow: hidden;

@@ -142,25 +142,6 @@
   .readouts > div {
     position: relative;
   }
-  .trace {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -4px;
-    height: 1px;
-    background: var(--tone);
-    transform-origin: left center;
-    animation: trace 2.8s ease-in forwards;
-  }
-  @keyframes trace {
-    0% {
-      opacity: 0.9;
-    }
-    100% {
-      opacity: 0;
-      transform: scaleX(0.4);
-    }
-  }
   dt {
     color: var(--faint);
     font-size: 0.62rem;

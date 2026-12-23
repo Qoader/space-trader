@@ -259,6 +259,31 @@ dialog section:first-of-type h3 {
   }
 }
 
+/*
+ * A hairline under a figure that just changed, in the change's colour (`--tone`), fading over a
+ * few seconds: a glance a moment late still catches what moved. Its parent is positioned.
+ */
+.trace {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 1px;
+  background: var(--tone);
+  transform-origin: left center;
+  animation: trace 2.8s ease-in forwards;
+  pointer-events: none;
+}
+@keyframes trace {
+  0% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(0.4);
+  }
+}
+
 /* Crossing a border: the screen's edges tint briefly in the new territory's colour. */
 .border-wash {
   position: fixed;
