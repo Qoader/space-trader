@@ -21,6 +21,12 @@ export type SystemEconomy = {
 
 /** Selling pays this fraction of the buy price. */
 export const SELL_SPREAD = 0.9;
+/**
+ * What a system pays for the colour it produces, as a fraction of its price: below the cheapest
+ * refinery (`REFINERY_PRICE_FACTOR`), so gas bought at a refinery never sells at a profit in the
+ * same system.
+ */
+export const GLUT_SPREAD = 0.6;
 
 /** Range of the seeded tier 1 price for each demand. */
 export const BASE_PRICE_RANGE: Record<Demand, readonly [number, number]> = {
@@ -49,9 +55,10 @@ export function producedColour(economy: SystemEconomy): GasColour {
   return colour;
 }
 
-/** Prices are fixed: trading never moves them. */
+/** Prices are fixed: trading never moves them. A glut of its own gas makes it sell cheaply. */
 export function priceFor(economy: SystemEconomy, resource: ResourceId) {
   const { colour, tier } = RESOURCES[resource];
   const buy = economy.basePrice[colour] * tierMultiplier(tier);
-  return { buy, sell: Math.max(1, Math.floor(buy * SELL_SPREAD)) };
+  const spread = economy.demand[colour] === 'produces' ? GLUT_SPREAD : SELL_SPREAD;
+  return { buy, sell: Math.max(1, Math.floor(buy * spread)) };
 }

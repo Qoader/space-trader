@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { producedColour, type SystemEconomy } from '../economy/economy';
+import { REFINERY_PRICE_FACTOR } from '../economy/refineries';
 import { marketAt, marketPrice, marketQuotes, restock, type Market } from './market';
 import { GAS_COLOURS, RESOURCE_IDS, RESOURCES, TIERS } from '../economy/resources';
 import { generateGalaxy, startingPlanet } from '../world/galaxy';
@@ -83,5 +84,16 @@ describe('sale bonus', () => {
     expect(marketPrice(market, system.economy, `${imported}1`, 1).sell!).toBeGreaterThan(
       marketPrice(market, system.economy, `${imported}1`).sell!
     );
+  });
+});
+
+describe('same-system arbitrage', () => {
+  it('never lets gas bought at a refinery sell at a profit in its own system', () => {
+    for (const tier of TIERS) {
+      const resource = `red${tier}` as const;
+      const cheapest = marketPrice(refinery(tier, REFINERY_PRICE_FACTOR[0]), economy, resource);
+      const paid = marketPrice(settlement(tier), economy, resource, 0.5).sell!;
+      expect(paid).toBeLessThan(cheapest.buy);
+    }
   });
 });

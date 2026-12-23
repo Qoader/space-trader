@@ -36,7 +36,8 @@ any settlement, and buy nothing. A small orbiting station marks them.
 Your ship starts able to carry only tier 1: a grade-N gas containment part carries tiers up to N.
 Each star system produces one colour (cheap), consumes another (dear) and is neutral on the
 third, so buy low in one system and sell high in another; a neutral colour sells for its
-middling price but is never on sale there. A star's colour shows the gas its
+middling price but is never on sale there, and a system glutted with its own colour buys it back
+for well under what even a refinery charges. A star's colour shows the gas its
 system produces. Prices are fixed; markets hold limited
 stock, which restocks once you jump out of the system. Sold gas is consumed.
 
