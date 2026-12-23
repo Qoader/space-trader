@@ -15,6 +15,10 @@ section before you finish. Fix or remove a tip that turns out to be wrong.
   paragraphs): show figures and let players work it out.
 - The galaxy map names no realm and draws no borders: a territory is only a faint haze.
 - The galaxy seed is in the log; the HUD keeps a visually hidden `data-testid="seed"` for tests.
+- Prettier wraps markup, and Svelte drops the space before a `·` separator that starts an
+  `{#if}` block ("White dwarf· 3 planets"): build such lines as one string expression.
+- `eslint` does not flag an undefined identifier in TypeScript and the build strips types, so a
+  missing import builds fine and fails at run time: run `pnpm check` before screenshots.
 
 ## Checks
 
