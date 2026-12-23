@@ -210,7 +210,7 @@ Core (`src/core/`):
 
 - `random.ts`: seeded random streams. Game rules never use `Math.random`. `noise.ts`: smooth
   noise fields. `vector.ts`, `result.ts` (success or refusal reason), `cache.ts` (bounded
-  caches), `color.ts` (HSL to RGB).
+  caches), `color.ts` (HSL to RGB), `math.ts` (`roundTo`, for prices ending in 0 or 5).
 
 Domain (`src/domain/`, no Pixi, DOM or session state). Its slices form a chain: `economy` and
 `ship` know nothing of the galaxy, `world` is generated from them, `trade` and `travel` are

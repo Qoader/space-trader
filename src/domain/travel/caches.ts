@@ -1,3 +1,4 @@
+import { roundTo } from '../../core/math';
 import { createRandom, hashSeed } from '../../core/random';
 import { GAS_COLOURS, tierMultiplier, type ResourceId, type Tier } from '../economy/resources';
 import { freeCargo, loadGas, shipStats, type Ship } from '../ship/ship';
@@ -37,7 +38,7 @@ export function cachesFor(seed: number, system: StarSystem, visit: number, ship:
       caches.push({
         planetId,
         kind: 'credits',
-        amount: Math.round((random.range(15, 40) * scale) / 5) * 5
+        amount: roundTo(random.range(15, 40) * scale, 5)
       });
     } else {
       const tier = random.int(1, maxTier) as Tier;

@@ -1,3 +1,4 @@
+import { roundTo } from '../../core/math';
 import { createRandom, hashSeed } from '../../core/random';
 
 /**
@@ -120,7 +121,7 @@ export function recruitsAt(
       level,
       xp: 0,
       hue: random.int(0, 359),
-      fee: Math.round((150 * 2.2 ** (level - 1) * random.range(0.8, 1.2)) / 10) * 10
+      fee: roundTo(150 * 2.2 ** (level - 1) * random.range(0.8, 1.2), 10)
     });
   }
   return recruits;

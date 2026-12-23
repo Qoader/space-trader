@@ -1,3 +1,5 @@
+import { roundTo } from '../../core/math';
+
 /**
  * Stakes in settlement refineries. A producing settlement sells shares in its refinery in five
  * levels, each dearer than the last; every level owned pays a dividend on each jump the ship
@@ -25,7 +27,7 @@ const techScale = (techLevel: number): number => 10 ** (techLevel - 1);
 
 /** What raising a stake from `level` to `level + 1` costs. */
 export const stakeCost = (techLevel: number, level: number): number =>
-  Math.round((5000 * 1.8 ** level * techScale(techLevel)) / 10) * 10;
+  roundTo(5000 * 1.8 ** level * techScale(techLevel), 10);
 
 /** Share of what a stake cost that it pays back on every jump. */
 export const DIVIDEND_RATE = 0.001;

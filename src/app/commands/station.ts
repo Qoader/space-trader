@@ -1,3 +1,4 @@
+import { roundTo } from '../../core/math';
 import { marketAt } from '../../domain/trade/market';
 import type { Planet } from '../../domain/world/bodies';
 import type { Civilization } from '../../domain/economy/civilizations';
@@ -36,7 +37,7 @@ export function stationCommands(ctx: CommandContext) {
         civilization.techLevel,
         state.ship,
         state.jumps
-      ).map((c) => ({ ...c, reward: Math.round((c.reward * bonus) / 5) * 5 }));
+      ).map((c) => ({ ...c, reward: roundTo(c.reward * bonus, 5) }));
       state.offers = { ...state.offers, [planet.id]: offers };
     }
     if (faction && !state.bountyOffers[planet.id]) {

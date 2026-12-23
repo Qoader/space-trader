@@ -1,3 +1,4 @@
+import { roundTo } from '../../core/math';
 import { createRandom, hashSeed, type Random } from '../../core/random';
 import { priceFor, producedColour } from '../economy/economy';
 import { cargoUsed, tierMultiplier, type ResourceId, type Tier } from '../economy/resources';
@@ -76,9 +77,9 @@ function rollEncounter(random: Random, ship: Ship, system: StarSystem, law: Law)
       kind: 'pirates',
       demand: Math.max(
         20,
-        Math.round(((loaded ? value : ship.credits * 0.3) * random.range(0.25, 0.45)) / 5) * 5
+        roundTo((loaded ? value : ship.credits * 0.3) * random.range(0.25, 0.45), 5)
       ),
-      bounty: Math.round((random.range(80, 200) * s) / 5) * 5,
+      bounty: roundTo(random.range(80, 200) * s, 5),
       escape: Math.min(0.9, 0.4 + stats.escape + 0.05 * coreGrade(ship, 'armour'))
     };
   }
@@ -101,7 +102,7 @@ function rollEncounter(random: Random, ship: Ship, system: StarSystem, law: Law)
   if (rest < (patrolled ? 0.75 : 0.64)) return { kind: 'storm', damage: random.int(8, 22) };
   return {
     kind: 'beacon',
-    reward: Math.round((random.range(60, 160) * s) / 5) * 5,
+    reward: roundTo(random.range(60, 160) * s, 5),
     risk: random.range(0.1, 0.3)
   };
 }
@@ -141,7 +142,7 @@ export function patrolOnArrival(
     kind: 'patrol',
     factionId: faction.id,
     factionName: faction.name,
-    fine: Math.round((random.range(80, 160) * scale(system)) / 10) * 10
+    fine: roundTo(random.range(80, 160) * scale(system), 10)
   };
 }
 
@@ -173,6 +174,6 @@ export function skirmishOnArrival(
     allyName: ally.name,
     enemyId: enemy.id,
     enemyName: enemy.name,
-    reward: Math.round((random.range(120, 240) * scale(system)) / 10) * 10
+    reward: roundTo(random.range(120, 240) * scale(system), 10)
   };
 }

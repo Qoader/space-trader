@@ -1,3 +1,4 @@
+import { roundTo } from '../../core/math';
 import { createRandom, hashSeed } from '../../core/random';
 import { distance } from '../../core/vector';
 import { fail, type Result } from '../../core/result';
@@ -82,7 +83,7 @@ export function contractsOffered(
     const unit = priceFor(to.economy, resource).buy;
     const rush = random.chance(RUSH_CHANCE);
     const base = qty * unit * (1.2 + 0.3 * hops) + 30 * hops * tierMultiplier(tier);
-    const reward = Math.round((base * (rush ? RUSH_FACTOR : 1)) / 5) * 5;
+    const reward = roundTo(base * (rush ? RUSH_FACTOR : 1), 5);
     offers.push({
       id: `${stationId}:${visit}:${i}`,
       fromName: stationName,

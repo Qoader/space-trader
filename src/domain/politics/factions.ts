@@ -1,3 +1,4 @@
+import { roundTo } from '../../core/math';
 import { remember } from '../../core/cache';
 import { hslToRgb } from '../../core/color';
 import { createRandom, hashSeed } from '../../core/random';
@@ -175,8 +176,7 @@ export function factionOf(galaxy: Galaxy, system: StarSystem): Faction | null {
 }
 
 /** What a power pays the first time the captain enters its territory, by the system's tier. */
-export const firstContactReward = (tier: number): number =>
-  Math.round((150 * 2.5 ** tier) / 10) * 10;
+export const firstContactReward = (tier: number): number => roundTo(150 * 2.5 ** tier, 10);
 
 /**
  * The richest range tier the faction holds: favours bought from it (gifts, amnesty) are priced

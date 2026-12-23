@@ -1,3 +1,4 @@
+import { roundTo } from '../../core/math';
 import type { Civilization } from '../economy/civilizations';
 import { fail } from '../../core/result';
 import { createRandom, hashSeed } from '../../core/random';
@@ -74,7 +75,7 @@ export function catalogue(
     offers.push({
       module,
       name: moduleName(module),
-      price: Math.round((moduleValue(module) * factor) / 10) * 10
+      price: roundTo(moduleValue(module) * factor, 10)
     });
   }
   const order = (o: ModuleOffer) =>
@@ -85,8 +86,7 @@ export function catalogue(
 }
 
 /** What a shipyard pays for a used module. */
-export const resalePrice = (module: Module): number =>
-  Math.round((moduleValue(module) * RESALE) / 5) * 5;
+export const resalePrice = (module: Module): number => roundTo(moduleValue(module) * RESALE, 5);
 
 /**
  * Buys a module. With `fit`, it goes straight into the best slot for it (`bestSlotFor`), and the

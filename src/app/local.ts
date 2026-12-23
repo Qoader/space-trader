@@ -1,3 +1,4 @@
+import { roundTo } from '../core/math';
 import { catalogue, type ModuleOffer } from '../domain/ship/shipyard';
 import type { DoctrineId } from '../domain/ship/doctrines';
 import type { Civilization } from '../domain/economy/civilizations';
@@ -40,7 +41,7 @@ export function modulesForSale(
   if (!civ.hasShipyard) return [];
   const discount = localStanding(state)?.discount ?? 0;
   return catalogue(state.galaxy.seed, planetId, civ.techLevel, localDoctrine(state)).map(
-    (offer) => ({ ...offer, price: Math.round((offer.price * (1 - discount)) / 10) * 10 })
+    (offer) => ({ ...offer, price: roundTo(offer.price * (1 - discount), 10) })
   );
 }
 

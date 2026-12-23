@@ -1,3 +1,5 @@
+import { roundTo } from '../../core/math';
+
 /**
  * Ship modules: every system aboard is a module of some type and grade, fitted in a slot of the
  * hull or stored in the hold. Grade 0 is the stock module a new ship carries; grades 1 to
@@ -268,7 +270,7 @@ export const basePartPrice = (grade: number): number => 400 * Math.pow(10, grade
 
 /** What a shipyard asks for a module before its own price factor; stock modules are worthless. */
 export const moduleValue = ({ type, grade }: Module): number =>
-  grade <= 0 ? 0 : Math.round((basePartPrice(grade) * MODULES[type].priceFactor) / 10) * 10;
+  grade <= 0 ? 0 : roundTo(basePartPrice(grade) * MODULES[type].priceFactor, 10);
 
 /** Share of its value a shipyard pays for a used module. */
 export const RESALE = 0.5;

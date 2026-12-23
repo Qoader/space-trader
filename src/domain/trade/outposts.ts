@@ -1,3 +1,4 @@
+import { roundTo } from '../../core/math';
 import { fail, type Result } from '../../core/result';
 import { producedColour } from '../economy/economy';
 import {
@@ -60,7 +61,7 @@ const totalCost = (systemTier: number, level: number): number =>
 
 /** What building costs (level 0 → 1) or each upgrade, by the system's tier. */
 export const outpostCost = (systemTier: number, level: number): number =>
-  Math.round((totalCost(systemTier, level + 1) - totalCost(systemTier, level)) / 50) * 50;
+  roundTo(totalCost(systemTier, level + 1) - totalCost(systemTier, level), 50);
 
 export const resourceOf = (outpost: Outpost): ResourceId => `${outpost.colour}${tierOf(outpost)}`;
 

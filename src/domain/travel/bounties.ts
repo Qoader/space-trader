@@ -1,3 +1,4 @@
+import { roundTo } from '../../core/math';
 import { createRandom, hashSeed } from '../../core/random';
 import { distance } from '../../core/vector';
 import { coreGrade, shipStats, type Ship } from '../ship/ship';
@@ -61,7 +62,7 @@ export function bountyOffered(
     target: `${random.pick(NAMES)} ${random.pick(EPITHETS)}`,
     systemId: to.id,
     systemName: to.name,
-    reward: Math.round((random.range(350, 600) * scale * menace) / 10) * 10,
+    reward: roundTo(random.range(350, 600) * scale * menace, 10),
     factionId: faction.id,
     factionName: faction.name,
     deadline: visit + hops * 2 + 3,
