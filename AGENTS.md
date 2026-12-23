@@ -5,6 +5,17 @@ Read `README.md` first: its "Module ownership" section says which module owns wh
 **Please add your own tips.** If something cost you time, add a short note to the matching
 section before you finish. Fix or remove a tip that turns out to be wrong.
 
+## UI
+
+- The look is flat and quiet: one neutral ramp, hairline borders (`--line`), one primary button
+  (light on dark) per context, no glows, gradients or idle animation. Tokens live at the top of
+  `src/styles.css`; each component keeps its own styles in a scoped `<style>`. Every modal shares
+  the `dialog` base rules there.
+- Don't explain rules or mechanics in the UI (no "they admire…", "dock there to learn…", lead
+  paragraphs): show figures and let players work it out.
+- The galaxy map names no realm and draws no borders: a territory is only a faint haze.
+- The galaxy seed is in the log; the HUD keeps a visually hidden `data-testid="seed"` for tests.
+
 ## Checks
 
 ```bash
@@ -50,6 +61,9 @@ pnpm test:e2e      # Playwright; also runs in CI
   `pnpm build` first, or the tests run against stale code.
 - For screenshots, keep the script outside the repo (ESLint lints any `.mjs` at the root) and
   import Playwright by absolute path (`…/node_modules/@playwright/test/index.mjs`).
+- The galaxy map's territory haze is drawn into a small texture (1/8 of the screen) and stretched
+  back (`galaxySystemsLayer.ts`). Drawn straight to the screen, its overlapping translucent discs
+  froze software WebGL: never fill large translucent shapes at full size on the map.
 - Never give HUD elements an idle `infinite` CSS animation: the HUD sits over the WebGL canvas and
   a constant repaint cost the phone e2e jump test its 30 s budget (a spinning gear did).
 - Only the Chromium headless shell is installed:
@@ -94,8 +108,9 @@ jumps)`) like contracts, and cleared on arrival. Seeds 3, 4, 10, 11 start with t
   at the start planet of a new game), and collected when a flight arrives at their body. A unit
   or e2e test that flies somewhere may therefore gain credits or gas on the way.
 - Career goals and achievements pay nothing: a sale's credits in unit tests are the sale price
-  alone. There is no hint chip under the goals (removed on purpose, with the cache chip, the
-  build archetypes and the galactic news): don't add them back. Only faction standing, an independent world's black market and
+  alone. Goals show only in the log (the "Log" button, `aria-label="Career"`), not in the HUD.
+  There is no hint chip (removed on purpose, with the cache chip, the build archetypes and the
+  galactic news): don't add them back. Only faction standing, an independent world's black market and
   a trader aboard raise sale prices
   (`saleBonusFor`, passed to `marketPrice`/`sell`); a fresh seed-1 game has neither.
 

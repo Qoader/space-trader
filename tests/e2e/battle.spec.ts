@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 // Encounters never come on the first jumps, so the test plants pirates in the save and reloads.
 test('refusing pirates starts a battle that plays round by round', async ({ page }) => {
   await page.goto('./?speed=20');
-  await expect(page.getByTestId('seed')).not.toBeEmpty();
+  await expect(page.getByTestId('system-name')).not.toBeEmpty();
   await page.evaluate(() => {
     const save = JSON.parse(localStorage.getItem('space-trader:save')!);
     save.encounter = { kind: 'pirates', demand: 60, bounty: 150, escape: 0.5 };

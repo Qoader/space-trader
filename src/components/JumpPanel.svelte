@@ -8,112 +8,192 @@
   let { snapshot, controller }: { snapshot: GameSnapshot; controller: GameController } = $props();
   const starLabel = (system: StarSystem) =>
     `${STAR_TYPE_INFO[system.starType].name}${system.companion ? ' pair' : ''}`;
+  const fmt = (n: number) => n.toLocaleString('en-US');
 </script>
 
 {#if snapshot.jumpingTo}
-  <section class="sheet jump-panel" aria-label="Jump">
-    <h2>Jumping to {snapshot.jumpingTo}…</h2>
+  <section class="jump" aria-label="Jump">
+    <h2>{snapshot.jumpingTo}</h2>
+    <p class="meta">Jumping</p>
   </section>
 {:else if snapshot.selectedJump}
   {@const target = snapshot.selectedJump}
   {@const name = snapshot.selectedScanned ? target.system.name : 'Unknown system'}
-  <section class="sheet jump-panel" aria-label="Jump">
-    <h2>{name}</h2>
-    <p>
-      {target.distance.toFixed(1)} ly{#if snapshot.selectedScanned}
-        · {starLabel(target.system)}{#if !snapshot.selectedBlackHole}
-          · {target.system.planets.length} planets{/if}{/if}
-    </p>
-    {#if snapshot.selectedFaction}
-      {@const f = snapshot.selectedFaction}
-      <p class="jump-faction standing-{f.standing.id}" style:--faction={f.color}>
-        <span class="faction-flag" aria-hidden="true">{f.ethosIcon}</span>
-        {#if f.capital}<span class="capital-tag">♛ Capital</span>{/if}
-        {f.name} · <strong>{f.standing.name}</strong>
-        {#if !f.same && f.relation === 'war'}<span class="relation war">
-            at war with {snapshot.faction?.name}
-          </span>
-        {:else if !f.same && f.relation === 'pact'}<span class="relation pact">
-            pact with {snapshot.faction?.name}
-          </span>{/if}
-        {#if f.hostile}<span class="relation war">bans you</span>{/if}
-      </p>
-    {:else if snapshot.selectedSpace && snapshot.selectedSpace.kind !== 'territory'}
-      {@const space = snapshot.selectedSpace}
-      <p class="jump-space space-{space.kind}">
-        <span class="space-icon" aria-hidden="true">
-          {space.kind === 'independent' ? '☠' : space.kind === 'void' ? '◌' : '⚑'}
-        </span>
-        {space.label}
-        <span class="relation war">pirates {Math.round(space.piracy * 100)}%</span>
+  <section class="jump" aria-label="Jump">
+    <div class="head">
+      <h2>{name}</h2>
+      <span class="meta">{target.distance.toFixed(1)} ly</span>
+    </div>
+    {#if snapshot.selectedScanned}
+      <p class="meta">
+        {starLabel(target.system)}{#if !snapshot.selectedBlackHole}
+          · {target.system.planets.length} planets{/if}
       </p>
     {/if}
-    {#if snapshot.selectedContact}
-      {@const c = snapshot.selectedContact}
-      <p class="contact-preview" style:--faction={c.color}>
-        <span class="contact-spark" aria-hidden="true">✶</span>
-        First contact with the {c.name}: <strong>+{c.credits.toLocaleString('en-US')} cr</strong>
-      </p>
-    {/if}
-    {#if snapshot.selectedPrices}
-      <p class="jump-prices" aria-label="Known prices">
-        Pays
-        {#each snapshot.selectedPrices as price, i (price.colour)}
-          <span class="price-pill" class:top={i === 0}>
-            <span class="gas-dot gas-{price.colour}" aria-hidden="true"></span>{price.sell}
-          </span>
-        {/each}
-        <small>per T1</small>
-      </p>
-    {:else if snapshot.selectedScanned && target.system.planets.some((p) => p.civilization || p.moons.some((m) => m.civilization))}
-      <p class="jump-prices unknown">Inhabited · dock there to learn its prices</p>
-    {/if}
-    {#each snapshot.bounties.filter((b) => b.systemId === target.system.id) as bounty (bounty.id)}
-      <p class="jump-bounty">
-        ☠ {bounty.target} hides here · {bounty.reward.toLocaleString('en-US')} cr · {bounty.jumpsLeft}
-        jumps left
-      </p>
-    {/each}
-    {#if snapshot.selectedBlackHole}
-      {@const hole = snapshot.selectedBlackHole}
-      <p class="jump-anomaly">
-        ◉ Its twin lies {hole.distance.toLocaleString('en-US')} ly away{hole.twinName
-          ? `: ${hole.twinName}`
-          : ''}. Dive in to cross, dive again to return.
-      </p>
-    {/if}
-    {#if snapshot.selectedAnomaly}
-      <p class="jump-anomaly">✺ Sensor echo: an unclaimed anomaly. Be the first to visit.</p>
-    {/if}
-    {#each snapshot.contracts.filter((c) => c.toSystemId === target.system.id) as contract (contract.id)}
-      <p class="jump-contract">
-        ▣ Deliver {contract.qty}
-        {RESOURCES[contract.resource].name} here · {contract.reward} cr · {contract.jumpsLeft} jumps left
-      </p>
-    {/each}
-    {#if snapshot.ship.hull / snapshot.stats.maxHull < 0.35}
-      <p class="jump-warning">
-        ⚠ Hull {Math.round((snapshot.ship.hull / snapshot.stats.maxHull) * 100)}%: a storm or
-        pirates could disable you. Repair at a shipyard.
-      </p>
-    {/if}
-    {#if target.inRange}
-      <button class="primary" onclick={() => controller.jumpTo(target.system.id)}>
-        Jump to {name}
-      </button>
-    {:else if snapshot.selectedRoute}
-      <button
-        class="primary"
-        onclick={() => controller.jumpTo(snapshot.selectedRoute!.next.id)}
-        aria-label="Jump toward {name}: {snapshot.selectedRoute.hops} jumps, next {snapshot
-          .selectedRoute.next.name}"
-      >
-        Jump toward {name}
-        <small class="route-hops">{snapshot.selectedRoute.hops} jumps</small>
-      </button>
-    {:else}
-      <button class="primary" disabled>Out of range</button>
-    {/if}
-    <button onclick={() => controller.selectSystem(null)}>Cancel</button>
+    <ul class="facts">
+      {#if snapshot.selectedFaction}
+        {@const f = snapshot.selectedFaction}
+        <li class="standing-{f.standing.id}">
+          <i class="dot" style:background={f.color} aria-hidden="true"></i>
+          {f.name}
+          <span class="standing">{f.standing.name}</span>
+          {#if !f.same && f.relation === 'war'}<span class="bad">War</span>
+          {:else if !f.same && f.relation === 'pact'}<span class="good">Pact</span>{/if}
+          {#if f.hostile}<span class="bad">Banned</span>{/if}
+        </li>
+      {:else if snapshot.selectedSpace && snapshot.selectedSpace.kind !== 'territory'}
+        {@const space = snapshot.selectedSpace}
+        <li>
+          {space.kind === 'independent' ? 'Lawless' : 'Unclaimed'}
+          <span class="bad">Piracy {Math.round(space.piracy * 100)}%</span>
+        </li>
+      {/if}
+      {#if snapshot.selectedContact}
+        <li>
+          First contact <span class="gold">+{fmt(snapshot.selectedContact.credits)}</span>
+        </li>
+      {/if}
+      {#if snapshot.selectedPrices}
+        <li aria-label="Known prices">
+          {#each snapshot.selectedPrices as price (price.colour)}
+            <span class="price">
+              <span class="gas-dot gas-{price.colour}" aria-hidden="true"></span>{price.sell}
+            </span>
+          {/each}
+        </li>
+      {/if}
+      {#each snapshot.bounties.filter((b) => b.systemId === target.system.id) as bounty (bounty.id)}
+        <li class="bad">{bounty.target} · {fmt(bounty.reward)} · {bounty.jumpsLeft}j</li>
+      {/each}
+      {#if snapshot.selectedBlackHole}
+        {@const hole = snapshot.selectedBlackHole}
+        <li class="violet">
+          Twin{hole.twinName ? ` ${hole.twinName}` : ''} · {fmt(hole.distance)} ly
+        </li>
+      {/if}
+      {#if snapshot.selectedAnomaly}
+        <li class="violet">Anomaly</li>
+      {/if}
+      {#each snapshot.contracts.filter((c) => c.toSystemId === target.system.id) as contract (contract.id)}
+        <li class="contract">
+          {contract.qty}
+          {RESOURCES[contract.resource].name} · {fmt(contract.reward)} · {contract.jumpsLeft}j
+        </li>
+      {/each}
+      {#if snapshot.ship.hull / snapshot.stats.maxHull < 0.35}
+        <li class="bad">Hull {Math.round((snapshot.ship.hull / snapshot.stats.maxHull) * 100)}%</li>
+      {/if}
+    </ul>
+    <div class="buttons">
+      <button onclick={() => controller.selectSystem(null)}>Cancel</button>
+      {#if target.inRange}
+        <button class="primary" onclick={() => controller.jumpTo(target.system.id)}>
+          Jump to {name}
+        </button>
+      {:else if snapshot.selectedRoute}
+        <button
+          class="primary"
+          onclick={() => controller.jumpTo(snapshot.selectedRoute!.next.id)}
+          aria-label="Jump toward {name}: {snapshot.selectedRoute.hops} jumps, next {snapshot
+            .selectedRoute.next.name}"
+        >
+          Jump toward · {snapshot.selectedRoute.hops}
+        </button>
+      {:else}
+        <button class="primary" disabled>Out of range</button>
+      {/if}
+    </div>
   </section>
 {/if}
+
+<style>
+  /* Kept low and short on a phone: the middle of the map stays free to tap and zoom. */
+  .jump {
+    position: absolute;
+    left: var(--space-4);
+    right: var(--space-4);
+    bottom: calc(4.75rem + env(safe-area-inset-bottom));
+    max-width: 26rem;
+    max-height: 32dvh;
+    margin: 0 auto;
+    padding: var(--space-4);
+    overflow: auto;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .meta {
+    margin: 2px 0 0;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  .facts {
+    display: grid;
+    gap: var(--space-1);
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.82rem;
+  }
+  .facts:empty {
+    display: none;
+  }
+  .facts li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+  .standing {
+    color: var(--muted);
+  }
+  .standing-hostile .standing,
+  .standing-wary .standing,
+  .bad {
+    color: var(--bad);
+  }
+  .standing-friendly .standing,
+  .standing-honoured .standing,
+  .standing-allied .standing,
+  .good {
+    color: var(--good);
+  }
+  .gold {
+    color: var(--gold);
+  }
+  .violet {
+    color: var(--frontier);
+  }
+  .contract {
+    color: var(--contract);
+  }
+  .price .gas-dot {
+    width: 6px;
+    height: 6px;
+    margin-right: var(--space-1);
+  }
+  .buttons {
+    display: flex;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+  }
+  .buttons .primary {
+    flex: 1;
+  }
+</style>

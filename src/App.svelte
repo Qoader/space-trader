@@ -143,9 +143,11 @@
     return () => document.removeEventListener('pointerdown', onPointer, true);
   });
 
-  function newGalaxy() {
-    if (!window.confirm('Start over in a new galaxy? Your ship and credits will be lost.')) return;
+  /** Starts over after confirmation; whether it did. */
+  function newGalaxy(): boolean {
+    if (!window.confirm('Start over in a new galaxy?')) return false;
     session = newSession(search, session.persistent);
+    return true;
   }
 </script>
 

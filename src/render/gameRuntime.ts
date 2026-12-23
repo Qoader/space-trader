@@ -45,7 +45,7 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
 
   const stars = new Graphics();
   const scene = new Graphics();
-  const systems = createGalaxySystemsLayer();
+  const systems = createGalaxySystemsLayer(() => app.renderer);
   const shipLayer = new Graphics();
   const ambient = createAmbientShips();
   const particleLayer = new Graphics();

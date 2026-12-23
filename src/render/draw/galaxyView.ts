@@ -92,7 +92,7 @@ function drawRoute(scene: Graphics, state: GameState, route: string[], viewport:
 export type Screen = { width: number; height: number };
 
 /** Pixels kept clear at the top and bottom for the HUD: markers there get an edge pointer. */
-const HUD_TOP = 210;
+const HUD_TOP = 150;
 const HUD_BOTTOM = 80;
 const EDGE = 18;
 
@@ -233,39 +233,45 @@ export function territoriesInView(
 }
 
 /**
- * A territory: a faint haze of its faction's colour, a soft glow around each world it holds that
- * merges where they crowd, the way its border field does. A realm not charted yet is only half as
- * present, a rumour on the chart.
+ * How much stronger the haze is drawn than it shows: it is drawn into a small 8-bit texture, where
+ * opacities this faint would band, and the texture is shown at `1 / HAZE_GAIN` opacity.
  */
-function drawTerritory(
+export const HAZE_GAIN = 10;
+
+/** The haze's discs: radius as a share of the territory's pull, and opacity as shown. */
+const HAZE: [number, number][] = [
+  [1, 0.008],
+  [0.8, 0.01],
+  [0.6, 0.012],
+  [0.4, 0.012]
+];
+
+/**
+ * Each territory as a faint haze of its faction's colour, a soft glow around each world it holds
+ * that merges where they crowd, the way its border field does. A realm not charted yet is only
+ * half as present, a rumour on the chart.
+ */
+export function drawTerritoryHaze(
   g: Graphics,
   state: GameState,
   viewport: Viewport,
-  { shape, charted }: MapTerritory
+  territories: MapTerritory[]
 ) {
-  const { color } = shape.faction;
-  const claim = claimOf(state.galaxy, shape.faction);
-  const hostile = reputationWith(state.reputation, shape.faction.id) < HOSTILE_BELOW;
-  const strength = (charted ? 1 : 0.5) * (hostile ? 0.7 : 1);
-  const reach = pullOf(claim) * viewport.scale;
-  // Concentric discs fake a radial falloff: dense in the middle, fading out to nothing.
-  for (const [k, alpha] of HAZE) {
-    for (const system of claim.systems) {
-      const p = worldToScreen(viewport, system.position);
-      g.circle(p.x, p.y, reach * k);
+  for (const { shape, charted } of territories) {
+    const { color } = shape.faction;
+    const claim = claimOf(state.galaxy, shape.faction);
+    const hostile = reputationWith(state.reputation, shape.faction.id) < HOSTILE_BELOW;
+    const strength = HAZE_GAIN * (charted ? 1 : 0.5) * (hostile ? 0.7 : 1);
+    const reach = pullOf(claim) * viewport.scale;
+    for (const [k, alpha] of HAZE) {
+      for (const system of claim.systems) {
+        const p = worldToScreen(viewport, system.position);
+        g.circle(p.x, p.y, reach * k);
+      }
+      g.fill({ color, alpha: alpha * strength });
     }
-    g.fill({ color, alpha: alpha * strength });
   }
 }
-
-/** The haze's discs: radius as a share of the territory's pull, and opacity. */
-const HAZE: [number, number][] = [
-  [1, 0.008],
-  [0.82, 0.009],
-  [0.64, 0.01],
-  [0.46, 0.01],
-  [0.28, 0.01]
-];
 
 export function drawGalaxySystems(
   g: Graphics,
@@ -279,7 +285,6 @@ export function drawGalaxySystems(
   const scanned = scannedNear(state, centre, radius);
   const systems = systemsNear(state.galaxy, centre, radius);
   const inView = territoriesInView(state, rect, systems, scanned);
-  for (const territory of inView.territories) drawTerritory(g, state, viewport, territory);
   for (const system of systems) {
     const { x, y } = system.position;
     if (x < rect.x0 || x > rect.x1 || y < rect.y0 || y > rect.y1) continue;

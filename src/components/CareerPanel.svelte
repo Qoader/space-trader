@@ -9,6 +9,7 @@
     outposts,
     income,
     achievements,
+    onNewGalaxy,
     onClose
   }: {
     career: GameSnapshot['career'];
@@ -18,6 +19,7 @@
     outposts: GameSnapshot['outposts'];
     achievements: GameSnapshot['achievements'];
     income: number;
+    onNewGalaxy: () => void;
     onClose: () => void;
   } = $props();
   let dialog: HTMLDialogElement;
@@ -52,117 +54,198 @@
 >
   <header>
     <div>
-      <p class="career-kicker">Captain's career · galaxy {seed}</p>
-      <h2 id="career-title">Career</h2>
+      <h2 id="career-title">Log</h2>
+      <p>Galaxy {seed}</p>
     </div>
     <button onclick={onClose}>Close</button>
   </header>
 
-  <h3>Goals</h3>
-  <ul class="career-goals">
-    {#each career.goals as goal (goal.track)}
-      <li class="goal-{goal.track}">
-        <span class="goal-icon" aria-hidden="true">{goal.icon}</span>
-        <div>
-          <strong>{goal.title}</strong>
-          <div class="goal-bar"><span style:--fill={goal.fraction}></span></div>
-          <small>
-            {fmt(goal.progress)} / {fmt(goal.target)}
-            {goal.unit} · goal {goal.level + 1}
-          </small>
-        </div>
-      </li>
-    {/each}
-  </ul>
-
-  {#if factions.length > 0}
-    <h3>Factions · {factions.length} met</h3>
-    <ul class="faction-list">
-      {#each factions as faction (faction.id)}
-        <li class="standing-{faction.standing.id}" style:--faction={faction.color}>
-          <span class="faction-flag" aria-hidden="true">{faction.ethosIcon}</span>
-          <div>
-            <strong>{faction.name}</strong>
-            <div class="faction-meter" aria-hidden="true">
-              <span class="faction-meter-fill" style:--rep={(faction.reputation + 100) / 200}
-              ></span>
-              {#each [-30, -10, 15, 45, 80] as mark (mark)}
-                <i style:--at={(mark + 100) / 200}></i>
-              {/each}
-            </div>
-            <small>
-              {faction.standing.name} ({faction.reputation > 0 ? '+' : ''}{faction.reputation})
-              {#if faction.standing.saleBonus > 0}· sales +{Math.round(
-                  faction.standing.saleBonus * 100
-                )}% · parts −{Math.round(faction.standing.discount * 100)}%{/if}
-              · {faction.ethosName}: {faction.likes.toLowerCase()}
-              <br /><span class="faction-size">{faction.sizeName} · {faction.planets} worlds</span>
-            </small>
-          </div>
+  <section>
+    <h3>Goals</h3>
+    <ul class="rows">
+      {#each career.goals as goal (goal.track)}
+        <li class="goal">
+          <span>{goal.title}</span>
+          <small>{fmt(goal.progress)} / {fmt(goal.target)} {goal.unit}</small>
+          <span class="meter"><span style:width="{goal.fraction * 100}%"></span></span>
         </li>
       {/each}
     </ul>
+  </section>
+
+  {#if factions.length > 0}
+    <section>
+      <h3>Factions</h3>
+      <ul class="rows">
+        {#each factions as faction (faction.id)}
+          <li class="faction standing-{faction.standing.id}">
+            <span>
+              <i class="dot" style:background={faction.color} aria-hidden="true"></i>
+              {faction.name}
+            </span>
+            <small>
+              <span class="standing">{faction.standing.name}</span>
+              {faction.reputation > 0 ? '+' : ''}{faction.reputation}
+            </small>
+            <span class="meter">
+              <span style:width="{((faction.reputation + 100) / 200) * 100}%"></span>
+            </span>
+          </li>
+        {/each}
+      </ul>
+    </section>
   {/if}
 
   {#if outposts.length > 0}
-    <h3>Outposts · {outposts.length}</h3>
-    <ul class="portfolio">
-      {#each outposts as outpost (outpost.planetId)}
-        <li>
-          <span>
-            {outpost.planetName}
-            <small>
-              {outpost.systemName} · {outpost.stored}/{outpost.storage}
+    <section>
+      <h3>Outposts</h3>
+      <ul class="rows">
+        {#each outposts as outpost (outpost.planetId)}
+          <li>
+            <span>
               <span class="gas-dot gas-{outpost.colour}" aria-hidden="true"></span>
-              T{outpost.resource.slice(-1)}
-            </small>
-          </span>
-          <span class="stake-pips" aria-label="Level {outpost.level}">
-            {#each Array.from({ length: 5 }, (_, i) => i) as i (i)}
-              <i class:owned={i < outpost.level}></i>
-            {/each}
-          </span>
-        </li>
-      {/each}
-    </ul>
+              {outpost.planetName} <small>{outpost.systemName}</small>
+            </span>
+            <small>L{outpost.level} · {outpost.stored}/{outpost.storage}</small>
+          </li>
+        {/each}
+      </ul>
+    </section>
   {/if}
 
   {#if holdings.length > 0}
-    <h3>Stakes · +{fmt(income)} cr per jump</h3>
-    <ul class="portfolio">
-      {#each holdings as holding (holding.planetId)}
-        <li>
-          <span>{holding.planetName} <small>{holding.systemName}</small></span>
-          <span class="stake-pips" aria-label="Level {holding.level}">
-            {#each Array.from({ length: 5 }, (_, i) => i) as i (i)}
-              <i class:owned={i < holding.level}></i>
-            {/each}
-          </span>
+    <section>
+      <h3>Stakes <small>+{fmt(income)}/j</small></h3>
+      <ul class="rows">
+        {#each holdings as holding (holding.planetId)}
+          <li>
+            <span>{holding.planetName} <small>{holding.systemName}</small></span>
+            <small>L{holding.level}</small>
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
+
+  <section>
+    <h3>
+      Achievements <small>{achievements.filter((a) => a.done).length}/{achievements.length}</small>
+    </h3>
+    <ul class="medals">
+      {#each achievements as medal (medal.id)}
+        <li class:done={medal.done}>
+          <span>{medal.name}</span>
+          <small>{medal.detail}</small>
         </li>
       {/each}
     </ul>
-  {/if}
+  </section>
 
-  <h3>Achievements · {achievements.filter((a) => a.done).length}/{achievements.length}</h3>
-  <ul class="medals">
-    {#each achievements as medal (medal.id)}
-      <li class:done={medal.done} title="{medal.name}: {medal.detail}">
-        <span class="medal-icon" aria-hidden="true">{medal.icon}</span>
-        <span>
-          <strong>{medal.name}</strong>
-          <small>{medal.detail}</small>
-        </span>
-      </li>
-    {/each}
-  </ul>
+  <section>
+    <h3>Record</h3>
+    <dl class="stats">
+      {#each STATS as [label, value] (label)}
+        <div>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      {/each}
+    </dl>
+  </section>
 
-  <h3>Log</h3>
-  <dl class="career-stats">
-    {#each STATS as [label, value] (label)}
-      <div>
-        <dt>{label}</dt>
-        <dd>{value}</dd>
-      </div>
-    {/each}
-  </dl>
+  <footer>
+    <button class="danger" onclick={onNewGalaxy}>New galaxy</button>
+  </footer>
 </dialog>
+
+<style>
+  .rows {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rows li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .rows li:last-child,
+  .rows li:has(.meter) {
+    border-bottom: 0;
+  }
+  .meter {
+    grid-column: 1 / -1;
+    height: 1px;
+    background: var(--line);
+  }
+  .meter > span {
+    display: block;
+    height: 100%;
+    background: var(--text);
+  }
+  .dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: var(--space-2);
+    border-radius: 50%;
+    vertical-align: 0.1em;
+  }
+  .standing {
+    margin-right: var(--space-2);
+    color: var(--text);
+  }
+  .standing-hostile .standing,
+  .standing-wary .standing {
+    color: var(--bad);
+  }
+  .standing-friendly .standing,
+  .standing-honoured .standing,
+  .standing-allied .standing {
+    color: var(--good);
+  }
+  .medals {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: var(--space-4) var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .medals li {
+    display: grid;
+    color: var(--faint);
+  }
+  .medals small {
+    color: inherit;
+    font-size: 0.75rem;
+  }
+  .medals li.done {
+    color: var(--text);
+  }
+  .medals li.done small {
+    color: var(--muted);
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    gap: var(--space-4) var(--space-3);
+    margin: 0;
+  }
+  .stats dt {
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+  .stats dd {
+    margin: 0;
+  }
+  footer {
+    margin-top: var(--space-6);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--line);
+  }
+</style>

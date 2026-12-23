@@ -41,9 +41,9 @@ system produces. Prices are fixed; markets hold limited
 stock, which restocks once you jump out of the system. Sold gas is consumed.
 
 A captain's career runs alongside: three goal tracks (Trade: lifetime profit, Explore: systems
-visited, Frontier: distance from home) each show their next goal in the system view's HUD and
-reveal the next once it is reached; goals pay nothing. Tap "Career" in the HUD to see goals,
-factions and achievements.
+visited, Frontier: distance from home) each reveal their next goal once one is reached; goals pay
+nothing. Tap "Log" in the HUD to see goals, factions, achievements and your record, or to start over
+in a new galaxy.
 
 Settlements post delivery contracts: carry some gas to a settlement in another system within a
 number of jumps, for a reward well above its market value. Up to three run at once; the HUD
@@ -73,7 +73,7 @@ under your credits). Richer refineries cost more and pay more; a stake pays for 
 20–35 jumps. Fall to Hostile with that faction and it seizes them all.
 
 Achievements are one-off feats beside the career goals (a 500 cr sale, a rush delivery, three
-stakes, a full stake…): each shows in the career panel once earned. They pay nothing.
+stakes, a full stake…): each shows in the log once earned. They pay nothing.
 
 About one system in ten holds an anomaly (a relic, a pulsar survey, a lost archive, battle
 wreckage): sensors mark it on the map with a violet point, and the first visit claims it for
