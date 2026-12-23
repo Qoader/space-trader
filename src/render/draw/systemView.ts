@@ -34,7 +34,7 @@ export function drawSystemView(scene: Graphics, state: GameState, viewport: View
   );
   for (const star of stars) {
     const p = worldToScreen(viewport, star.position);
-    scene.circle(p.x, p.y, star.radius * s * glow).fill({ color: star.color, alpha: 0.15 });
+    scene.circle(p.x, p.y, star.radius * s * glow).fill({ color: star.color, alpha: 0.07 });
   }
   for (const star of stars) {
     const p = worldToScreen(viewport, star.position);
@@ -44,12 +44,12 @@ export function drawSystemView(scene: Graphics, state: GameState, viewport: View
   for (const planet of system.planets) {
     scene
       .circle(centre.x, centre.y, planet.orbitRadius * s)
-      .stroke({ color: COLORS.orbit, width: 1 });
+      .stroke({ color: COLORS.orbit, width: 1, alpha: 0.7 });
     const p = worldToScreen(viewport, planetPosition(planet, state.time));
     for (const moon of planet.moons) {
       scene
         .circle(p.x, p.y, moon.orbitRadius * s)
-        .stroke({ color: COLORS.orbit, width: 1, alpha: 0.6 });
+        .stroke({ color: COLORS.orbit, width: 1, alpha: 0.4 });
       drawBody(scene, moon, state.time, viewport, 2.5);
     }
     drawBody(scene, planet, state.time, viewport, 4);
@@ -103,7 +103,7 @@ function drawBlackHole(
   }
 }
 
-/** The captain's outpost: an amber hexagon riding beside its body, ringed by turning spokes. */
+/** The captain's outpost: a small amber square riding beside its body, larger with each level. */
 function drawOutpost(
   scene: Graphics,
   state: GameState,
@@ -112,26 +112,11 @@ function drawOutpost(
   level: number
 ) {
   const p = worldToScreen(viewport, planetPosition(body, state.time));
-  const x = p.x + 10;
-  const y = p.y - 10;
-  const r = 4 + level * 0.4;
-  const hex: number[] = [];
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
-    hex.push(x + Math.cos(a) * r, y + Math.sin(a) * r);
-  }
-  scene.poly(hex).fill(COLORS.outpost).stroke({ color: 0x000000, width: 1, alpha: 0.5 });
-  const spin = state.time * 1.5;
-  for (let i = 0; i < level; i++) {
-    const a = spin + (i / level) * Math.PI * 2;
-    scene
-      .moveTo(x + Math.cos(a) * (r + 2), y + Math.sin(a) * (r + 2))
-      .lineTo(x + Math.cos(a) * (r + 5), y + Math.sin(a) * (r + 5))
-      .stroke({ color: COLORS.outpost, width: 1.5, alpha: 0.8 });
-  }
+  const r = 2.5 + level * 0.3;
+  scene.rect(p.x + 10 - r, p.y - 10 - r, r * 2, r * 2).fill(COLORS.outpost);
 }
 
-/** A salvage cache: a twinkling four-pointed glint circling just off its body. */
+/** A salvage cache: a small cyan point circling just off its body. */
 function drawCache(scene: Graphics, state: GameState, planetId: string, viewport: Viewport) {
   const body = currentSystem(state)
     .planets.flatMap((p) => [p, ...p.moons])
@@ -140,49 +125,18 @@ function drawCache(scene: Graphics, state: GameState, planetId: string, viewport
   const p = worldToScreen(viewport, planetPosition(body, state.time));
   const r = Math.max(4, body.radius * viewport.scale);
   const angle = state.time * 1.3 + body.orbitPhase;
-  const x = p.x + Math.cos(angle) * (r + 12);
-  const y = p.y + Math.sin(angle) * (r + 12);
-  const twinkle = 0.6 + 0.4 * Math.sin(state.time * 7 + body.orbitPhase * 3);
-  const long = 7 * twinkle + 3;
-  const short = 2;
-  scene
-    .poly([
-      x,
-      y - long,
-      x + short,
-      y - short,
-      x + long,
-      y,
-      x + short,
-      y + short,
-      x,
-      y + long,
-      x - short,
-      y + short,
-      x - long,
-      y,
-      x - short,
-      y - short
-    ])
-    .fill({ color: COLORS.cache, alpha: 0.95 });
-  scene.circle(x, y, 9 + 4 * twinkle).fill({ color: COLORS.cache, alpha: 0.12 });
+  const x = p.x + Math.cos(angle) * (r + 10);
+  const y = p.y + Math.sin(angle) * (r + 10);
+  scene.circle(x, y, 2.2).fill(COLORS.cache);
 }
 
-/** Where a contract here can be handed over: every settlement pulses with a beacon. */
+/** Where a contract here can be handed over: every settlement wears a ring in the contract colour. */
 function drawDeliveryMarkers(scene: Graphics, state: GameState, viewport: Viewport) {
-  const pulse = (state.time * 0.8) % 1;
   for (const planet of currentSystem(state).planets.flatMap((p) => [p, ...p.moons])) {
     if (!planet.civilization) continue;
     const p = worldToScreen(viewport, planetPosition(planet, state.time));
-    const r = Math.max(4, planet.radius * viewport.scale) + 8;
-    scene.circle(p.x, p.y, r + 14 * pulse).stroke({
-      color: COLORS.contract,
-      width: 2,
-      alpha: 0.8 * (1 - pulse)
-    });
-    scene
-      .poly([p.x, p.y - r - 12, p.x + 5, p.y - r - 6, p.x, p.y - r, p.x - 5, p.y - r - 6])
-      .fill({ color: COLORS.contract, alpha: 0.9 });
+    const r = Math.max(4, planet.radius * viewport.scale) + 9;
+    scene.circle(p.x, p.y, r).stroke({ color: COLORS.contract, width: 1, alpha: 0.85 });
   }
 }
 
@@ -204,7 +158,7 @@ function drawBody(
   const r = Math.max(minRadius, body.radius * viewport.scale);
   scene.circle(p.x, p.y, r).fill(PLANET_COLORS[body.kind]);
   if (body.civilization) {
-    scene.circle(p.x, p.y, r + 4).stroke({ color: COLORS.civilization, width: 1.5, alpha: 0.9 });
+    scene.circle(p.x, p.y, r + 4).stroke({ color: COLORS.mark, width: 1, alpha: 0.45 });
   }
   if (body.refinery) {
     const angle = body.orbitPhase + (time / STATION_PERIOD) * Math.PI * 2;
@@ -236,7 +190,7 @@ function drawBelt(scene: Graphics, belt: Belt, time: number, viewport: Viewport)
     const p = worldToScreen(viewport, { x: Math.cos(angle) * r, y: Math.sin(angle) * r });
     scene.circle(p.x, p.y, Math.max(0.8, size * viewport.scale)).fill({
       color: COLORS.belt,
-      alpha: 0.7
+      alpha: 0.45
     });
   }
 }

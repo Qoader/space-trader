@@ -47,7 +47,7 @@ in a new galaxy.
 
 Settlements post delivery contracts: carry some gas to a settlement in another system within a
 number of jumps, for a reward well above its market value. Up to three run at once; the HUD
-tracks them, the galaxy map marks their destinations and the system view lights up the
+tracks them, the galaxy map marks their destinations and the system view rings the
 settlements that take the delivery. A contract that runs out of jumps is lost. About a quarter are rush
 jobs: a tight deadline for 1.6× the reward.
 
@@ -58,7 +58,7 @@ softens every hit; a hull that gives out gets you towed to safety for a quarter 
 credits and all your cargo.
 
 Every visit scatters salvage caches at some planets and moons (more in empty systems): fly to
-the sparkle to collect credits or free gas.
+the cyan point to collect credits or free gas.
 
 Docking at a settlement teaches you its system's prices: the galaxy map then marks the system
 with a short tick in the colour it pays most for, selecting it lists what it pays, and gas in your

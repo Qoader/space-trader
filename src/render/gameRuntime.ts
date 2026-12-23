@@ -80,33 +80,32 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
       lastSystemId = state.systemId;
       particles.clear();
       particles.burst(at, {
-        count: 36,
-        colors: [COLORS.shipEngine, 0xffffff],
-        speed: px(160),
-        life: 0.9
+        count: 14,
+        colors: [COLORS.shipEngine],
+        speed: px(120),
+        life: 0.8
       });
     }
     for (const event of state.fx) {
       if (event.id <= lastFx) continue;
       if (event.kind === 'cache')
         particles.burst(at, {
-          count: 30,
-          colors: [COLORS.cache, 0xffffff],
+          count: 12,
+          colors: [COLORS.cache],
           speed: px(140),
           life: 1
         });
       else if (event.kind === 'sale' && event.profit > 0)
-        particles.burst(at, { count: 14, colors: [0xffd36e, 0xfff3c4], speed: px(90), life: 0.8 });
+        particles.burst(at, { count: 8, colors: [0xe9c46a], speed: px(80), life: 0.7 });
       else if (event.kind === 'goal' || event.kind === 'contract')
         particles.burst(at, {
-          count: 40,
-          colors: [0xffd36e, 0x7cf2b0, 0xff7ad9, 0x58c4ff],
-          speed: px(200),
-          life: 1.2,
-          size: 3
+          count: 16,
+          colors: [0xe9c46a, 0xe6e9f0],
+          speed: px(140),
+          life: 1
         });
       else if (event.kind === 'notice' && event.tone === 'bad')
-        particles.burst(at, { count: 24, colors: [0xff7a8a, 0xffb36b], speed: px(150), life: 0.7 });
+        particles.burst(at, { count: 10, colors: [0xff7a85], speed: px(110), life: 0.6 });
     }
     lastFx = Math.max(lastFx, state.fx.at(-1)?.id ?? 0);
   }
