@@ -1,3 +1,4 @@
+import { holdingPays, stakeYield } from '../../domain/economy/investments';
 import type { StarSystem } from '../../domain/world/system';
 import { cssColor } from '../../core/color';
 import {
@@ -66,6 +67,8 @@ export type TerritoryView = FactionView & {
 export type EmbassyView = {
   faction: FactionView;
   gift: { cost: number; gain: number };
+  /** The stakes it sold the captain: how many, the share of their dividend paid, per jump. */
+  stakes: { count: number; yield: number; pays: number } | null;
   relations: { name: string; color: string; relation: Relation }[];
 };
 
@@ -118,6 +121,16 @@ export const factionsMet = (state: GameState): FactionView[] =>
     .map((id) => factionView(state, id))
     .sort((a, b) => b.reputation - a.reputation);
 
+function stakesWith(state: GameState, factionId: string, reputation: number) {
+  const held = state.holdings.filter((h) => h.factionId === factionId);
+  if (held.length === 0) return null;
+  return {
+    count: held.length,
+    yield: stakeYield(reputation),
+    pays: held.reduce((sum, h) => sum + holdingPays(h, reputation), 0)
+  };
+}
+
 export function embassyView(state: GameState, docked: DockedAt | null): EmbassyView | null {
   if (docked?.market.kind !== 'settlement') return null;
   const faction = localFaction(state);
@@ -126,6 +139,7 @@ export function embassyView(state: GameState, docked: DockedAt | null): EmbassyV
   return {
     faction: factionView(state, faction.id),
     gift: { cost: giftCost(factionTier(state.galaxy, faction), reputation), gain: GIFT_GAIN },
+    stakes: stakesWith(state, faction.id, reputation),
     relations: neighbours(state.galaxy, faction)
       .filter((n) => n.relation !== 'neutral')
       .map((n) => ({

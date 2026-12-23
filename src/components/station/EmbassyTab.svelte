@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fmt } from '../format';
+  import { fmt, pct } from '../format';
   import type { GameController } from '../../app/gameController';
   import type { EmbassyView } from '../../app/views/factions';
 
@@ -29,6 +29,14 @@
       {signed(f.reputation) + (f.next ? ` · ${f.next.name} at ${signed(f.next.min)}` : '')}
     </small>
   </p>
+  {#if embassy.stakes}
+    <p class="stakes">
+      <span>Stakes <small>{embassy.stakes.count}</small></span>
+      <small class:empty={embassy.stakes.pays === 0}>
+        {`${pct(embassy.stakes.yield)} · +${fmt(embassy.stakes.pays)}/j`}
+      </small>
+    </p>
+  {/if}
   <button
     class="wide"
     disabled={embassy.gift.cost > credits || f.reputation >= 100}
@@ -69,6 +77,11 @@
   }
   .standing {
     margin-right: var(--space-2);
+  }
+  .stakes {
+    display: flex;
+    justify-content: space-between;
+    margin: 0 0 var(--space-4);
   }
   .embassy .rows {
     margin-top: var(--space-4);

@@ -106,6 +106,23 @@ describe('standing fades', () => {
     expect(controller.getSnapshot().income).toBe(0);
     expect(controller.getSnapshot().holdings[0]!.pays).toBe(0);
   });
+
+  it("shows the embassy what its stakes pay at the captain's standing", () => {
+    const controller = createGameController({ seed: 1 });
+    controller.dock();
+    expect(controller.getSnapshot().embassy!.stakes).toBeNull();
+    const factionId = controller.getSnapshot().embassy!.faction.id;
+    controller.state.reputation = { [factionId]: 80 };
+    controller.state.holdings = [
+      { planetId: 'p', factionId, planetName: 'P', systemName: 'S', techLevel: 1, level: 2 }
+    ];
+    controller.dismissMessage();
+    expect(controller.getSnapshot().embassy!.stakes).toEqual({
+      count: 1,
+      yield: 1,
+      pays: dividend(1, 2)
+    });
+  });
 });
 
 describe('factions in play', () => {
