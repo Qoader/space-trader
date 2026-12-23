@@ -173,8 +173,9 @@
     last = next;
     if (cues.length === 0) return;
     // A fight's spoils wait for its result to show, so they land on its figures.
-    if (next.inBattle) whenShown('dialog[open] .result', RESULT_WAIT, () => play(cues));
-    else untrack(() => play(cues));
+    untrack(() =>
+      next.inBattle ? whenShown('dialog[open] .result', RESULT_WAIT, () => play(cues)) : play(cues)
+    );
   });
 
   /** How long the spoils of a fight wait for its result, in milliseconds. */

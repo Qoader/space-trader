@@ -113,11 +113,14 @@ horizon and out of its twin, and diving into the twin brings it back, so a dive 
 ship, whatever region it lands in. Each dive costs some hull to tidal forces. Once you have been through both twins, the map
 joins them with a violet thread.
 
-The HUD's gauges show what changed without a word: gold motes fly into the credits for a
-gain and red ones fall out for a loss, more for a bigger share of your fortune; loaded gas flies
-into the hold in its own colour; motes in a faction's colour fly to the system name when its
-standing rises and fall from it when it drops (a gain wins when both happen at once); and a hit
-outside battle reddens the edges of the screen while the hull figure shakes.
+The HUD's gauges show what changed without a word, and the shape and colour of what moves say
+what it was. Gold coins fly from the ship into the credits for a gain and red ones tumble out
+for a loss, more for a bigger share of your fortune; loaded gas flies into the hold as square
+cells of its own colour; diamonds in a faction's colour fly to its emblem when its standing rises
+and fall from it when it drops (a gain wins when both happen at once). A hit outside battle
+reddens the edges of the screen, flushes the ship red and shakes the hull figure. While docked,
+the cues land on the station's own figures (its wallet, the gas's row). A fading hairline under
+the figure that changed lingers a few seconds for a glance that comes late.
 
 Settlements post bounties, militarist factions most often: a named pirate captain hiding in a
 system a few jumps away. Hunt one (two at a time) and the map marks the hideout with a red
