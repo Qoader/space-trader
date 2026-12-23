@@ -1,5 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
-import { currentSystem, doctrineOf, type GameState } from '../../app/state';
+import { currentSystem, type GameState } from '../../app/state';
+import { doctrineOf } from '../../app/local';
 import { DOCTRINES, type DoctrineId } from '../../domain/ship/doctrines';
 import { HULLS } from '../../domain/ship/hulls';
 import type { ShipLook } from '../../domain/ship/appearance';

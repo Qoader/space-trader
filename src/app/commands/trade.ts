@@ -3,7 +3,8 @@ import { saleReputation } from '../../domain/politics/reputation';
 import { buy, sell } from '../../domain/trade/trading';
 import { CONTRACT_SLOTS, deliver } from '../../domain/trade/contracts';
 import { BOUNTY_SLOTS } from '../../domain/travel/bounties';
-import { currentSystem, localFaction, saleBonusFor } from '../state';
+import { currentSystem } from '../state';
+import { localFaction, saleBonusFor } from '../local';
 import type { CommandContext } from './context';
 
 /** The market and the notice board: buying and selling gas, contracts and bounties. */

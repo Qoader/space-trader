@@ -16,12 +16,12 @@ import { totalWages } from '../domain/crew/crew';
 import {
   currentSystem,
   dockedAt,
-  encounterFoe,
   orbitingPlanet,
   type FxEvent,
   type GameState,
   type View
 } from './state';
+import { encounterFoe } from './foes';
 import {
   embassyView,
   factionsMet,

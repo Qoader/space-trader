@@ -5,7 +5,7 @@ import { moduleName, type Module } from '../../domain/ship/modules';
 import type { ShipLook } from '../../domain/ship/appearance';
 import { factionTier } from '../../domain/politics/factions';
 import { purchaseReputation, reputationWith } from '../../domain/politics/reputation';
-import { localFaction, modulesForSale } from '../state';
+import { localFaction, modulesForSale } from '../local';
 import type { CommandContext } from './context';
 
 /** The shipyard and the ship's own fittings: repairs, modules, refits. */

@@ -27,7 +27,8 @@ import {
 import { spaceOf, territoryOf, type Space } from '../../domain/politics/territory';
 import { ENCOUNTER_CHANCE, PIRATE_SHARE } from '../../domain/travel/encounters';
 import { isScanned } from '../../domain/travel/exploration';
-import { localFaction, localTerritory, type DockedAt, type GameState } from '../state';
+import { localFaction, localTerritory } from '../local';
+import { type DockedAt, type GameState } from '../state';
 
 /** A faction as the UI shows it, with the captain's standing. */
 export type FactionView = {

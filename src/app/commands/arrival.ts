@@ -27,7 +27,8 @@ import { bountyExpired } from '../../domain/travel/bounties';
 import { storageOf, storedAt } from '../../domain/trade/outposts';
 import { totalDividends } from '../../domain/economy/investments';
 import { shipStats } from '../../domain/ship/ship';
-import { currentSystem, localTerritory } from '../state';
+import { currentSystem } from '../state';
+import { localTerritory } from '../local';
 import type { CommandContext } from './context';
 
 /**

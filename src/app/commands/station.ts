@@ -14,7 +14,8 @@ import {
 import { contractsOffered } from '../../domain/trade/contracts';
 import { bountyOffered } from '../../domain/travel/bounties';
 import { MAX_STAKE, stakeCost } from '../../domain/economy/investments';
-import { currentSystem, localFaction, localStanding, orbitingPlanet } from '../state';
+import { currentSystem, orbitingPlanet } from '../state';
+import { localFaction, localStanding } from '../local';
 import type { CommandContext } from './context';
 
 /** Docking, and dealing with the power that runs the station: gifts, fines and stakes. */

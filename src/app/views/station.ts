@@ -6,14 +6,8 @@ import { reputationWith, standingFor, STANDINGS } from '../../domain/politics/re
 import { hullsOffered, stationServices, type StationServices } from '../../domain/ship/shipyard';
 import { marketQuotes, type Quote } from '../../domain/trade/market';
 import { findSystem } from '../../domain/world/galaxy';
-import {
-  currentSystem,
-  localFaction,
-  modulesForSale,
-  saleBonusFor,
-  type DockedAt,
-  type GameState
-} from '../state';
+import { currentSystem, type DockedAt, type GameState } from '../state';
+import { localFaction, modulesForSale, saleBonusFor } from '../local';
 
 /**
  * The stake on offer where the ship is docked (producing settlements only): the level owned,

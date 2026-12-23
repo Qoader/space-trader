@@ -8,14 +8,9 @@
  * Run it only through `pnpm balance` (see balance/README.md), and only when asked to check balance.
  */
 import { createGameController } from '../src/app/gameController';
-import {
-  currentSystem,
-  doctrineOf,
-  dockedAt,
-  encounterFoe,
-  localFaction,
-  modulesForSale
-} from '../src/app/state';
+import { currentSystem, dockedAt } from '../src/app/state';
+import { doctrineOf, localFaction, modulesForSale } from '../src/app/local';
+import { encounterFoe } from '../src/app/foes';
 import { createRandom } from '../src/core/random';
 import { MAX_STAKE, stakeCost, totalDividends } from '../src/domain/economy/investments';
 import { RESOURCES, type ResourceId } from '../src/domain/economy/resources';

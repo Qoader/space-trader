@@ -281,7 +281,9 @@ ships and stocks are immutable.
 App (`src/app/`):
 
 - `state.ts`: the shape of one session's mutable state and the queries on it (current system,
-  orbited planet, docked market). `newGame.ts`: the state of a new game, or of a stored
+  orbited planet, docked market). `local.ts`: what the current system means for the captain
+  (local faction and territory, standing, sale bonus, the shipyard's doctrine and prices).
+  `foes.ts`: the foe the current encounter would bring to a fight. `newGame.ts`: the state of a new game, or of a stored
   game checked against its galaxy.
 - `save.ts`: the `SavedGame` stored between visits (the state without its galaxy, which the seed
   rebuilds), written and read back. `saveMigrations.ts` upgrades older saves one version at a

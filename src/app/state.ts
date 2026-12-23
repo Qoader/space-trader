@@ -4,33 +4,20 @@ import { type Planet } from '../domain/world/bodies';
 import type { ShipMode } from '../domain/travel/flight';
 import { marketAt, type Market, type Stock, type SystemStocks } from '../domain/trade/market';
 import type { Ship } from '../domain/ship/ship';
-import { catalogue, type ModuleOffer } from '../domain/ship/shipyard';
-import type { DoctrineId } from '../domain/ship/doctrines';
 import type { Module } from '../domain/ship/modules';
-import type { Civilization } from '../domain/economy/civilizations';
 import type { Vec2 } from '../core/vector';
 import type { Career, Goal } from '../domain/career/career';
 import type { ResourceId } from '../domain/economy/resources';
 import type { Contract } from '../domain/trade/contracts';
 import type { Encounter } from '../domain/travel/encounters';
-import { makeFoe, type Foe } from '../domain/travel/foes';
 import { type Battle, type BattleOutcome } from '../domain/travel/combat';
-import { createRandom, hashSeed } from '../core/random';
-import { crewBonus, type CrewMember, type Recruit } from '../domain/crew/crew';
+import type { CrewMember, Recruit } from '../domain/crew/crew';
 import type { Cache } from '../domain/travel/caches';
 import type { Holding } from '../domain/economy/investments';
 import type { Outpost } from '../domain/trade/outposts';
 import type { Bounty } from '../domain/travel/bounties';
 import type { Reputation, Standing } from '../domain/politics/reputation';
-import {
-  BLACK_MARKET_BONUS,
-  factionOf,
-  findFaction,
-  isIndependent,
-  type Faction
-} from '../domain/politics/factions';
-import { territoryOf } from '../domain/politics/territory';
-import { reputationWith, standingFor } from '../domain/politics/reputation';
+import type { Faction } from '../domain/politics/factions';
 
 export type View = 'system' | 'galaxy';
 
@@ -166,93 +153,4 @@ export function dockedAt(state: GameState): DockedAt | null {
   const stock = state.stocks[planet.id];
   if (!stock) throw new Error(`No market stock for ${planet.id}`);
   return { planet, market, stock };
-}
-
-/** How a power builds its warships: by its ethos; pirates and independents build raiders. */
-export const doctrineOf = (faction: Faction | null): DoctrineId =>
-  faction === null
-    ? 'raider'
-    : (
-        { militarist: 'ironclad', mercantile: 'convoy', scholarly: 'arc', zealot: 'lance' } as const
-      )[faction.ethos];
-
-/** The doctrine of the current system's shipyards and patrols. */
-export const localDoctrine = (state: GameState): DoctrineId => doctrineOf(localFaction(state));
-
-/**
- * The modules the shipyard on `planetId` sells, at the price the captain's standing with the
- * local faction gets.
- */
-export function modulesForSale(
-  state: GameState,
-  planetId: string,
-  civ: Civilization
-): ModuleOffer[] {
-  if (!civ.hasShipyard) return [];
-  const discount = localStanding(state)?.discount ?? 0;
-  return catalogue(state.galaxy.seed, planetId, civ.techLevel, localDoctrine(state)).map(
-    (offer) => ({ ...offer, price: Math.round((offer.price * (1 - discount)) / 10) * 10 })
-  );
-}
-
-/** The faction the current system's settlements answer to, or null if empty or independent. */
-export const localFaction = (state: GameState): Faction | null =>
-  factionOf(state.galaxy, currentSystem(state));
-
-/** The faction whose territory the ship is in, inhabited system or not; null in lawless space. */
-export const localTerritory = (state: GameState): Faction | null =>
-  territoryOf(state.galaxy, currentSystem(state));
-
-/** The captain's standing with the local faction, or null in an empty system. */
-export function localStanding(state: GameState) {
-  const faction = localFaction(state);
-  return faction ? standingFor(reputationWith(state.reputation, faction.id)) : null;
-}
-
-/**
- * What sales here pay on top of the market price: the standing with the local faction, an
- * independent world's black market, and the crew.
- */
-export const saleBonusFor = (state: GameState): number =>
-  (localStanding(state)?.saleBonus ?? 0) +
-  (isIndependent(state.galaxy, currentSystem(state)) ? BLACK_MARKET_BONUS : 0) +
-  crewBonus(state.crew).saleBonus;
-
-/**
- * The foe the current encounter would bring to a fight, if it can come to one: fixed by the
- * galaxy's seed and the jump, so the radar's scan before the fight shows the ship fought.
- */
-export function encounterFoe(state: GameState): Foe | null {
-  const encounter = state.encounter;
-  if (!encounter) return null;
-  const random = createRandom(hashSeed(state.galaxy.seed, 'foe', state.jumps));
-  const tier = currentSystem(state).tier;
-  switch (encounter.kind) {
-    case 'pirates':
-      return makeFoe(random, 'pirates', tier, 'raider');
-    case 'patrol':
-      return makeFoe(
-        random,
-        'patrol',
-        tier,
-        doctrineOf(findFaction(state.galaxy, encounter.factionId)),
-        `${encounter.factionName} patrol`
-      );
-    case 'skirmish':
-      return makeFoe(
-        random,
-        'patrol',
-        tier,
-        doctrineOf(findFaction(state.galaxy, encounter.enemyId)),
-        `${encounter.enemyName} raider`
-      );
-    case 'wanted': {
-      const bounty = state.bounties.find((b) => b.id === encounter.bountyId);
-      return bounty
-        ? makeFoe(random, 'pirates', tier, 'raider', bounty.target, bounty.menace)
-        : null;
-    }
-    default:
-      return null;
-  }
 }

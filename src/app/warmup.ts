@@ -1,5 +1,6 @@
 import { claimOf, hasClaim, nearbyFactions } from '../domain/politics/factions';
-import { localTerritory, type GameState } from './state';
+import { localTerritory } from './local';
+import { type GameState } from './state';
 
 /**
  * Works out, one per call, the claims of the powers around the ship's territory, so a sale's

@@ -12,7 +12,8 @@ import {
 } from '../../domain/travel/combat';
 import { createRandom, hashSeed } from '../../core/random';
 import { shipStats } from '../../domain/ship/ship';
-import { encounterFoe, localTerritory } from '../state';
+import { encounterFoe } from '../foes';
+import { localTerritory } from '../local';
 import type { CommandContext } from './context';
 
 /** Meeting someone on arrival, and the fights that may follow. */
