@@ -180,9 +180,6 @@
   .facts dd {
     margin: 0;
   }
-  .bad {
-    color: var(--bad);
-  }
   .actions {
     display: flex;
     gap: var(--space-2);

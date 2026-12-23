@@ -132,7 +132,7 @@
           <li>
             <button
               class="slot"
-              class:empty={!module}
+              class:vacant={!module}
               aria-pressed={selected === slot}
               aria-label="{label(slot)}: {module ? moduleName(module) : 'empty'}"
               data-testid="slot-{slot}"
@@ -391,7 +391,7 @@
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
-  .slot.empty .slot-name {
+  .slot.vacant .slot-name {
     color: var(--faint);
   }
   .socket {
@@ -439,14 +439,6 @@
   }
   .stack small {
     font-size: 0.75rem;
-  }
-  .good {
-    color: var(--good);
-  }
-  .empty {
-    margin: 0;
-    color: var(--faint);
-    font-size: 0.85rem;
   }
   .stats {
     display: grid;

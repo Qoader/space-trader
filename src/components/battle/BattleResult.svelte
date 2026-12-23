@@ -66,9 +66,6 @@
   .result.tone-bad strong {
     color: var(--bad);
   }
-  .gold {
-    color: var(--gold);
-  }
   .loot {
     display: flex;
     align-items: center;

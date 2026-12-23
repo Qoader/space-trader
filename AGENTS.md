@@ -16,6 +16,11 @@ section before you finish. Fix or remove a tip that turns out to be wrong.
 - The galaxy map names no realm: a territory is a faint haze edged by a thin line in its faction's
   colour (broken while uncharted). No labels, crowns or war fronts.
 - The galaxy seed is in the log; the HUD keeps a visually hidden `data-testid="seed"` for tests.
+- Tones used everywhere (`.good`, `.bad`, `.gold`, `.empty`, the `standing-{id} .standing`
+  colours) are global in `src/styles.css`; don't redefine them per component. A big dialog is a
+  shell plus one component per part (`station/`, `battle/`); parts several tabs share are styled
+  once in the shell as `.station :global(...)`. A child's scoped rule ties in specificity with
+  such a rule, so make the child's selector one class stronger to override it.
 - Prettier wraps markup, and Svelte drops the space before a `·` separator that starts an
   `{#if}` block ("White dwarf· 3 planets"): build such lines as one string expression.
 - `overflow-x: auto` makes a strip scroll vertically too when a child pokes out by a pixel (the

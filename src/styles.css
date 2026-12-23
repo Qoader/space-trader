@@ -220,6 +220,35 @@ dialog section:first-of-type h3 {
   background: currentColor;
 }
 
+/* Tones for figures and words: gains, losses, credits. */
+.good {
+  color: var(--good);
+}
+.bad {
+  color: var(--bad);
+}
+.gold {
+  color: var(--gold);
+}
+
+/* A faction's standing word, inside an element classed `standing-{id}`. */
+.standing-hostile .standing,
+.standing-wary .standing {
+  color: var(--bad);
+}
+.standing-friendly .standing,
+.standing-honoured .standing,
+.standing-allied .standing {
+  color: var(--good);
+}
+
+/* What a list shows when it has nothing in it. */
+.empty {
+  margin: 0;
+  color: var(--faint);
+  font-size: 0.85rem;
+}
+
 /* The top-layer popover that payouts throw coins in. */
 .fx-layer {
   position: fixed;

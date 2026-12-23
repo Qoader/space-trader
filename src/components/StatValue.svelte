@@ -42,10 +42,4 @@
     font-variant-numeric: tabular-nums;
     transition: color 0.4s;
   }
-  .good {
-    color: var(--good);
-  }
-  .bad {
-    color: var(--bad);
-  }
 </style>

@@ -198,15 +198,6 @@
     margin-right: var(--space-2);
     color: var(--text);
   }
-  .standing-hostile .standing,
-  .standing-wary .standing {
-    color: var(--bad);
-  }
-  .standing-friendly .standing,
-  .standing-honoured .standing,
-  .standing-allied .standing {
-    color: var(--good);
-  }
   .medals {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));

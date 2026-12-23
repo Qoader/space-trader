@@ -152,20 +152,6 @@
   .standing {
     color: var(--muted);
   }
-  .standing-hostile .standing,
-  .standing-wary .standing,
-  .bad {
-    color: var(--bad);
-  }
-  .standing-friendly .standing,
-  .standing-honoured .standing,
-  .standing-allied .standing,
-  .good {
-    color: var(--good);
-  }
-  .gold {
-    color: var(--gold);
-  }
   .violet {
     color: var(--frontier);
   }
