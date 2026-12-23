@@ -1,6 +1,12 @@
 import { roundTo } from '../../core/math';
 import { createRandom, hashSeed } from '../../core/random';
-import { GAS_COLOURS, tierMultiplier, type ResourceId, type Tier } from '../economy/resources';
+import {
+  GAS_COLOURS,
+  gasTierAt,
+  priceScaleAt,
+  type ResourceId,
+  type Tier
+} from '../economy/resources';
 import { freeCargo, loadGas, shipStats, type Ship } from '../ship/ship';
 import { systemBodies, outermostPlanet, type StarSystem } from '../world/system';
 
@@ -26,9 +32,9 @@ export function cachesFor(seed: number, system: StarSystem, visit: number, ship:
   const arrival = outermostPlanet(system).id;
   const spots = systemBodies(system).filter((b) => b.id !== arrival);
   const count = Math.min(spots.length, inhabited(system) ? random.int(0, 1) : random.int(0, 2));
-  const scale = tierMultiplier(Math.min(5, system.tier + 1) as Tier);
+  const scale = priceScaleAt(system.tier);
   // Gas no richer than the region's own: one tier above its range tier, as its markets sell.
-  const maxTier = Math.min(shipStats(ship).maxGasTier, system.tier + 1);
+  const maxTier = Math.min(shipStats(ship).maxGasTier, gasTierAt(system.tier));
   const caches: Cache[] = [];
   for (let i = 0; i < count; i++) {
     const [spot] = spots.splice(random.int(0, spots.length - 1), 1);

@@ -1,7 +1,13 @@
 import { roundTo } from '../../core/math';
 import { createRandom, hashSeed, type Random } from '../../core/random';
 import { priceFor, producedColour } from '../economy/economy';
-import { cargoUsed, tierMultiplier, type ResourceId, type Tier } from '../economy/resources';
+import {
+  cargoUsed,
+  gasTierAt,
+  priceScaleAt,
+  type ResourceId,
+  type Tier
+} from '../economy/resources';
 import { coreGrade, shipStats, type Ship } from '../ship/ship';
 import type { StarSystem } from '../world/system';
 
@@ -59,7 +65,7 @@ const cargoValue = (ship: Ship, system: StarSystem): number =>
   );
 
 /** How rich the neighbourhood is: rewards follow the gas prices of the system's tier. */
-const scale = (system: StarSystem): number => tierMultiplier(Math.min(5, system.tier + 1) as Tier);
+const scale = (system: StarSystem): number => priceScaleAt(system.tier);
 
 function rollEncounter(random: Random, ship: Ship, system: StarSystem, law: Law): Encounter | null {
   const stats = shipStats(ship);
@@ -88,7 +94,10 @@ function rollEncounter(random: Random, ship: Ship, system: StarSystem, law: Law)
   const rest = patrolled ? roll : (roll - pirates) / (1 - pirates);
   if (rest < (patrolled ? 0.55 : 0.36)) {
     // A derelict carries the region's gas, never richer than its markets sell.
-    const tier = random.int(1, Math.max(1, Math.min(stats.maxGasTier, system.tier + 1))) as Tier;
+    const tier = random.int(
+      1,
+      Math.max(1, Math.min(stats.maxGasTier, gasTierAt(system.tier)))
+    ) as Tier;
     const colour = random.chance(0.5)
       ? producedColour(system.economy)
       : random.pick(['red', 'green', 'blue'] as const);

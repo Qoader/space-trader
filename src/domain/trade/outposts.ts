@@ -3,7 +3,8 @@ import { fail, type Result } from '../../core/result';
 import { producedColour } from '../economy/economy';
 import {
   RESOURCES,
-  tierMultiplier,
+  gasTierAt,
+  priceScaleAt,
   type GasColour,
   type ResourceId,
   type Tier
@@ -45,11 +46,10 @@ export const outputPerJump = (level: number, untapped = false): number =>
 /** Units the store holds at most. */
 export const storageOf = (level: number): number => 12 * level;
 /** The tier refined: one above the region's range tier, as advanced as its settlements. */
-export const tierOf = (outpost: Pick<Outpost, 'systemTier'>): Tier =>
-  Math.max(1, Math.min(5, outpost.systemTier + 1)) as Tier;
+export const tierOf = (outpost: Pick<Outpost, 'systemTier'>): Tier => gasTierAt(outpost.systemTier);
 
 /** What a unit of an outpost's gas is worth, roughly, in a system of `systemTier`. */
-const unitValue = (systemTier: number): number => 12 * tierMultiplier(tierOf({ systemTier }));
+const unitValue = (systemTier: number): number => 12 * priceScaleAt(systemTier);
 /**
  * Jumps of its own output an outpost of `level` takes to pay for itself, counting every level
  * paid for: the outpost's gas must still be fetched and sold, but it is no money machine.

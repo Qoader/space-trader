@@ -41,6 +41,16 @@ export const RESOURCES = Object.fromEntries(
 /** Each tier trades at ten times the price of the one below. */
 export const tierMultiplier = (tier: Tier): number => 10 ** (tier - 1);
 
+/**
+ * The gas tier of a region of range tier `rangeTier` (0 near the start): one above it, as
+ * advanced as its settlements. Free gas, outposts and rewards there follow it.
+ */
+export const gasTierAt = (rangeTier: number): Tier =>
+  Math.max(1, Math.min(5, rangeTier + 1)) as Tier;
+
+/** How rich a region is: its gas tier's price multiplier, which rewards there follow. */
+export const priceScaleAt = (rangeTier: number): number => tierMultiplier(gasTierAt(rangeTier));
+
 export type Cargo = Partial<Record<ResourceId, number>>;
 
 export const cargoUsed = (cargo: Cargo): number =>

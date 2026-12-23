@@ -216,7 +216,8 @@ Domain (`src/domain/`, no Pixi, DOM or session state). Its slices form a chain: 
 `ship` know nothing of the galaxy, `world` is generated from them, `trade` and `travel` are
 played out in the world.
 
-- `economy/resources.ts`: the gases (colour × tier) and the tier price ladder.
+- `economy/resources.ts`: the gases (colour × tier), the tier price ladder, and a region's
+  gas tier and price scale (`gasTierAt`, `priceScaleAt`).
   `economy/civilizations.ts`: civilization data and names. `economy/refineries.ts`: refineries
   (owner, tech level, price factor) and their prices. `economy/investments.ts`: refinery stakes, their cost and
   dividends. `economy/economy.ts`: each system's
