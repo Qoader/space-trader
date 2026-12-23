@@ -616,7 +616,9 @@ export function matchup(ship: Ship, foe: Foe): { verdict: Verdict; yours: number
   const yours = (foe.hull + theirs.shield) / Math.max(1, pressure(mine, 1, theirs));
   const them = (ship.hull + mine.shield) / Math.max(1, pressure(theirs, foe.power, mine));
   const ratio = them / yours;
+  // Thresholds measured by playing thousands of fights: the rough estimate above flatters the
+  // captain, so a fight is only even when it seems to favour them about twofold.
   const verdict: Verdict =
-    ratio >= 1.6 ? 'favourable' : ratio >= 0.9 ? 'even' : ratio >= 0.5 ? 'risky' : 'deadly';
+    ratio >= 3.5 ? 'favourable' : ratio >= 1.5 ? 'even' : ratio >= 1 ? 'risky' : 'deadly';
   return { verdict, yours: Math.ceil(yours), theirs: Math.ceil(them) };
 }
