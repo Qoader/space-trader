@@ -113,8 +113,11 @@ horizon and out of its twin, and diving into the twin brings it back, so a dive 
 ship, whatever region it lands in. Each dive costs some hull to tidal forces. Once you have been through both twins, the map
 joins them with a violet thread.
 
-Every payout throws a shower of coins into the credits
-gauge, more for bigger sums.
+The HUD's gauges show what changed without a word: gold motes fly into the credits for a
+gain and red ones fall out for a loss, more for a bigger share of your fortune; loaded gas flies
+into the hold in its own colour; motes in a faction's colour fly to the system name when its
+standing rises and fall from it when it drops (a gain wins when both happen at once); and a hit
+outside battle reddens the edges of the screen while the hull figure shakes.
 
 Settlements post bounties, militarist factions most often: a named pirate captain hiding in a
 system a few jumps away. Hunt one (two at a time) and the map marks the hideout with a red
@@ -351,6 +354,8 @@ Figures go through `format.ts` (`fmt`: rounded, with thousands separators; `pct`
 `ModuleIcon.svelte` (module illustrations), `BattleDialog.svelte` (a fight, composed from
 `battle/`: the arena and its round playback, the bars, the radar scan, the actions and the result)
 and `FoeScan.svelte` (the radar's scan before a fight), `CareerPanel.svelte` (goals, stats,
-achievements), `CoinShower.svelte` (coins thrown into the credits gauge for each payout among the
-controller's `fx` events). The game shows no notification popups: an event is heard (sounds),
+achievements), `GaugeCues.svelte` (wordless cues on the HUD's gauges, worked out by `cues.ts` from
+one snapshot to the next: motes fly into a gauge for a gain and fall out of it for a loss, in gold
+for credits, the gas's colour for cargo and the faction's colour for standing; a hit outside
+battle reddens the screen's edges). The game shows no notification popups: an event is heard (sounds),
 seen in the system view (particles) or, for an encounter's outcome, told in the status toast.

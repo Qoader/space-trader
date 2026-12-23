@@ -5,13 +5,14 @@
   import Hud from './components/Hud.svelte';
   import StationDialog from './components/StationDialog.svelte';
   import JumpPanel from './components/JumpPanel.svelte';
-  import CoinShower from './components/CoinShower.svelte';
+  import GaugeCues from './components/GaugeCues.svelte';
   import BorderWash from './components/BorderWash.svelte';
   import EncounterDialog from './components/EncounterDialog.svelte';
   import BattleDialog from './components/BattleDialog.svelte';
   import ShipPanel from './components/ShipPanel.svelte';
   import { createSound } from './platform/sound';
   import { createSoundCues } from './platform/soundCues';
+  import type { Gauges } from './components/cues';
 
   const store = browserStore();
   const search = window.location.search;
@@ -69,6 +70,17 @@
     return () => document.removeEventListener('pointerdown', onPointer, true);
   });
 
+  /** The figures the HUD's visual cues follow. */
+  const gauges: Gauges = $derived({
+    credits: snapshot.ship.credits,
+    hull: snapshot.ship.hull,
+    maxHull: snapshot.stats.maxHull,
+    cargo: snapshot.ship.cargo,
+    stored: snapshot.ship.stored.length,
+    inBattle: snapshot.battle !== null,
+    fx: snapshot.fx
+  });
+
   /** Starts over after confirmation; whether it did. */
   function newGalaxy(): boolean {
     if (!window.confirm('Start over in a new galaxy?')) return false;
@@ -122,7 +134,7 @@
     />
   {/if}
   {#key session}
-    <CoinShower fx={snapshot.fx} />
+    <GaugeCues {gauges} />
     <BorderWash fx={snapshot.fx} />
   {/key}
 </main>

@@ -185,5 +185,12 @@ describe('embassy', () => {
     expect(controller.state.ship.credits).toBe(100_000 - embassy.gift.cost);
     expect(controller.getSnapshot().embassy!.gift.cost).toBeGreaterThan(embassy.gift.cost);
     expect(controller.state.fx.some((e) => e.kind === 'gift')).toBe(true);
+    expect(controller.state.fx).toContainEqual(
+      expect.objectContaining({
+        kind: 'favour',
+        up: true,
+        faction: expect.objectContaining({ id: 'r0_0' })
+      })
+    );
   });
 });

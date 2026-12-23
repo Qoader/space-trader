@@ -44,6 +44,8 @@ export type FxEvent = { id: number } & (
   | { kind: 'achievement'; name: string; detail: string; icon: string }
   | { kind: 'dividend'; amount: number }
   | { kind: 'standing'; faction: Faction; standing: Standing; up: boolean }
+  /** A deed moved standing: `up` when any faction warmed (a gain outshines a loss). */
+  | { kind: 'favour'; faction: Faction; up: boolean }
   | { kind: 'territory'; faction: Faction | null; standing: Standing | null }
   | { kind: 'seized'; faction: Faction; holdings: Holding[]; value: number }
   | { kind: 'contact'; faction: Faction; credits: number }

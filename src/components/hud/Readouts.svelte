@@ -35,19 +35,32 @@
     lastCredits = credits;
   });
 
+  /** Restarts a one-off class animation: off, then on again next frame, then off. */
+  function flash(set: (on: boolean) => void, ms: number) {
+    set(false);
+    requestAnimationFrame(() => set(true));
+    setTimeout(() => set(false), ms);
+  }
+
   let hullHit = $state(false);
   let lastHull: number | null = null;
   $effect(() => {
     const hull = ship.hull;
-    if (lastHull !== null && hull < lastHull) {
-      hullHit = false;
-      requestAnimationFrame(() => (hullHit = true));
-      setTimeout(() => (hullHit = false), 800);
-    }
+    if (lastHull !== null && hull < lastHull) flash((on) => (hullHit = on), 800);
     lastHull = hull;
   });
 
   const cargo = $derived(holdUsed(ship));
+
+  // The hold swells as cargo lands in it (the motes arrive about half a second later).
+  let holdFilled = $state(false);
+  let lastCargo: number | null = null;
+  $effect(() => {
+    const used = cargo;
+    if (lastCargo !== null && used > lastCargo)
+      setTimeout(() => flash((on) => (holdFilled = on), 500), 550);
+    lastCargo = used;
+  });
   const hullPct = $derived(Math.round((ship.hull / stats.maxHull) * 100));
 </script>
 
@@ -65,11 +78,11 @@
       {/if}
     </dd>
   </div>
-  <div class:warn={hullPct < 50} class:down={hullHit}>
+  <div class:warn={hullPct < 50} class:down={hullHit} class:hit={hullHit}>
     <dt>Hull</dt>
     <dd data-testid="hull">{hullPct}%</dd>
   </div>
-  <div class:full={cargo >= stats.cargoCapacity}>
+  <div class:full={cargo >= stats.cargoCapacity} class:filled={holdFilled}>
     <dt>Hold</dt>
     <dd data-testid="cargo">{cargo}/{stats.cargoCapacity}</dd>
   </div>
@@ -106,5 +119,37 @@
   }
   .full dd {
     color: var(--gold);
+  }
+  dd {
+    transform-origin: left center;
+  }
+  .hit dd {
+    animation: shake 0.4s ease-out;
+  }
+  .filled dd {
+    animation: swell 0.45s var(--ease-out);
+  }
+  @keyframes shake {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    20% {
+      transform: translateX(-3px);
+    }
+    40% {
+      transform: translateX(3px);
+    }
+    60% {
+      transform: translateX(-2px);
+    }
+    80% {
+      transform: translateX(1px);
+    }
+  }
+  @keyframes swell {
+    40% {
+      transform: scale(1.18);
+    }
   }
 </style>

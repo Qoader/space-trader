@@ -249,23 +249,6 @@ dialog section:first-of-type h3 {
   font-size: 0.85rem;
 }
 
-/* The top-layer popover that payouts throw coins in. */
-.fx-layer {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  overflow: hidden;
-  color: var(--text);
-  background: transparent;
-  pointer-events: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -273,34 +256,6 @@ dialog section:first-of-type h3 {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-  }
-}
-
-/* Coins flying to the credits figure on a payout: small flat gold points. */
-.fx-coin {
-  position: fixed;
-  width: 6px;
-  height: 6px;
-  margin: -3px 0 0 -3px;
-  border-radius: 50%;
-  background: var(--gold);
-  opacity: 0;
-  animation: coin-fly 0.7s cubic-bezier(0.5, 0, 0.7, 1) var(--delay) forwards;
-}
-@keyframes coin-fly {
-  0% {
-    opacity: 0;
-    transform: translate(0, 0);
-  }
-  15% {
-    opacity: 1;
-  }
-  85% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(var(--dx), var(--dy)) scale(0.6);
   }
 }
 

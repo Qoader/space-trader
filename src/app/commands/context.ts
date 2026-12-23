@@ -19,7 +19,7 @@ import type { Planet } from '../../domain/world/bodies';
 import { currentSystem, dockedAt, type FxEvent, type GameState } from '../state';
 
 /** How many recent events the state keeps for the UI. */
-export const FX_KEPT = 12;
+export const FX_KEPT = 16;
 
 /** Events are spread over the union, so `Omit` must be too. */
 export type FxPayload = FxEvent extends infer E
@@ -118,6 +118,9 @@ export function createCommandContext(
   function shiftReputation(factionId: string, delta: number): number {
     const result = adjustReputation(state.reputation, galaxy, factionId, delta);
     applyReputation(result);
+    const gained = result.changes.find((c) => c.to > c.from);
+    const felt = gained ?? result.changes[0];
+    if (felt) fx({ kind: 'favour', faction: felt.faction, up: gained !== undefined });
     const own = result.changes.find((c) => c.faction.id === factionId);
     return own ? own.to - own.from : 0;
   }

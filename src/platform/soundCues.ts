@@ -6,8 +6,10 @@ import type { SoundName } from './sound';
 export type Cue = [SoundName, number?];
 
 /** The sound each celebrated event makes. */
-export function soundOf(event: FxEvent): Cue {
+export function soundOf(event: FxEvent): Cue | null {
   switch (event.kind) {
+    case 'favour':
+      return null;
     case 'sale':
       return event.profit > 0 ? ['coin', event.profit / 50] : ['loss'];
     case 'notice':
@@ -65,7 +67,10 @@ export function createSoundCues(first: GameSnapshot): (snapshot: GameSnapshot) =
   let wasDocked = first.docked;
   let hadEncounter = first.encounter !== null;
   return ({ fx, docked, encounter }) => {
-    const cues = fx.filter((event) => event.id > heard).map(soundOf);
+    const cues = fx
+      .filter((event) => event.id > heard)
+      .map(soundOf)
+      .filter((cue): cue is Cue => cue !== null);
     heard = Math.max(heard, fx.at(-1)?.id ?? 0);
     if (docked && !wasDocked) cues.push(['dock']);
     wasDocked = docked;
