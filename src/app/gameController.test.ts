@@ -188,6 +188,35 @@ describe('shipyard modules', () => {
   });
 });
 
+describe('patrol fines', () => {
+  const meetPatrol = (credits: number) => {
+    const controller = createGameController({ seed: 1 });
+    controller.state.reputation = { r0_0: -20 };
+    controller.state.ship = { ...controller.state.ship, credits, cargo: {}, paid: {} };
+    controller.state.encounter = {
+      kind: 'patrol',
+      factionId: 'r0_0',
+      factionName: 'Home',
+      fine: 200
+    };
+    controller.resolveEncounter('accept');
+    return controller.state;
+  };
+
+  it('logs compliance for a fine paid in full', () => {
+    const state = meetPatrol(1000);
+    expect(state.ship.credits).toBe(800);
+    expect(state.reputation.r0_0).toBe(-14);
+  });
+
+  it('earns no favour for surrendering empty pockets', () => {
+    const state = meetPatrol(50);
+    expect(state.ship.credits).toBe(0);
+    expect(state.encounter).toBeNull();
+    expect(state.reputation.r0_0).toBe(-20);
+  });
+});
+
 describe('moons', () => {
   /** A seed whose start system has a moon with a producing civilization, and that moon. */
   const withMoonOutpost = () => {

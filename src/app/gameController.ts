@@ -941,12 +941,14 @@ export function createGameController({
       const result = resolveEncounter(state.encounter, choice, state.ship, random);
       if (!result.ok) return say(result.reason);
       const met = state.encounter;
+      // Only a fine paid in full logs compliance: surrendering empty pockets earns no favour.
+      const paidInFull = met.kind === 'patrol' && state.ship.credits >= met.fine;
       const hullBefore = state.ship.hull;
       state.ship = result.ship;
       if (!result.rescued) weathered(hullBefore);
       state.encounter = null;
       fx({ kind: 'notice', tone: result.tone, title: result.title, detail: result.detail });
-      if (met.kind === 'patrol') shiftReputation(met.factionId, 6);
+      if (paidInFull) shiftReputation(met.factionId, 6);
       progress({ encounters: result.rescued ? 0 : 1 });
       say(null);
     },
