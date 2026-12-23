@@ -453,11 +453,7 @@ function stakeOffer(state: GameState, docked: ReturnType<typeof dockedAt>): Game
     cost: level < MAX_STAKE ? stakeCost(techLevel, level) : null,
     pays: dividend(techLevel, level),
     next: dividend(techLevel, Math.min(MAX_STAKE, level + 1)),
-    locked: !faction
-      ? 'Independent worlds sell no stakes: nobody would honour them.'
-      : allied
-        ? null
-        : `The ${faction.name} sells stakes only to its allies.`,
+    locked: !faction ? 'Not for sale' : allied ? null : 'Allies only',
     color: faction ? cssColor(faction.color) : null,
     trust: faction ? Math.max(0, Math.min(1, (reputation + 100) / (alliedAt + 100))) : 0
   };

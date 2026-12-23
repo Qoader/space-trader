@@ -478,7 +478,7 @@ describe('investments', () => {
     const controller = createGameController({ seed: 1 });
     controller.dock();
     const stake = controller.getSnapshot().stake!;
-    expect(stake.locked).toMatch(/only to its allies/);
+    expect(stake.locked).toBe('Allies only');
     const credits = controller.state.ship.credits;
     controller.invest();
     expect(controller.state.ship.credits).toBe(credits);

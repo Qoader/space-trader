@@ -760,11 +760,11 @@ export function createGameController({
     /** Raises the stake in the refinery of the producing settlement the ship is docked at. */
     invest() {
       const { planet, civilization } = dockedCivilization();
-      if (!civilization.produces) return say('This settlement has no refinery to invest in.');
+      if (!civilization.produces) return say('No refinery here.');
       const faction = localFaction(state);
-      if (!faction) return say('Independent worlds sell no stakes: nobody would honour them.');
+      if (!faction) return say('Not for sale.');
       if (standingFor(reputationWith(state.reputation, faction.id)).id !== 'allied')
-        return say(`The ${faction.name} sells stakes only to its allies.`);
+        return say('Allies only.');
       const held = state.holdings.find((h) => h.planetId === planet.id);
       const level = held?.level ?? 0;
       if (level >= MAX_STAKE) return say('You already own the largest stake.');

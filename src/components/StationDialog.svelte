@@ -81,8 +81,10 @@
     <div>
       <h2 id="station-title">{planet.name}</h2>
       <p>
-        {subtitle}{#if snapshot.space.kind === 'independent' && snapshot.market?.kind === 'settlement'}
-          · Black market{/if}
+        {subtitle +
+          (snapshot.space.kind === 'independent' && snapshot.market?.kind === 'settlement'
+            ? ' · Black market'
+            : '')}
       </p>
     </div>
     <div class="head-right">

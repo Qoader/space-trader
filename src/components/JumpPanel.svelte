@@ -26,8 +26,8 @@
     </div>
     {#if snapshot.selectedScanned}
       <p class="meta">
-        {starLabel(target.system)}{#if !snapshot.selectedBlackHole}
-          · {target.system.planets.length} planets{/if}
+        {starLabel(target.system) +
+          (snapshot.selectedBlackHole ? '' : ` · ${target.system.planets.length} planets`)}
       </p>
     {/if}
     <ul class="facts">
