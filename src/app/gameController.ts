@@ -96,7 +96,13 @@ import {
   type Outpost
 } from '../domain/trade/outposts';
 import { newAchievements } from '../domain/career/achievements';
-import { MAX_STAKE, seizeHoldings, stakeCost, totalDividends } from '../domain/economy/investments';
+import {
+  MAX_STAKE,
+  seizeHoldings,
+  stakeCost,
+  stakeValue,
+  totalDividends
+} from '../domain/economy/investments';
 import { shipStats } from '../domain/ship/ship';
 
 /** How many recent events the state keeps for the UI. */
@@ -189,15 +195,7 @@ export function createGameController({
         const { kept, seized } = seizeHoldings(state.holdings, faction.id);
         if (seized.length > 0) {
           state.holdings = kept;
-          const value = seized.reduce(
-            (sum, h) =>
-              sum +
-              Array.from({ length: h.level }, (_, l) => stakeCost(h.techLevel, l)).reduce(
-                (a, b) => a + b,
-                0
-              ),
-            0
-          );
+          const value = seized.reduce((sum, h) => sum + stakeValue(h.techLevel, h.level), 0);
           fx({ kind: 'seized', faction, holdings: seized, value });
         }
       }

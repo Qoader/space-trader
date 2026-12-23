@@ -517,6 +517,7 @@ describe('investments', () => {
   it('buys a stake at the producing start planet, which pays a dividend on each jump', () => {
     const controller = createGameController({ seed: 1 });
     controller.state.reputation = { r0_0: 90 };
+    controller.state.ship = { ...controller.state.ship, credits: 6000 };
     controller.dock();
     const stake = controller.getSnapshot().stake!;
     expect(stake.level).toBe(0);

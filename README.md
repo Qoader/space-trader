@@ -68,8 +68,9 @@ toward" takes the first hop, and the destination stays selected for the next one
 
 Producing settlements sell stakes in their refinery, in five levels, to captains their faction
 counts as Allied: each pays a dividend on every jump you make, wherever you are (shown as +N/j
-under your credits). Richer refineries cost more and pay more; a stake pays for itself in about
-20–35 jumps. Fall to Hostile with that faction and it seizes them all.
+under your credits). Richer refineries cost more and pay more, but a stake is where a fortune is
+parked, not made: it pays a thousandth of its price per jump (50 a jump on 50 000). Fall to
+Hostile with that faction and it seizes them all.
 
 Achievements are one-off feats beside the career goals (a 500 cr sale, a rush delivery, three
 stakes, a full stake…): each shows in the log once earned. They pay nothing.
