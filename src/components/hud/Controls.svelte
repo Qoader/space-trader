@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmt } from '../format';
   import type { GameController } from '../../app/gameController';
   import type { GameSnapshot } from '../../app/snapshot';
   import OutpostCard from './OutpostCard.svelte';
@@ -6,7 +7,6 @@
   /** What the ship can do where it is: build, collect, dive, dock, or leave the map. */
   let { snapshot, controller }: { snapshot: GameSnapshot; controller: GameController } = $props();
 
-  const fmt = (n: number) => n.toLocaleString('en-US');
   const credits = $derived(snapshot.ship.credits);
   /** The orbited body, unless docked: the only time the station's door shows. */
   const outside = $derived(snapshot.docked ? null : snapshot.orbiting);

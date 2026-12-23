@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmt } from '../format';
   import type { GameController } from '../../app/gameController';
   import type { GameSnapshot } from '../../app/snapshot';
   import { RESOURCES } from '../../domain/economy/resources';
@@ -10,7 +11,6 @@
 
   const slots = $derived(snapshot.career.contractSlots);
   const full = $derived(snapshot.contracts.length >= slots);
-  const fmt = (n: number) => n.toLocaleString('en-US');
 </script>
 
 {#if snapshot.bountyOffers.length > 0}

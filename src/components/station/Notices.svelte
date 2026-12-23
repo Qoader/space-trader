@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmt } from '../format';
   import type { GameController } from '../../app/gameController';
   import type { GameSnapshot } from '../../app/snapshot';
   import { RESOURCES } from '../../domain/economy/resources';
@@ -16,7 +17,6 @@
   const deliverable = $derived(snapshot.contracts.filter((c) => c.deliverable));
   /** Contracts for this system whose gas is not all aboard yet. */
   const short = $derived(buysGas ? snapshot.contracts.filter((c) => c.here && !c.deliverable) : []);
-  const fmt = (n: number) => n.toLocaleString('en-US');
   const credits = $derived(snapshot.ship.credits);
 </script>
 

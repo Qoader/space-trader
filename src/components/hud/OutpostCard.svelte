@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmt } from '../format';
   import type { GameController } from '../../app/gameController';
   import type { OutpostView } from '../../app/views/outposts';
   import { RESOURCES } from '../../domain/economy/resources';
@@ -31,7 +32,7 @@
     </button>
     {#if outpost.upgrade !== null}
       <button disabled={credits < outpost.upgrade} onclick={() => controller.upgradeOutpost()}>
-        Upgrade · {outpost.upgrade.toLocaleString('en-US')}
+        Upgrade · {fmt(outpost.upgrade)}
       </button>
     {/if}
   </div>

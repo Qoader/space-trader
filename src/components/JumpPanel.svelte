@@ -1,10 +1,10 @@
 <script lang="ts">
+  import { fmt } from './format';
   import type { GameController } from '../app/gameController';
   import type { GameSnapshot } from '../app/snapshot';
   import { RESOURCES } from '../domain/economy/resources';
 
   let { snapshot, controller }: { snapshot: GameSnapshot; controller: GameController } = $props();
-  const fmt = (n: number) => n.toLocaleString('en-US');
 </script>
 
 {#if snapshot.jumpingTo}

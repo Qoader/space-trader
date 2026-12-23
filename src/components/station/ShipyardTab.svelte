@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmt } from '../format';
   import type { GameController } from '../../app/gameController';
   import type { StationServices } from '../../domain/ship/shipyard';
   import { holdUsed, type Ship, type ShipStats } from '../../domain/ship/ship';
@@ -21,7 +22,6 @@
   } = $props();
 
   const freeSpace = $derived(stats.cargoCapacity - holdUsed(ship));
-  const fmt = (n: number) => n.toLocaleString('en-US');
 </script>
 
 <button class="wide" onclick={onOpenShip}>Manage ship</button>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmt } from '../format';
   import type { GameController } from '../../app/gameController';
   import type { Ship } from '../../domain/ship/ship';
   import {
@@ -73,7 +74,7 @@
       <ShipPreview look={{ ...look, hull: id }} size={40} />
       <span>{option.name}</span>
       <HullSlots frame={option} />
-      <small>{id === ship.look.hull ? 'Fitted' : option.price.toLocaleString('en-US')}</small>
+      <small>{id === ship.look.hull ? 'Fitted' : fmt(option.price)}</small>
     </button>
   {/each}
 </div>

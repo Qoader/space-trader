@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmt } from '../format';
   import { Tween } from 'svelte/motion';
   import { cubicOut } from 'svelte/easing';
   import { holdUsed, type Ship, type ShipStats } from '../../domain/ship/ship';
@@ -55,7 +56,7 @@
     <dt>Credits</dt>
     <dd>
       <span class="sr-only" data-testid="credits">{ship.credits}</span>
-      <span aria-hidden="true">{Math.round(shownCredits.current).toLocaleString('en-US')}</span>
+      <span aria-hidden="true">{fmt(shownCredits.current)}</span>
       {#if income > 0}
         <small class="good" title="Dividends per jump">+{income}</small>
       {/if}

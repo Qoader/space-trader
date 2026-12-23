@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmt } from '../format';
   import type { GameController } from '../../app/gameController';
   import type { StakeView } from '../../app/views/station';
 
@@ -53,7 +54,7 @@
   {/if}
 {:else if stake.cost !== null}
   <button class="primary wide" disabled={stake.cost > credits} onclick={() => controller.invest()}>
-    Invest · {stake.cost.toLocaleString('en-US')}
+    Invest · {fmt(stake.cost)}
   </button>
 {/if}
 

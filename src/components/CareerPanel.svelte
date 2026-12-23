@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmt } from './format';
   import type { GameSnapshot } from '../app/snapshot';
 
   let {
@@ -28,7 +29,6 @@
     if (!dialog.open) dialog.showModal();
   });
 
-  const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
   const STATS = $derived([
     ['Lifetime profit', `${fmt(career.stats.profit)} cr`],
     ['Best single sale', `${fmt(career.stats.bestSale)} cr`],

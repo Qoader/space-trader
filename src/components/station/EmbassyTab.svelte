@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmt } from '../format';
   import type { GameController } from '../../app/gameController';
   import type { EmbassyView } from '../../app/views/factions';
 
@@ -33,7 +34,7 @@
     disabled={embassy.gift.cost > credits || f.reputation >= 100}
     onclick={() => controller.sendGift()}
   >
-    Gift · {embassy.gift.cost.toLocaleString('en-US')} <small>+{embassy.gift.gain}</small>
+    Gift · {fmt(embassy.gift.cost)} <small>+{embassy.gift.gain}</small>
   </button>
   {#if embassy.relations.length > 0}
     <ul class="rows">

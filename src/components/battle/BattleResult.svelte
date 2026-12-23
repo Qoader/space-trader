@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmt } from '../format';
   import { battlePayout, type Battle, type BattleOutcome } from '../../domain/travel/combat';
   import { RESOURCES } from '../../domain/economy/resources';
   import { moduleName } from '../../domain/ship/modules';
@@ -25,8 +26,7 @@
   <strong>{result.title}</strong>
   {#if paid > 0}
     <span class="gold">
-      {`+${paid.toLocaleString('en-US')}` +
-        (outcome === 'won' && battle.boarded ? ' · boarded' : '')}
+      {`+${fmt(paid)}` + (outcome === 'won' && battle.boarded ? ' · boarded' : '')}
     </span>
   {:else if outcome === 'lost'}
     <span>Towed. Cargo lost.</span>

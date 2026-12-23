@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmt } from '../format';
   import type { GameController } from '../../app/gameController';
   import type { GameSnapshot } from '../../app/snapshot';
   import { ROLE_IDS } from '../../domain/crew/crew';
@@ -22,7 +23,7 @@
             onclick={() => controller.hire(recruit.id)}
             aria-label="Hire {recruit.name} for {recruit.fee} cr"
           >
-            <span>Hire · {recruit.fee.toLocaleString('en-US')}</span>
+            <span>Hire · {fmt(recruit.fee)}</span>
             <small class="wage">{recruit.wage}/j</small>
           </button>
         </CrewCard>

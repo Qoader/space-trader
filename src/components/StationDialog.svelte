@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmt } from './format';
   import type { GameController } from '../app/gameController';
   import type { GameSnapshot } from '../app/snapshot';
   import type { ShipLook } from '../domain/ship/appearance';
@@ -74,7 +75,7 @@
     </div>
     <div class="head-right">
       <span class="wallet" data-testid="station-credits">
-        {snapshot.ship.credits.toLocaleString('en-US')}
+        {fmt(snapshot.ship.credits)}
       </span>
       <button onclick={() => controller.undock()}>Undock</button>
     </div>
