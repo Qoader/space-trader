@@ -178,6 +178,13 @@ export function factionOf(galaxy: Galaxy, system: StarSystem): Faction | null {
 export const firstContactReward = (tier: number): number =>
   Math.round((150 * 2.5 ** tier) / 10) * 10;
 
+/**
+ * The richest range tier the faction holds: favours bought from it (gifts, amnesty) are priced
+ * there, wherever they are paid, so its poorest border world is no cheaper place to buy them.
+ */
+export const factionTier = (galaxy: Galaxy, faction: Faction): number =>
+  Math.max(0, ...claimOf(galaxy, faction).systems.map((s) => s.tier));
+
 /** What independent worlds pay on top for imports: no tariffs, no questions asked. */
 export const BLACK_MARKET_BONUS = 0.2;
 

@@ -79,6 +79,7 @@ import {
 } from '../domain/crew/crew';
 import {
   claimOf,
+  factionTier,
   ETHOS_INFO,
   firstContactReward,
   isCapital,
@@ -361,7 +362,7 @@ function embassyView(
   const reputation = reputationWith(state.reputation, faction.id);
   return {
     faction: factionView(state, faction.id),
-    gift: { cost: giftCost(currentSystem(state).tier, reputation), gain: GIFT_GAIN },
+    gift: { cost: giftCost(factionTier(state.galaxy, faction), reputation), gain: GIFT_GAIN },
     relations: neighbours(state.galaxy, faction)
       .filter((n) => n.relation !== 'neutral')
       .map((n) => ({
@@ -392,7 +393,7 @@ function territoryView(state: GameState, system: StarSystem): GameSnapshot['fact
     inhabited: local !== null,
     amnesty:
       local && reputationWith(state.reputation, local.id) < HOSTILE_BELOW
-        ? amnestyFee(system.tier)
+        ? amnestyFee(factionTier(state.galaxy, local))
         : null
   };
 }

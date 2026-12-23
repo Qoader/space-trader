@@ -3,6 +3,7 @@ import {
   capitalOf,
   claimOf,
   isCapital,
+  factionTier,
   factionOf,
   factionsNear,
   findFaction,
@@ -131,4 +132,14 @@ describe('factions', () => {
     }
     expect(kinds).toEqual(new Set(['war', 'pact', 'neutral']));
   }, 30_000);
+});
+
+describe('faction tier', () => {
+  it('is the richest tier the faction holds, so its border worlds sell no cheaper favours', () => {
+    const galaxy = generateGalaxy(2);
+    const faction = findFaction(galaxy, 'r1_2');
+    const tiers = claimOf(galaxy, faction).systems.map((s) => s.tier);
+    expect(new Set(tiers).size).toBeGreaterThan(1);
+    expect(factionTier(galaxy, faction)).toBe(Math.max(...tiers));
+  });
 });

@@ -34,6 +34,7 @@ import {
   saleBonusFor
 } from './state';
 import {
+  factionTier,
   findFaction,
   firstContactReward,
   isIndependent,
@@ -580,7 +581,7 @@ export function createGameController({
       const faction = localFaction(state);
       if (market.kind !== 'settlement' || !faction) return say('Nobody here to receive a gift.');
       const cost = giftCost(
-        currentSystem(state).tier,
+        factionTier(galaxy, faction),
         reputationWith(state.reputation, faction.id)
       );
       if (cost > state.ship.credits) return say('Not enough credits.');
@@ -593,7 +594,7 @@ export function createGameController({
     payAmnesty() {
       const faction = localFaction(state);
       if (!faction || reputationWith(state.reputation, faction.id) >= HOSTILE_BELOW) return;
-      const fee = amnestyFee(currentSystem(state).tier);
+      const fee = amnestyFee(factionTier(galaxy, faction));
       if (state.ship.credits < fee) return say(null);
       state.ship = { ...state.ship, credits: state.ship.credits - fee };
       shiftReputation(faction.id, HOSTILE_BELOW + 5 - reputationWith(state.reputation, faction.id));
