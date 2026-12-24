@@ -12,12 +12,19 @@ import {
 } from '../../domain/politics/factions';
 import { territoryOf } from '../../domain/politics/territory';
 import { crewBonus, totalWages, wageOf } from '../../domain/crew/crew';
-import { HOSTILE_BELOW, meet, reputationWith, standingFor } from '../../domain/politics/reputation';
+import {
+  HOSTILE_BELOW,
+  meet,
+  reputationWith,
+  standingFor,
+  VENGEFUL_BELOW
+} from '../../domain/politics/reputation';
 import { distance } from '../../core/vector';
 import { isExpired } from '../../domain/trade/contracts';
 import {
   encounterOnArrival,
   patrolOnArrival,
+  reprisalOnArrival,
   skirmishOnArrival,
   type Encounter,
   type Law
@@ -176,8 +183,8 @@ function lawOf(ctx: CommandContext, system: StarSystem, territory: Faction | nul
 }
 
 /**
- * What meets the ship on arrival, most pressing first: a wanted captain hiding here, a patrol
- * of an unfriendly power, a skirmish with its enemies, or the chance encounter of the jump.
+ * What meets the ship on arrival, most pressing first: a wanted captain hiding here, the hunters
+ * of a power out for the captain's blood, a patrol of an unfriendly power, a skirmish with its enemies, or the chance encounter of the jump.
  */
 function encounterFor(
   ctx: CommandContext,
@@ -190,6 +197,11 @@ function encounterFor(
     return { kind: 'wanted', bountyId: wanted.id, target: wanted.target, reward: wanted.reward };
   if (territory) {
     const mood = reputationWith(state.reputation, territory.id);
+    const reprisal =
+      mood <= VENGEFUL_BELOW
+        ? reprisalOnArrival(seed, state.jumps, state.ship, to, territory)
+        : null;
+    if (reprisal) return reprisal;
     const patrol =
       mood < -10
         ? patrolOnArrival(

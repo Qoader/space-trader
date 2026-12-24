@@ -86,6 +86,15 @@ export function combatCommands(ctx: CommandContext) {
         escape: encounter.escape,
         factionId: localTerritory(state)?.id ?? null
       });
+    } else if (encounter.kind === 'reprisal') {
+      // Running is rolled here: away clean, or cornered into the fight.
+      const run = createRandom(hashSeed(seed, 'run', state.jumps));
+      if (choice === 'refuse' && run.chance(encounter.escape)) return false;
+      battle = fight({
+        bounty: encounter.bounty,
+        escape: 0.2 + escape,
+        factionId: encounter.factionId
+      });
     } else if (choice === 'refuse' && encounter.kind === 'patrol') {
       battle = fight({
         bounty: Math.round(encounter.fine * 0.8),

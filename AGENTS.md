@@ -148,6 +148,9 @@ pnpm test:e2e      # Playwright; also runs in CI
   vessel's foe is built from `hashSeed(seed, 'vessel', id)` (`vesselFoe`), so the ship drawn,
   the scan and the battle match. E2E tests tap the canvas's `data-vessel` point, retrying: the
   ship moves on between reading it and the tap.
+- At or below `VENGEFUL_BELOW` (−60) a power's territory rolls `reprisalOnArrival` first (75 %),
+  ahead of its patrol; the run is rolled in `combat.ts` (`hashSeed(seed, 'run', jumps)`), so
+  `resolveEncounter` in the domain only tells the clean getaway.
 - Crew wages are paid on every arrival (`payCrew`), so unit tests that jump with a crew aboard
   lose credits; recruits are posted per settlement and visit (`hashSeed(seed, 'crew', planetId,
 jumps)`) like contracts, and cleared on arrival. Seeds 3, 4, 10, 11 start with two recruits.

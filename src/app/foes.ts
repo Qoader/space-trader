@@ -25,6 +25,16 @@ export function encounterFoe(state: GameState): Foe | null {
         doctrineOf(findFaction(state.galaxy, encounter.factionId)),
         `${encounter.factionName} patrol`
       );
+    case 'reprisal':
+      // Hunters come in heavier than a patrol, a grade above the region, and never run.
+      return makeFoe(
+        random,
+        'patrol',
+        tier,
+        doctrineOf(findFaction(state.galaxy, encounter.factionId)),
+        `${encounter.factionName} hunters`,
+        1.3
+      );
     case 'skirmish':
       return makeFoe(
         random,

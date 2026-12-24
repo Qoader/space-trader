@@ -98,7 +98,10 @@ worlds, nobody in empty space. Tap one to hail it and read its purse, cargo and 
 it pass or turn pirate. Attacking a power's ship turns that power hostile at once, whatever it
 thought of you, and every further attack costs more standing (its pact partners hear of it, its
 enemies cheer). A merchant fights back weakly and breaks off sooner than pirates; taking it pays
-its purse and hauls its cargo aboard, and the wreck seldom leaves a module intact.
+its purse and hauls its cargo aboard, and the wreck seldom leaves a module intact. A power raided
+until it is out for your blood (far below Hostile) sends hunters on most arrivals in its space:
+warships a grade heavier than its patrols, who offer no fine and never run. Fight them, or run
+for it with a better engine; a failed run means the fight. Its amnesty fee grows with the grudge.
 
 Settlement cantinas have officers for hire, one per role: a pilot (escape and dodge), a gunner
 (attack), an engineer (shields, and hull patched after every jump), a trader (sale prices) and a

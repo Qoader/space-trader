@@ -77,7 +77,11 @@ export function createSoundCues(first: GameSnapshot): (snapshot: GameSnapshot) =
     wasDocked = docked;
     if (encounter && !hadEncounter)
       cues.push([
-        encounter.kind === 'pirates' ? 'alarm' : encounter.kind === 'vessel' ? 'herald' : 'bad'
+        encounter.kind === 'pirates' || encounter.kind === 'reprisal'
+          ? 'alarm'
+          : encounter.kind === 'vessel'
+            ? 'herald'
+            : 'bad'
       ]);
     hadEncounter = encounter !== null;
     return cues;

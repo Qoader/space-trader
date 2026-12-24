@@ -24,6 +24,11 @@ export type Encounter =
   | { kind: 'beacon'; reward: number; risk: number }
   | { kind: 'patrol'; factionId: string; factionName: string; fine: number }
   | { kind: 'wanted'; bountyId: string; target: string; reward: number }
+  /**
+   * Warships of a power that hunts the captain, met on arrival in its space: no fine, no talk.
+   * Fight, or run for it (`escape`); a failed run means the fight.
+   */
+  | { kind: 'reprisal'; factionId: string; factionName: string; bounty: number; escape: number }
   /** A merchant ship crossing the system, hailed by the captain: let it pass, or attack it. */
   | { kind: 'vessel'; vessel: Vessel }
   | {
@@ -187,5 +192,32 @@ export function skirmishOnArrival(
     enemyId: enemy.id,
     enemyName: enemy.name,
     reward: roundTo(random.range(120, 240) * scale(system), 10)
+  };
+}
+
+/** Chance that an arrival in the space of a power that hunts the captain meets its warships. */
+export const REPRISAL_CHANCE = 0.75;
+
+/**
+ * Warships of a faction that hunts the captain, met on arrival number `jumps` in its space. They
+ * offer no fine: the captain fights or runs, and a better engine and lighter hull run better.
+ * Rolled on its own stream, before the patrol.
+ */
+export function reprisalOnArrival(
+  seed: number,
+  jumps: number,
+  ship: Ship,
+  system: StarSystem,
+  faction: { id: string; name: string }
+): Encounter | null {
+  if (jumps <= QUIET_JUMPS) return null;
+  const random = createRandom(hashSeed(seed, 'reprisal', jumps, system.id));
+  if (!random.chance(REPRISAL_CHANCE)) return null;
+  return {
+    kind: 'reprisal',
+    factionId: faction.id,
+    factionName: faction.name,
+    bounty: roundTo(random.range(150, 260) * scale(system), 10),
+    escape: Math.min(0.8, 0.25 + shipStats(ship).escape)
   };
 }

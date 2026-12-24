@@ -59,8 +59,16 @@ export const nextStanding = (standing: Standing): Standing | null =>
 export const reputationWith = (reputation: Reputation, factionId: string): number =>
   reputation[factionId] ?? 0;
 
-/** What lifting a ban costs: a fine scaled, like the gas, by how rich the faction's space is. */
-export const amnestyFee = (tier: number): number => roundTo(250 * 10 ** tier, 50);
+/** At or below this a faction hunts the captain: its warships strike on arrival in its space. */
+export const VENGEFUL_BELOW = -60;
+
+/**
+ * What lifting a ban costs: a fine scaled, like the gas, by how rich the faction's space is, and
+ * by how deep the grudge runs below Hostile, so a pirate cannot buy a clean slate after every
+ * raid for the price of one.
+ */
+export const amnestyFee = (tier: number, reputation = HOSTILE_BELOW): number =>
+  roundTo(250 * 10 ** tier * (1 + Math.max(0, HOSTILE_BELOW - reputation) / 10), 50);
 
 export type ReputationChange = { faction: Faction; from: number; to: number };
 

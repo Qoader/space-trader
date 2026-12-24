@@ -159,7 +159,7 @@ export function territoryView(state: GameState, system: StarSystem): TerritoryVi
     inhabited: local !== null,
     amnesty:
       local && reputationWith(state.reputation, local.id) < HOSTILE_BELOW
-        ? amnestyFee(factionTier(state.galaxy, local))
+        ? amnestyFee(factionTier(state.galaxy, local), reputationWith(state.reputation, local.id))
         : null
   };
 }

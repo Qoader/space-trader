@@ -101,6 +101,15 @@ export function resolveEncounter(
   random: Random
 ): Result<Outcome> {
   switch (encounter.kind) {
+    case 'reprisal':
+      // The run itself is rolled by the caller: a failed one is a fight.
+      if (choice === 'accept') return fail('Facing hunters means a fight.');
+      return told(
+        ship,
+        'neutral',
+        'Outran them',
+        `The ${encounter.factionName} hunters lost you in the outer system.`
+      );
     case 'vessel':
       if (choice === 'accept') return fail('Attacking a ship means a fight.');
       return told(ship, 'neutral', 'Let them pass', `The ${encounter.vessel.name} flies on.`);

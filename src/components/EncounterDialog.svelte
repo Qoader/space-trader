@@ -39,7 +39,8 @@
     patrol: 'Patrol',
     wanted: 'Wanted',
     skirmish: 'Skirmish',
-    vessel: 'Merchant'
+    vessel: 'Merchant',
+    reprisal: 'Hunters'
   };
   const VESSEL_KINDS = { freighter: 'Freighter', courier: 'Courier' } as const;
   const owner = $derived(
@@ -91,6 +92,33 @@
     <div class="actions">
       <button onclick={() => controller.resolveEncounter('refuse')}>Let pass</button>
       <button class="danger" onclick={() => controller.resolveEncounter('accept')}>Attack</button>
+    </div>
+  {:else if encounter.kind === 'reprisal'}
+    {@const hunter = factions.find((f) => f.id === encounter.factionId)}
+    <dl class="facts">
+      <div>
+        <dt>Faction</dt>
+        <dd class={hunter ? `standing-${hunter.standing.id}` : ''}>
+          {#if hunter}
+            {`${hunter.name} · `}<span class="standing">{hunter.standing.name}</span>
+          {:else}
+            {encounter.factionName}
+          {/if}
+        </dd>
+      </div>
+      <div>
+        <dt>Bounty</dt>
+        <dd>{fmt(encounter.bounty)}</dd>
+      </div>
+      <div>
+        <dt>Escape</dt>
+        <dd>{pct(encounter.escape)}</dd>
+      </div>
+    </dl>
+    {#if foe}<FoeScan {foe} {ship} {stats} />{/if}
+    <div class="actions">
+      <button onclick={() => controller.resolveEncounter('refuse')}>Run</button>
+      <button class="primary" onclick={() => controller.resolveEncounter('accept')}>Fight</button>
     </div>
   {:else if encounter.kind === 'pirates'}
     <dl class="facts">

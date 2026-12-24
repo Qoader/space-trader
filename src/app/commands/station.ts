@@ -99,7 +99,7 @@ export function stationCommands(ctx: CommandContext) {
       if (!faction) return;
       const reputation = reputationWith(state.reputation, faction.id);
       if (reputation >= HOSTILE_BELOW) return;
-      const fee = amnestyFee(factionTier(galaxy, faction));
+      const fee = amnestyFee(factionTier(galaxy, faction), reputation);
       if (state.ship.credits < fee) return ctx.say(null);
       ctx.pay(fee);
       ctx.shiftReputation(faction.id, HOSTILE_BELOW + 5 - reputation);

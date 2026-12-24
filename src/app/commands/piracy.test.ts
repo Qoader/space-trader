@@ -120,3 +120,71 @@ describe('attacking a merchant', () => {
     expect(controller.state.reputation.r0_0).toBe(RAIDED_STANDING);
   });
 });
+
+describe('reprisals in play', () => {
+  const hunted = (escape: number) => {
+    const controller = createGameController({ seed: 1 });
+    controller.state.reputation = { r0_0: -80 };
+    controller.state.encounter = {
+      kind: 'reprisal',
+      factionId: 'r0_0',
+      factionName: 'Home',
+      bounty: 300,
+      escape
+    };
+    controller.dismissMessage();
+    return controller;
+  };
+
+  it('bring heavier warships than a patrol, which never run', () => {
+    const controller = hunted(0.5);
+    const foe = controller.getSnapshot().encounterFoe!;
+    expect(foe).toMatchObject({ kind: 'patrol', name: 'Home hunters', fearless: true });
+    controller.resolveEncounter('accept');
+    expect(controller.state.battle).toMatchObject({ bounty: 300, factionId: 'r0_0' });
+  });
+
+  it('can be outrun, or corner a ship whose run fails', () => {
+    const away = hunted(1);
+    away.resolveEncounter('refuse');
+    expect(away.state.encounter).toBeNull();
+    expect(away.state.battle).toBeNull();
+    expect(away.state.fx.at(-1)).toMatchObject({ kind: 'notice', title: 'Outran them' });
+    const cornered = hunted(0);
+    cornered.resolveEncounter('refuse');
+    expect(cornered.state.encounter).toBeNull();
+    expect(cornered.state.battle?.foe.name).toBe('Home hunters');
+  });
+
+  it('meet the ship on most arrivals in the space of a power out for blood', () => {
+    let reprisals = 0;
+    let arrivals = 0;
+    for (let jumps = 10; jumps < 22; jumps++) {
+      const controller = createGameController({ seed: 1 });
+      controller.state.jumps = jumps;
+      controller.showGalaxy();
+      const option = controller.getSnapshot().jumps.find((j) => j.inRange)!;
+      controller.state.reputation = { r0_0: -80 };
+      controller.jumpTo(option.system.id);
+      runFor(controller, JUMP_SECONDS + 0.1);
+      if (controller.getSnapshot().faction?.id !== 'r0_0') continue;
+      arrivals++;
+      if (controller.state.encounter?.kind === 'reprisal') reprisals++;
+    }
+    expect(arrivals).toBeGreaterThan(5);
+    expect(reprisals / arrivals).toBeGreaterThan(0.5);
+  });
+});
+
+describe('amnesty for a pirate', () => {
+  it('costs more the deeper the grudge', () => {
+    const fee = (reputation: number) => {
+      const controller = createGameController({ seed: 1 });
+      controller.state.reputation = { r0_0: reputation };
+      controller.dismissMessage();
+      return controller.getSnapshot().faction?.amnesty ?? 0;
+    };
+    expect(fee(-40)).toBeGreaterThan(fee(-31));
+    expect(fee(-90)).toBeGreaterThan(fee(-40) * 2);
+  });
+});
