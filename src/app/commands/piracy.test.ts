@@ -4,6 +4,10 @@ import { RAID_PENALTY, RAIDED_STANDING } from '../../domain/politics/reputation'
 import type { Vessel } from '../../domain/travel/traffic';
 import { JUMP_SECONDS } from '../../domain/travel/navigation';
 import { runFor } from './testing';
+import { systemsNear } from '../../domain/world/galaxy';
+import { systemBodies } from '../../domain/world/system';
+import { isIndependent } from '../../domain/politics/factions';
+import { restockSystem } from '../../domain/trade/market';
 
 /** Raiding the merchant ships that cross a system. Seed 1 starts in the home power's space. */
 const start = () => {
@@ -305,5 +309,42 @@ describe('escorted merchants in play', () => {
       expect(controller.getSnapshot().encounterFoe).toMatchObject({ fearless: true });
     }
     expect(escorted.length).toBe(1);
+  });
+});
+
+describe('a fixer at an independent world', () => {
+  /** A seed-1 controller moved to orbit the nearest independent settlement, then docked. */
+  const dockedIndependent = () => {
+    const controller = createGameController({ seed: 1 });
+    const { state } = controller;
+    const system = systemsNear(state.galaxy, { x: 0, y: 0 }, 300)
+      .filter((s) => isIndependent(state.galaxy, s))
+      .sort(
+        (a, b) => Math.hypot(a.position.x, a.position.y) - Math.hypot(b.position.x, b.position.y)
+      )[0]!;
+    const planet = systemBodies(system).find((p) => p.civilization)!;
+    state.systemId = system.id;
+    state.stocks = restockSystem(system, 1, state.jumps);
+    state.mode = { kind: 'orbiting', planetId: planet.id, phase: 0 };
+    controller.dock();
+    expect(controller.getSnapshot().docked).toBe(true);
+    return controller;
+  };
+
+  it('wipes the infamy for a fee, and is found nowhere else', () => {
+    const controller = dockedIndependent();
+    controller.state.infamy = 4;
+    controller.state.ship = { ...controller.state.ship, credits: 100_000 };
+    controller.dismissMessage();
+    const fixer = controller.getSnapshot().fixer!;
+    expect(fixer.infamy).toBe(4);
+    controller.lieLow();
+    expect(controller.state.infamy).toBe(0);
+    expect(controller.state.ship.credits).toBe(100_000 - fixer.fee);
+    expect(controller.getSnapshot().fixer).toBeNull();
+    const home = createGameController({ seed: 1 });
+    home.state.infamy = 4;
+    home.dock();
+    expect(home.getSnapshot().fixer).toBeNull();
   });
 });

@@ -45,6 +45,7 @@ import {
 } from './views/selection';
 import {
   bestKnownPrices,
+  fixerHere,
   holdingViews,
   quotesHere,
   servicesHere,
@@ -157,6 +158,8 @@ export type GameSnapshot = {
   recruits: RecruitView[];
   /** How notorious the captain is for raiding. */
   infamy: number;
+  /** The fixer who wipes that name, where the ship is docked at an independent settlement. */
+  fixer: { infamy: number; fee: number } | null;
   /** The battle under way or just ended, if any. */
   battle: GameState['battle'];
   /** Recent events to celebrate, oldest first. */
@@ -220,6 +223,7 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
     encounter: state.encounter,
     battle: state.battle,
     infamy: state.infamy,
+    fixer: fixerHere(state, docked),
     crew: crewAboard(state),
     wages: totalWages(state.crew),
     recruits: recruitsHere(state, docked),

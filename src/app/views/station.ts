@@ -15,6 +15,8 @@ import { marketQuotes, type Quote } from '../../domain/trade/market';
 import { findSystem } from '../../domain/world/galaxy';
 import { currentSystem, type DockedAt, type GameState } from '../state';
 import { localFaction, modulesForSale, saleBonusFor } from '../local';
+import { isIndependent } from '../../domain/politics/factions';
+import { fixerFee } from '../../domain/travel/infamy';
 
 /**
  * The stake on offer where the ship is docked (producing settlements only): the level owned,
@@ -83,6 +85,19 @@ export function stakeOffer(state: GameState, docked: DockedAt | null): StakeView
     color: faction ? cssColor(faction.color) : null,
     trust: faction ? Math.max(0, Math.min(1, (reputation + 100) / (alliedAt + 100))) : 0
   };
+}
+
+/**
+ * The fixer at an independent settlement the ship is docked at, while the captain has a name to
+ * wipe: the infamy and the fee. Null elsewhere.
+ */
+export function fixerHere(
+  state: GameState,
+  docked: DockedAt | null
+): { infamy: number; fee: number } | null {
+  if (docked?.market.kind !== 'settlement' || state.infamy <= 0) return null;
+  if (!isIndependent(state.galaxy, currentSystem(state))) return null;
+  return { infamy: state.infamy, fee: fixerFee(currentSystem(state).tier, state.infamy) };
 }
 
 /** The best price known elsewhere for each gas aboard: where to haul it. */

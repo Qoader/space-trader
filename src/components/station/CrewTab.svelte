@@ -31,6 +31,16 @@
     {/each}
   </ul>
 {/if}
+{#if snapshot.fixer}
+  {@const fixer = snapshot.fixer}
+  <h3>Fixer</h3>
+  <div class="fixer">
+    <span>Infamy <strong class="bad">{fixer.infamy.toFixed(1)}</strong></span>
+    <button disabled={fixer.fee > snapshot.ship.credits} onclick={() => controller.lieLow()}>
+      Lie low · {fmt(fixer.fee)}
+    </button>
+  </div>
+{/if}
 <h3>Aboard <small>{snapshot.crew.length}/{ROLE_IDS.length}</small></h3>
 {#if snapshot.crew.length === 0}
   <p class="empty">None.</p>
@@ -55,6 +65,15 @@
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+  .fixer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
   }
   .hire {
     display: grid;

@@ -113,6 +113,8 @@ Every raid, whoever flew the ship, also adds to your infamy, which fades a point
 jumps. Once your name is known, bounty hunters come for it on arrival anywhere, lawless space
 included, more often the worse it is: tough raider frames that fight to the end. Pirates, on the
 other hand, let a known corsair pass more often. The log shows your raids, plunder and infamy.
+A fixer in an independent world's cantina wipes your name off the hunters' lists, for a fee that
+grows with your infamy and the region's wealth.
 
 Settlement cantinas have officers for hire, one per role: a pilot (escape and dodge), a gunner
 (attack), an engineer (shields, and hull patched after every jump), a trader (sale prices) and a

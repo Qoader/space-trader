@@ -18,6 +18,7 @@ import { MAX_STAKE, stakeCost } from '../../domain/economy/investments';
 import { currentSystem, orbitingPlanet } from '../state';
 import { localFaction, localStanding } from '../local';
 import type { CommandContext } from './context';
+import { fixerHere } from '../views/station';
 
 /** Docking, and dealing with the power that runs the station: gifts, fines and stakes. */
 export function stationCommands(ctx: CommandContext) {
@@ -103,6 +104,15 @@ export function stationCommands(ctx: CommandContext) {
       if (state.ship.credits < fee) return ctx.say(null);
       ctx.pay(fee);
       ctx.shiftReputation(faction.id, HOSTILE_BELOW + 5 - reputation);
+      ctx.say(null);
+    },
+    /** Pays an independent world's fixer to wipe the captain's name off the hunters' lists. */
+    lieLow() {
+      const fixer = fixerHere(state, ctx.docked());
+      if (!fixer) return;
+      if (state.ship.credits < fixer.fee) return ctx.say('Not enough credits.');
+      ctx.pay(fixer.fee);
+      state.infamy = 0;
       ctx.say(null);
     },
     /** Raises the stake in the refinery of the producing settlement the ship is docked at. */

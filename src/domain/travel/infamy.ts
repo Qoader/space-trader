@@ -1,3 +1,5 @@
+import { roundTo } from '../../core/math';
+
 /**
  * Infamy: how notorious the captain is for raiding merchant ships, whoever flew them. Every raid
  * adds to it and every jump lets a little fade. A notorious captain draws bounty hunters wherever
@@ -27,3 +29,13 @@ export const hunterChance = (infamy: number): number =>
 
 /** What pirates' interest in the captain is multiplied by: they let a known corsair pass. */
 export const pirateInterest = (infamy: number): number => Math.max(0.25, 1 - infamy / 8);
+
+/** What a fixer at an independent world asks per point of infamy wiped, scaled like the gas. */
+export const FIXER_PER_POINT = 150;
+
+/**
+ * What a fixer asks to wipe the captain's name off the hunters' lists, in a region of range tier
+ * `tier`: dearer the worse the name, and tenfold per tier, so a rich pirate pays a rich fee.
+ */
+export const fixerFee = (tier: number, infamy: number): number =>
+  Math.max(10, roundTo(FIXER_PER_POINT * 10 ** tier * infamy, 10));
