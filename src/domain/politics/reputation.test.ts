@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { findFaction, neighbours } from './factions';
 import { generateGalaxy } from '../world/galaxy';
 import {
+  hostilityGrade,
+  HOSTILE_BELOW,
+  VENGEFUL_BELOW,
+  LOATHING_FROM,
   adjustReputation,
   DRIFT_PER_JUMP,
   driftReputation,
@@ -120,5 +124,23 @@ describe('raids on a power’s ships', () => {
 
   it('spill only the penalty over to its neighbours', () => {
     expect(raidReputation(80).spill).toBe(-RAID_PENALTY);
+  });
+});
+
+describe('a power that hates the captain', () => {
+  it('builds its ships no heavier while it is Wary or better', () => {
+    for (const r of [100, 10, 0, -15, HOSTILE_BELOW]) expect(hostilityGrade(r)).toBe(0);
+  });
+
+  it('builds them a grade heavier at Hostile, two at Vengeful, three at the bottom', () => {
+    expect(hostilityGrade(HOSTILE_BELOW - 0.1)).toBe(1);
+    expect(hostilityGrade(VENGEFUL_BELOW)).toBe(2);
+    expect(hostilityGrade(LOATHING_FROM)).toBe(3);
+    expect(hostilityGrade(-100)).toBe(3);
+  });
+
+  it('never builds them lighter as the standing falls', () => {
+    for (let r = 100; r > -100; r -= 0.5)
+      expect(hostilityGrade(r - 0.5)).toBeGreaterThanOrEqual(hostilityGrade(r));
   });
 });

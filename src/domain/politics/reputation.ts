@@ -62,6 +62,24 @@ export const reputationWith = (reputation: Reputation, factionId: string): numbe
 /** At or below this a faction hunts the captain: its warships strike on arrival in its space. */
 export const VENGEFUL_BELOW = -60;
 
+/** At or below this a power's hatred is at its deepest: it sends the heaviest ships it can. */
+export const LOATHING_FROM = -85;
+
+/**
+ * Grades a power's warships and merchants, met in its own space, are built above the region's
+ * tier, from the standing with it: none while it is Wary or better, then one at Hostile, two at
+ * Vengeful and three at the bottom. Whatever the tier, a power that hates the captain sends ships
+ * the captain must fear.
+ */
+export const hostilityGrade = (reputation: number): number =>
+  reputation <= LOATHING_FROM
+    ? 3
+    : reputation <= VENGEFUL_BELOW
+      ? 2
+      : reputation < HOSTILE_BELOW
+        ? 1
+        : 0;
+
 /**
  * What lifting a ban costs: a fine scaled, like the gas, by how rich the faction's space is, and
  * by how deep the grudge runs below Hostile, so a pirate cannot buy a clean slate after every

@@ -16,7 +16,8 @@ import { createRandom, hashSeed } from '../../core/random';
 import { raidReputation, reputationWith } from '../../domain/politics/reputation';
 import type { Vessel } from '../../domain/travel/traffic';
 import { shipStats } from '../../domain/ship/ship';
-import { encounterFoe } from '../foes';
+import { encounterFoe, encounterGrades, withHostileBounty } from '../foes';
+import { heavierReward } from '../../domain/travel/foes';
 import { EXTORTION_SHARE, yieldChance } from '../../domain/travel/intel';
 import { raided } from '../../domain/travel/infamy';
 import { MARQUE_FAVOUR, MARQUE_PRIZE, marqueAgainst } from '../../domain/politics/marque';
@@ -140,7 +141,7 @@ export function combatCommands(ctx: CommandContext) {
       });
     } else if (choice === 'refuse' && encounter.kind === 'patrol') {
       battle = fight({
-        bounty: Math.round(encounter.fine * 0.8),
+        bounty: heavierReward(Math.round(encounter.fine * 0.8), encounterGrades(state)),
         escape: 0.3 + escape,
         factionId: encounter.factionId
       });
@@ -254,7 +255,7 @@ export function combatCommands(ctx: CommandContext) {
       const credits = taken + prizeFor(vessel.factionId, taken);
       ctx.pay(-credits);
       ctx.progress({ plunder: credits, extortions: 1 });
-      state.encounter = response;
+      state.encounter = withHostileBounty(state, response);
       ctx.say(null);
     },
     /** Plays one round of the battle under way. */
@@ -276,7 +277,8 @@ export function combatCommands(ctx: CommandContext) {
       if (!battle?.outcome) return;
       state.battle = null;
       // A ship shot down was towed away: nobody is left to meet.
-      if (battle.response && battle.outcome !== 'lost') state.encounter = battle.response;
+      if (battle.response && battle.outcome !== 'lost')
+        state.encounter = withHostileBounty(state, battle.response);
       ctx.say(null);
     }
   };

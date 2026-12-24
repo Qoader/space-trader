@@ -106,10 +106,15 @@ its purse and hauls its cargo aboard, and the wreck seldom leaves a module intac
 the power has settlements to protect brings its warships about half the time (less often in its
 empty systems, never outside its space) as soon as the fight is over. A power raided
 until it is out for your blood (far below Hostile) sends hunters on most arrivals in its space:
-warships a grade heavier than its patrols, who offer no fine and never run. Fight them, or run
+warships tougher than its patrols, who offer no fine and never run. Fight them, or run
 for it with a better engine; a failed run means the fight. A power you have turned hostile also sends
 its merchants under escort, most of them once it is out for your blood: an escorted ship carries
 half as much again, but fights like a warship a grade above the region and never breaks off. Its amnesty fee grows with the grudge.
+
+Whatever the region's tier, a power that hates you builds every ship it sends in its space,
+patrols, hunters and merchants alike, to a higher grade: one above the region once it is Hostile,
+two once it is out for your blood (−60), three at −85 and below, up to the highest grade there is.
+Their bounties and fines grow tenfold per grade, like the gas.
 
 Every raid, whoever flew the ship, also adds to your infamy, which fades a point every twenty
 jumps. Once your name is known, bounty hunters come for it on arrival anywhere, lawless space

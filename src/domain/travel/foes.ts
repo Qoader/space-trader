@@ -1,3 +1,4 @@
+import { roundTo } from '../../core/math';
 import type { Random } from '../../core/random';
 import type { ResourceId } from '../economy/resources';
 import type { ShipLook } from '../ship/appearance';
@@ -35,6 +36,13 @@ export type Foe = {
   hold?: { resource: ResourceId; qty: number };
 };
 
+/**
+ * A reward set at a region's prices, for beating a foe built `grades` tiers above the region:
+ * ten times more per grade, like the gas, so a heavier ship stays worth the fight.
+ */
+export const heavierReward = (reward: number, grades: number): number =>
+  grades > 0 ? roundTo(reward * 10 ** grades, 10) : reward;
+
 const PIRATE_NAMES = ['Red Talon', 'Void Jackal', 'Rust Widow', 'Grin Reaper', 'Black Comet'];
 
 /** A foe's stats: its loadout's, with its shield scaled. */
@@ -44,8 +52,9 @@ export function foeStats(foe: Foe): ShipStats {
 }
 
 /**
- * A foe for a system of range tier `tier`, built to `doctrine`. Its build decides how it fights;
- * its strength is scaled to the tier (patrols and wanted captains hit harder).
+ * A foe for a system of range tier `tier` (at most `MAX_GRADE`), built to `doctrine`. Its build
+ * decides how it fights; its strength is scaled to the tier (patrols and wanted captains hit
+ * harder). Its modules are `upgrade` grades above the tier: one for a foe of menace, unless given.
  */
 export function makeFoe(
   random: Random,
@@ -53,10 +62,12 @@ export function makeFoe(
   tier: number,
   doctrine: DoctrineId,
   name?: string,
-  menace = 1
+  menace = 1,
+  upgrade = menace > 1 ? 1 : 0
 ): Foe {
+  tier = Math.min(MAX_GRADE, tier);
   const k = STRENGTH[kind] * menace;
-  const grade = Math.min(MAX_GRADE, tier + (menace > 1 ? 1 : 0));
+  const grade = Math.min(MAX_GRADE, tier + upgrade);
   const build = buildFor(doctrine, grade, random);
   const stats = loadoutStats(build);
   const armour = build.fitted.armour?.grade ?? 0;

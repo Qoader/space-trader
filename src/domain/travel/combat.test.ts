@@ -14,7 +14,8 @@ import {
   startBattle,
   type Battle
 } from './combat';
-import { foeStats, makeFoe, type Foe } from './foes';
+import { foeStats, heavierReward, makeFoe, type Foe } from './foes';
+import { MAX_GRADE } from '../ship/modules';
 import { matchup } from './intel';
 
 const options = { bounty: 100, escape: 0.5, factionId: 'f0_0' };
@@ -335,5 +336,21 @@ describe('battle payout', () => {
     expect(battlePayout({ ...battle, outcome: 'routed' })).toBe(500);
     expect(battlePayout({ ...battle, outcome: 'fled' })).toBe(0);
     expect(battlePayout({ ...battle, outcome: 'lost' })).toBe(0);
+  });
+});
+
+describe('heavier foes', () => {
+  it('are built to the tier given, up to the highest grade', () => {
+    const grades = (foe: Foe) => Object.values(foe.fitted).map((m) => m?.grade ?? 0);
+    const top = makeFoe(createRandom(2), 'patrol', MAX_GRADE + 3, 'ironclad', 'Hunters', 1.3, 0);
+    expect(Math.max(...grades(top))).toBe(MAX_GRADE);
+    expect(top).toEqual(
+      makeFoe(createRandom(2), 'patrol', MAX_GRADE, 'ironclad', 'Hunters', 1.3, 0)
+    );
+  });
+
+  it('pay ten times more per grade above the region', () => {
+    expect(heavierReward(150, 0)).toBe(150);
+    expect(heavierReward(150, 2)).toBe(15000);
   });
 });

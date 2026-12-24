@@ -17,6 +17,7 @@ import { crewBonus } from '../domain/crew/crew';
 import { HULLS } from '../domain/ship/hulls';
 import { fixerFee } from '../domain/travel/infamy';
 import { marqueCost } from '../domain/politics/marque';
+import { heavierReward } from '../domain/travel/foes';
 
 /**
  * Balance rules that span the economy. Gas is worth ten times more per tier, so anything bought or
@@ -97,6 +98,11 @@ describe('piracy balance', () => {
   it('prices a fixer tenfold per tier, like the purses that earned the infamy', () => {
     for (let tier = 0; tier < 5; tier++)
       expect(fixerFee(tier + 1, 3) / fixerFee(tier, 3)).toBeGreaterThanOrEqual(8);
+  });
+
+  it("pays for beating a hated power's heavier warships tenfold per grade they are built above", () => {
+    for (let grades = 0; grades < 3; grades++)
+      expect(heavierReward(200, grades + 1) / heavierReward(200, grades)).toBeGreaterThanOrEqual(8);
   });
 
   it('prices a letter of marque tenfold per tier', () => {

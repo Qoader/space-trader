@@ -39,6 +39,7 @@ import { totalDividends } from '../../domain/economy/investments';
 import { shipStats } from '../../domain/ship/ship';
 import { currentSystem } from '../state';
 import { localTerritory, trafficHere } from '../local';
+import { withHostileBounty } from '../foes';
 import type { CommandContext } from './context';
 
 /**
@@ -81,7 +82,7 @@ export function arrive(ctx: CommandContext, systemId: string) {
   payCrew(ctx);
   ctx.train('pilot', 12);
   if (discovered) ctx.train('scout', 30);
-  state.encounter = encounterFor(ctx, to, territory);
+  state.encounter = withHostileBounty(state, encounterFor(ctx, to, territory));
   // Caches are scattered on the first visit only; the ones left behind wait for the next.
   if (discovered) state.caches = [...state.caches, ...cachesFor(seed, to, state.jumps, state.ship)];
   placeShip(ctx, to);
