@@ -219,6 +219,8 @@ jumps)`) like contracts, and cleared on arrival. Seeds 3, 4, 10, 11 start with t
   star at the centre: zoomed out on a phone the tap slop reaches the innermost orbit, so
   `planetAt` lets a tap on a star win over any planet farther from the tap.
 - `flyToPlanet` is ignored in galaxy view.
+- The jump panel lists a scanned system's stations (`stationsIn`, `views/selection.ts`), naming
+  services as the station dialog's tabs do: change a tab's condition there too.
 - Selecting a system plans a route (`state.route`, `planRoute`); jumping toward a farther
   destination keeps it in `state.destination`, and arrival selects it again. A jump straight to
   the destination clears it, so e2e tests that jump once still see the jump panel close.
