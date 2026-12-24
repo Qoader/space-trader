@@ -75,7 +75,10 @@ export function createSoundCues(first: GameSnapshot): (snapshot: GameSnapshot) =
     heard = Math.max(heard, fx.at(-1)?.id ?? 0);
     if (docked && !wasDocked) cues.push(['dock']);
     wasDocked = docked;
-    if (encounter && !hadEncounter) cues.push([encounter.kind === 'pirates' ? 'alarm' : 'bad']);
+    if (encounter && !hadEncounter)
+      cues.push([
+        encounter.kind === 'pirates' ? 'alarm' : encounter.kind === 'vessel' ? 'herald' : 'bad'
+      ]);
     hadEncounter = encounter !== null;
     return cues;
   };

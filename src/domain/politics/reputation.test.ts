@@ -9,6 +9,9 @@ import {
   giftCost,
   meet,
   purchaseReputation,
+  RAID_PENALTY,
+  RAIDED_STANDING,
+  raidReputation,
   nextStanding,
   saleReputation,
   STANDINGS,
@@ -101,5 +104,21 @@ describe('purchase reputation', () => {
     expect(reputation.r0_0).toBe(-39.9);
     expect(changes).toHaveLength(1);
     expect(driftReputation({ r0_0: 0.05 }, galaxy).reputation.r0_0).toBe(0);
+  });
+});
+
+describe('raids on a power’s ships', () => {
+  it('turn it hostile at once, then cost more with every attack', () => {
+    for (const from of [80, 10, 0, -20]) {
+      const to = from + raidReputation(from).delta;
+      expect(to).toBe(RAIDED_STANDING);
+      expect(standingFor(to).id).toBe('hostile');
+    }
+    expect(raidReputation(RAIDED_STANDING).delta).toBe(-RAID_PENALTY);
+    expect(raidReputation(-90).delta).toBe(-RAID_PENALTY);
+  });
+
+  it('spill only the penalty over to its neighbours', () => {
+    expect(raidReputation(80).spill).toBe(-RAID_PENALTY);
   });
 });

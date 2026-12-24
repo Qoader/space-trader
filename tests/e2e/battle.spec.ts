@@ -30,3 +30,21 @@ test('refusing pirates starts a battle that plays round by round', async ({ page
   }).toPass({ timeout: 20_000 });
   await expect(battle).toBeVisible();
 });
+
+// Merchant ships cross the start system of seed 1: tap one, then attack it.
+test('hailing a merchant ship and attacking it turns its power hostile', async ({ page }) => {
+  await page.goto('./?seed=1&speed=20');
+  const canvas = page.getByTestId('game-canvas');
+  await expect(canvas).toHaveAttribute('data-vessel', /^-?[\d.]+,-?[\d.]+$/);
+  const hailed = page.getByRole('dialog', { name: /.+/ });
+  // The ship moves on between reading its point and the tap landing: retry until hailed.
+  await expect(async () => {
+    const [x, y] = (await canvas.getAttribute('data-vessel'))!.split(',').map(Number);
+    await canvas.click({ position: { x: x!, y: y! } });
+    await expect(page.getByRole('button', { name: 'Attack' })).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 15_000 });
+  await expect(hailed.getByText('Purse')).toBeVisible();
+  await page.getByRole('button', { name: 'Attack' }).click();
+  await expect(page.getByText(/^Round 1$/)).toBeVisible();
+  await expect(page.getByText('Hostile').first()).toBeAttached();
+});

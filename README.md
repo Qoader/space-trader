@@ -92,6 +92,14 @@ variations; the radar scans the foe before you choose to fight and judges the od
 bounty, often salvaged gas, and sometimes a module pulled intact from the wreck; pirates near death
 may flee for half of it.
 
+Merchant ships cross every settled system on lanes past the outer planets: a power's freighters
+(gas in the hold) and couriers (credits) in its own space, independent traders at independent
+worlds, nobody in empty space. Tap one to hail it and read its purse, cargo and loadout, then let
+it pass or turn pirate. Attacking a power's ship turns that power hostile at once, whatever it
+thought of you, and every further attack costs more standing (its pact partners hear of it, its
+enemies cheer). A merchant fights back weakly and breaks off sooner than pirates; taking it pays
+its purse and hauls its cargo aboard, and the wreck seldom leaves a module intact.
+
 Settlement cantinas have officers for hire, one per role: a pilot (escape and dodge), a gunner
 (attack), an engineer (shields, and hull patched after every jump), a trader (sale prices) and a
 scout (more credits from salvage caches). Each learns on the job (the trader from
@@ -278,6 +286,8 @@ played out in the world.
 - `travel/singularities.ts`: diving into black holes: how long it takes, what it costs.
 - `travel/bounties.ts`: wanted pirate captains: which settlement posts one, where they hide,
   the reward and the deadline.
+- `travel/traffic.ts`: the merchant ships crossing a system on each visit (who flies them, what
+  they carry, their lanes), which a captain turned pirate may attack.
 - `travel/encounters.ts`: what the ship may meet on arrival (pirates, derelicts, storms,
   beacons, patrols, skirmishes) and the odds. `travel/encounterOutcomes.ts`: how each choice
   plays out, including the rescue when the hull fails.
@@ -340,6 +350,8 @@ Rendering (`src/render/`):
   by Pixi (`draw/ship.ts`) and as SVG by the shipyard preview (`components/ShipPreview.svelte`).
 - `galaxySystemsLayer.ts`: the galaxy map's systems, drawn around the screen and moved on pan
   instead of being rebuilt each frame.
+- `draw/traffic.ts`: the merchant ships of `state.traffic` on their lanes; `hitTest.ts`'s
+  `vesselAt` finds the one a tap hails.
 - `draw/ambientShips.ts`: decorative ships that show a system's law: patrols in a faction's
   space, pirates at independent worlds, nothing in no man's land.
 - `particles.ts`: decorative particles of the system view (engine exhaust, bursts for caches,

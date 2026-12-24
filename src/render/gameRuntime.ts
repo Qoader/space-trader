@@ -11,8 +11,11 @@ import { drawShip } from './draw/ship';
 import { drawStarfield } from './draw/starfield';
 import { drawSystemView } from './draw/systemView';
 import { createAmbientShips } from './draw/ambientShips';
+import { createTrafficLayer } from './draw/traffic';
 import { attachGestures, createGestureRecognizer } from './gestures';
-import { planetAt, systemAt } from './hitTest';
+import { planetAt, systemAt, vesselAt } from './hitTest';
+import { planetPosition } from '../domain/world/bodies';
+import { distance } from '../core/vector';
 import { COLORS } from './palette';
 import { createParticles } from './particles';
 import { screenToWorld } from './viewport';
@@ -50,11 +53,12 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
   const systems = createGalaxySystemsLayer(() => app.renderer);
   const shipLayer = new Graphics();
   const ambient = createAmbientShips();
+  const traffic = createTrafficLayer();
   const particleLayer = new Graphics();
   const particles = createParticles();
   /** The map itself, faded in after a view switch; the starfield stays put. */
   const content = new Container();
-  content.addChild(scene, systems.layer, ambient.layer, particleLayer, shipLayer);
+  content.addChild(scene, systems.layer, ambient.layer, traffic.layer, particleLayer, shipLayer);
   const bursts = createEventBursts(state, particles);
   const hullFlash = createHullFlash(state);
   const warmPolitics = createPoliticsWarmer(state);
@@ -96,9 +100,16 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
         controller.selectSystem(systemAt(state.galaxy, world, viewport.scale)?.id ?? null);
         return;
       }
-      const planet = planetAt(currentSystem(state), state.time, world, viewport.scale);
+      const system = currentSystem(state);
+      const planet = planetAt(system, state.time, world, viewport.scale);
+      const vessel = vesselAt(system, state.traffic, state.time, world, viewport.scale);
+      // A merchant ship closer to the tap than any planet is hailed.
+      const planetD = planet
+        ? distance(planetPosition(planet, state.time), world) * viewport.scale
+        : Infinity;
+      if (vessel && vessel.d < planetD) controller.hailVessel(vessel.vessel.id);
       // A tap on empty space does nothing: the ship can only fly to a planet.
-      if (planet) controller.flyToPlanet(planet.id);
+      else if (planet) controller.flyToPlanet(planet.id);
     },
     doubleTap() {
       syncView();
@@ -131,6 +142,7 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
     if (state.view === 'galaxy') {
       systems.show(state, viewport, app.screen.width, app.screen.height);
       ambient.hide();
+      traffic.hide();
       drawGalaxyView(scene, shipLayer, state, viewport, {
         width: app.screen.width,
         height: app.screen.height
@@ -142,6 +154,7 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
       systems.hide();
       drawSystemView(scene, state, viewport);
       ambient.draw(state, viewport);
+      traffic.draw(state, viewport);
       bursts.emit(viewport.scale);
       if (state.mode.kind === 'flying')
         particles.exhaust(state.shipPosition, state.shipHeading, COLORS.shipEngine, viewport.scale);

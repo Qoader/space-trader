@@ -9,6 +9,7 @@ import { cachesFor } from '../domain/travel/caches';
 import type { GameState } from './state';
 import { territoryOf } from '../domain/politics/territory';
 import { HOME_REPUTATION } from '../domain/politics/reputation';
+import { trafficHere } from './local';
 
 /**
  * Where a session's state comes from: a new game in a galaxy, or a stored game checked against
@@ -48,6 +49,7 @@ export function newGameState(galaxy: Galaxy): GameState {
     caches: cachesFor(galaxy.seed, start.system, 0, ship).filter(
       (c) => c.planetId !== start.planet.id
     ),
+    traffic: trafficHere(galaxy, start.system, 0),
     encounter: null,
     battle: null,
     crew: [],
@@ -104,6 +106,7 @@ export function restoredState(galaxy: Galaxy, saved: SavedGame): GameState {
     reputation: saved.reputation,
     contacts: new Set(saved.contacts),
     caches: saved.caches,
+    traffic: saved.traffic,
     encounter: saved.encounter,
     battle: saved.battle,
     crew: saved.crew,

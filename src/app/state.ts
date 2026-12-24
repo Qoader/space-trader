@@ -13,6 +13,7 @@ import type { Encounter } from '../domain/travel/encounters';
 import { type Battle, type BattleOutcome } from '../domain/travel/combat';
 import type { CrewMember, Recruit } from '../domain/crew/crew';
 import type { Cache } from '../domain/travel/caches';
+import type { Vessel } from '../domain/travel/traffic';
 import type { Holding } from '../domain/economy/investments';
 import type { Outpost } from '../domain/trade/outposts';
 import type { Bounty } from '../domain/travel/bounties';
@@ -134,6 +135,8 @@ export type GameState = {
   holdings: Holding[];
   /** Salvage caches left in every system visited; flying to one's body collects it. */
   caches: Cache[];
+  /** Merchant ships crossing the current system. Rolled on arrival; a ship attacked leaves it. */
+  traffic: Vessel[];
   /** What the ship met on arrival, awaiting the captain's choice; blocks docking and jumping. */
   encounter: Encounter | null;
   /** A fight under way (or just ended, until dismissed); blocks docking, flying and jumping. */

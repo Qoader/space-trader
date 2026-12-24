@@ -79,6 +79,15 @@ const MIGRATIONS: Record<number, (save: Record<string, unknown>) => void> = {
     if (career?.stats) delete career.stats.anomalies;
     if (Array.isArray(save.achievements))
       save.achievements = save.achievements.filter((id) => id !== 'anomaly-3');
+  },
+  27: (save) => {
+    // Merchant traffic: none until the next arrival. Raids join the career's record.
+    save.traffic = [];
+    const career = save.career as { stats?: Record<string, number> } | undefined;
+    if (career?.stats) {
+      career.stats.raids = 0;
+      career.stats.plunder = 0;
+    }
   }
 };
 

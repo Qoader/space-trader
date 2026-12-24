@@ -32,6 +32,10 @@ export type CareerStats = {
   warps: number;
   /** Bounties claimed. */
   bounties: number;
+  /** Merchant ships attacked. */
+  raids: number;
+  /** Credits taken from merchant ships. */
+  plunder: number;
 };
 
 export const TRACK_IDS = ['trade', 'explore', 'frontier'] as const;
@@ -108,7 +112,9 @@ export function newCareer(): Career {
       encounters: 0,
       victories: 0,
       warps: 0,
-      bounties: 0
+      bounties: 0,
+      raids: 0,
+      plunder: 0
     },
     levels: { trade: 0, explore: 0, frontier: 0 }
   };

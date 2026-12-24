@@ -28,7 +28,7 @@ import { storageOf, storedAt } from '../../domain/trade/outposts';
 import { totalDividends } from '../../domain/economy/investments';
 import { shipStats } from '../../domain/ship/ship';
 import { currentSystem } from '../state';
-import { localTerritory } from '../local';
+import { localTerritory, trafficHere } from '../local';
 import type { CommandContext } from './context';
 
 /**
@@ -61,6 +61,7 @@ export function arrive(ctx: CommandContext, systemId: string) {
   });
   state.jumps++;
   state.stocks = restockSystem(to, seed, state.jumps);
+  state.traffic = trafficHere(galaxy, to, state.jumps);
   state.offers = {};
   state.recruits = {};
   state.bountyOffers = {};

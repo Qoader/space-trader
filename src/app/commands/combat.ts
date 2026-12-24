@@ -11,6 +11,8 @@ import {
   type Subsystem
 } from '../../domain/travel/combat';
 import { createRandom, hashSeed } from '../../core/random';
+import { raidReputation, reputationWith } from '../../domain/politics/reputation';
+import type { Vessel } from '../../domain/travel/traffic';
 import { shipStats } from '../../domain/ship/ship';
 import { encounterFoe } from '../foes';
 import { localTerritory } from '../local';
@@ -37,6 +39,19 @@ export function combatCommands(ctx: CommandContext) {
   }
 
   /**
+   * Attacking a merchant ship: it leaves the system's traffic whatever comes of the fight, and the
+   * power that flies it turns hostile at once (more so with every attack).
+   */
+  function raid(vessel: Vessel) {
+    state.traffic = state.traffic.filter((v) => v.id !== vessel.id);
+    if (vessel.factionId) {
+      const { delta, spill } = raidReputation(reputationWith(state.reputation, vessel.factionId));
+      ctx.shiftReputation(vessel.factionId, delta, spill);
+    }
+    ctx.progress({ raids: 1 });
+  }
+
+  /**
    * Turns the current encounter into a fight if `choice` means one: hunting a wanted captain,
    * joining a skirmish, or refusing pirates or a patrol. Returns whether it was handled.
    */
@@ -60,6 +75,11 @@ export function combatCommands(ctx: CommandContext) {
         factionId: encounter.enemyId
       });
       if (battle) battle = { ...battle, allyId: encounter.allyId };
+    } else if (choice === 'accept' && encounter.kind === 'vessel') {
+      const { vessel } = encounter;
+      // A merchant is glad to see its attacker go: breaking off is easy.
+      battle = fight({ bounty: vessel.purse, escape: 0.5 + escape, factionId: vessel.factionId });
+      raid(vessel);
     } else if (choice === 'refuse' && encounter.kind === 'pirates') {
       battle = fight({
         bounty: encounter.bounty,
@@ -96,11 +116,13 @@ export function combatCommands(ctx: CommandContext) {
       ctx.pay(-credits);
       ctx.fx({ kind: 'battle', outcome, foe: foe.name, credits });
       const won = outcome === 'won';
-      // Pirates downed please the local power; downing a patrol angers its own.
+      // Pirates downed please the local power; downing a patrol angers its own. A merchant's
+      // power turned hostile when the raid began.
       const militarist =
         factionId !== null && findFaction(galaxy, factionId).ethos === 'militarist';
-      const rep = foe.kind === 'pirates' ? (militarist ? 8 : 4) : -8;
-      if (factionId) ctx.shiftReputation(factionId, won ? rep : rep / 2);
+      const rep = foe.kind === 'pirates' ? (militarist ? 8 : 4) : foe.kind === 'patrol' ? -8 : 0;
+      if (factionId && rep !== 0) ctx.shiftReputation(factionId, won ? rep : rep / 2);
+      if (foe.kind === 'merchant') ctx.progress({ plunder: credits });
       // A skirmish won for an ally: its standing rises on top of the spillover.
       if (allyId) ctx.shiftReputation(allyId, won ? 6 : 3);
       ctx.train('gunner', won ? 60 : 30);
@@ -121,6 +143,11 @@ export function combatCommands(ctx: CommandContext) {
     resolveEncounter(choice: EncounterChoice) {
       const met = state.encounter;
       if (!met) return;
+      // Letting a hailed ship pass is no outcome at all.
+      if (met.kind === 'vessel' && choice === 'refuse') {
+        state.encounter = null;
+        return ctx.say(null);
+      }
       if (startFight(choice)) return ctx.say(null);
       const random = createRandom(hashSeed(seed, 'resolve', state.jumps, choice));
       const result = resolveEncounter(met, choice, state.ship, random);
@@ -135,6 +162,18 @@ export function combatCommands(ctx: CommandContext) {
       ctx.fx({ kind: 'notice', tone: result.tone, title: result.title, detail: result.detail });
       if (paidInFull) ctx.shiftReputation(met.factionId, 6);
       ctx.progress({ encounters: result.rescued ? 0 : 1 });
+      ctx.say(null);
+    },
+    /**
+     * Hails a merchant ship crossing the system, to look it over and choose: let it pass, or
+     * attack. Only from orbit, with nothing else under way.
+     */
+    hailVessel(vesselId: string) {
+      if (ctx.busy() || state.docked || state.mode.kind !== 'orbiting' || state.view !== 'system')
+        return;
+      const vessel = state.traffic.find((v) => v.id === vesselId);
+      if (!vessel) return;
+      state.encounter = { kind: 'vessel', vessel };
       ctx.say(null);
     },
     /** Plays one round of the battle under way. */

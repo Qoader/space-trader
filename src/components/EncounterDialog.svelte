@@ -6,6 +6,7 @@
   import type { Foe } from '../domain/travel/foes';
   import type { Ship, ShipStats } from '../domain/ship/ship';
   import FoeScan from './FoeScan.svelte';
+  import type { FactionView } from '../app/snapshot';
 
   let {
     encounter,
@@ -13,7 +14,8 @@
     controller,
     foe,
     ship,
-    stats
+    stats,
+    factions
   }: {
     encounter: Encounter;
     credits: number;
@@ -21,6 +23,7 @@
     foe: Foe | null;
     ship: Ship;
     stats: ShipStats;
+    factions: FactionView[];
   } = $props();
   let dialog: HTMLDialogElement;
 
@@ -35,8 +38,15 @@
     beacon: 'Distress beacon',
     patrol: 'Patrol',
     wanted: 'Wanted',
-    skirmish: 'Skirmish'
+    skirmish: 'Skirmish',
+    vessel: 'Merchant'
   };
+  const VESSEL_KINDS = { freighter: 'Freighter', courier: 'Courier' } as const;
+  const owner = $derived(
+    encounter.kind === 'vessel' && encounter.vessel.factionId
+      ? factions.find((f) => f.id === (encounter.vessel.factionId as string))
+      : undefined
+  );
 </script>
 
 <dialog
@@ -45,9 +55,44 @@
   aria-labelledby="encounter-title"
   oncancel={(e) => e.preventDefault()}
 >
-  <h2 id="encounter-title">{TITLES[encounter.kind]}</h2>
+  <h2 id="encounter-title">
+    {encounter.kind === 'vessel' ? encounter.vessel.name : TITLES[encounter.kind]}
+  </h2>
 
-  {#if encounter.kind === 'pirates'}
+  {#if encounter.kind === 'vessel'}
+    {@const vessel = encounter.vessel}
+    <dl class="facts">
+      <div>
+        <dt>{VESSEL_KINDS[vessel.kind]}</dt>
+        <dd class={owner ? `standing-${owner.standing.id}` : ''}>
+          {#if owner}
+            {`${owner.name} · `}<span class="standing">{owner.standing.name}</span>
+          {:else}
+            {vessel.factionName ?? 'Independent'}
+          {/if}
+        </dd>
+      </div>
+      <div>
+        <dt>Purse</dt>
+        <dd class="gold">{fmt(vessel.purse)}</dd>
+      </div>
+      {#if vessel.cargo}
+        {@const info = RESOURCES[vessel.cargo]}
+        <div>
+          <dt>Cargo</dt>
+          <dd>
+            <span class="gas-dot gas-{info.colour}" aria-hidden="true"></span>{vessel.qty}
+            {info.name}
+          </dd>
+        </div>
+      {/if}
+    </dl>
+    {#if foe}<FoeScan {foe} {ship} {stats} />{/if}
+    <div class="actions">
+      <button onclick={() => controller.resolveEncounter('refuse')}>Let pass</button>
+      <button class="danger" onclick={() => controller.resolveEncounter('accept')}>Attack</button>
+    </div>
+  {:else if encounter.kind === 'pirates'}
     <dl class="facts">
       <div>
         <dt>Demand</dt>

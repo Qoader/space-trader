@@ -131,6 +131,7 @@
       foe={snapshot.encounterFoe}
       ship={snapshot.ship}
       stats={snapshot.stats}
+      factions={snapshot.factions}
     />
   {/if}
   {#key session}

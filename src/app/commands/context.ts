@@ -112,11 +112,11 @@ export function createCommandContext(
   }
 
   /**
-   * Changes the standing with a faction (and, by spillover, its neighbours). Returns the change
-   * with the faction itself.
+   * Changes the standing with a faction (and, by spillover of `spill`, its neighbours). Returns
+   * the change with the faction itself.
    */
-  function shiftReputation(factionId: string, delta: number): number {
-    const result = adjustReputation(state.reputation, galaxy, factionId, delta);
+  function shiftReputation(factionId: string, delta: number, spill = delta): number {
+    const result = adjustReputation(state.reputation, galaxy, factionId, delta, spill);
     applyReputation(result);
     const gained = result.changes.find((c) => c.to > c.from);
     const felt = gained ?? result.changes[0];

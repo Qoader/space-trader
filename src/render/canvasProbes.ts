@@ -2,10 +2,12 @@ import type { GameController } from '../app/gameController';
 import { currentSystem } from '../app/state';
 import { planetPosition } from '../domain/world/bodies';
 import { worldToScreen, type Viewport } from './viewport';
+import { vesselPose } from '../domain/travel/traffic';
 
 /**
  * What e2e tests read off the canvas, which they cannot see inside: the zoom (`data-zoom`), the
- * planet orbited (`data-orbiting`, empty in flight) and something worth tapping (`data-target`).
+ * planet orbited (`data-orbiting`, empty in flight), something worth tapping (`data-target`) and
+ * a merchant ship to hail (`data-vessel`).
  * The HUD's cues read where the ship is (`data-ship`) to send their motes from it.
  */
 export function updateCanvasProbes(
@@ -22,6 +24,20 @@ export function updateCanvasProbes(
   set('target', tapTarget(controller, viewport));
   set('orbiting', state.mode.kind === 'orbiting' ? state.mode.planetId : '');
   set('ship', shipPoint(controller, viewport));
+  set('vessel', vesselPoint(controller, viewport));
+}
+
+/** The screen point ("x,y") of a merchant ship in sight in the system view, or "". */
+function vesselPoint(controller: GameController, viewport: Viewport): string {
+  const { state } = controller;
+  if (state.view !== 'system') return '';
+  const system = currentSystem(state);
+  const pose = state.traffic
+    .map((v) => vesselPose(v, system, state.time))
+    .find((p) => p.progress > 0.2 && p.progress < 0.8);
+  if (!pose) return '';
+  const at = worldToScreen(viewport, pose.position);
+  return `${Math.round(at.x)},${Math.round(at.y)}`;
 }
 
 /** The ship's screen point ("x,y"): in the system view the ship, on the map its system. */

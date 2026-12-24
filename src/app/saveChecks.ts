@@ -12,6 +12,7 @@ import { MAX_OUTPOST_LEVEL, type Outpost } from '../domain/trade/outposts';
 import type { Bounty } from '../domain/travel/bounties';
 import { MAX_LEVEL, ROLE_IDS, type CrewMember } from '../domain/crew/crew';
 import type { Cache } from '../domain/travel/caches';
+import type { Vessel } from '../domain/travel/traffic';
 import { MAX_STAKE, type Holding } from '../domain/economy/investments';
 import { RESOURCE_IDS } from '../domain/economy/resources';
 
@@ -134,7 +135,8 @@ const ENCOUNTER_KINDS: readonly unknown[] = [
   'beacon',
   'patrol',
   'skirmish',
-  'wanted'
+  'wanted',
+  'vessel'
 ];
 
 export const isBattle = (value: unknown): value is Battle | null =>
@@ -154,6 +156,19 @@ export const isCache = (value: unknown): value is Cache =>
   isRecord(value) && typeof value.planetId === 'string' && CACHE_KINDS.includes(value.kind);
 
 export const isStringArray = arrayOf(isString);
+
+const isVessel = (value: unknown): value is Vessel =>
+  isRecord(value) &&
+  ['id', 'kind', 'name', 'doctrine'].every((k) => isString(value[k])) &&
+  ['purse', 'qty'].every((k) => isNumber(value[k])) &&
+  (value.factionId === null || isString(value.factionId)) &&
+  (value.cargo === null || (RESOURCE_IDS as readonly unknown[]).includes(value.cargo)) &&
+  isRecord(value.lane) &&
+  ['angle', 'bend', 'period', 'phase'].every((k) =>
+    isNumber((value.lane as Record<string, unknown>)[k])
+  );
+
+export const isTraffic = arrayOf(isVessel);
 
 export const isHolding = (value: unknown): value is Holding =>
   isRecord(value) &&

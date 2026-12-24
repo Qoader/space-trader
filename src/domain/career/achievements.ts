@@ -179,6 +179,20 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     done: (c) => c.stats.bounties >= 5
   },
   {
+    id: 'raid-1',
+    name: 'Black flag',
+    detail: 'Attack a merchant ship',
+    icon: '🏴',
+    done: (c) => c.stats.raids >= 1
+  },
+  {
+    id: 'raid-10',
+    name: 'Scourge of the lanes',
+    detail: 'Attack 10 merchant ships',
+    icon: '💀',
+    done: (c) => c.stats.raids >= 10
+  },
+  {
     id: 'friend',
     name: 'Good standing',
     detail: 'Become friendly with a faction',

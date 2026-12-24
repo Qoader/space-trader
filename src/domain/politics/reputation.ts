@@ -68,14 +68,15 @@ const clamp = (v: number) => Math.max(-100, Math.min(100, Math.round(v * 10) / 1
 
 /**
  * Changes the standing with `factionId` by `delta`, spilling a share over to its neighbours by
- * their relation. Neighbours not met yet are met now. Returns the new reputation and every
+ * their relation (`spill` of it, `delta` unless given). Neighbours not met yet are met now. Returns the new reputation and every
  * change made, the faction's own first.
  */
 export function adjustReputation(
   reputation: Reputation,
   galaxy: Galaxy,
   factionId: string,
-  delta: number
+  delta: number,
+  spill = delta
 ): { reputation: Reputation; changes: ReputationChange[] } {
   if (delta === 0) return { reputation, changes: [] };
   const next = { ...reputation };
@@ -90,8 +91,8 @@ export function adjustReputation(
   const faction = findFaction(galaxy, factionId);
   apply(faction, delta);
   for (const { faction: other, relation } of neighbours(galaxy, faction)) {
-    if (relation === 'pact') apply(other, delta * SPILLOVER);
-    else if (relation === 'war') apply(other, -delta * SPILLOVER);
+    if (relation === 'pact') apply(other, spill * SPILLOVER);
+    else if (relation === 'war') apply(other, -spill * SPILLOVER);
   }
   return { reputation: next, changes };
 }
@@ -156,3 +157,18 @@ export const giftCost = (tier: number, reputation: number): number =>
  */
 export const purchaseReputation = (tier: number, reputation: number, price: number): number =>
   Math.floor((10 * GIFT_GAIN * price) / (2 * giftCost(tier, reputation))) / 10;
+
+/** Where attacking a power's ship drops the standing with it, if it stood higher: Hostile. */
+export const RAIDED_STANDING = HOSTILE_BELOW - 10;
+/** Standing every attack on a power's ship costs, on top of turning it hostile. */
+export const RAID_PENALTY = 15;
+
+/**
+ * What attacking one of a faction's ships does to the standing with it: an attack turns it
+ * hostile at once, whatever it was, and never costs less than `RAID_PENALTY`. Only the
+ * penalty spills over to its neighbours: they hear of the deed, not of the grudge it settles.
+ */
+export function raidReputation(current: number): { delta: number; spill: number } {
+  const delta = Math.min(-RAID_PENALTY, RAIDED_STANDING - current);
+  return { delta, spill: -RAID_PENALTY };
+}

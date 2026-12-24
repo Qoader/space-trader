@@ -1,13 +1,20 @@
 import type { Random } from '../../core/random';
+import type { ResourceId } from '../economy/resources';
 import type { ShipLook } from '../ship/appearance';
 import { buildFor, type DoctrineId } from '../ship/doctrines';
 import { HULLS } from '../ship/hulls';
 import { MAX_GRADE } from '../ship/modules';
 import { loadoutStats, type Fitted, type ShipStats } from '../ship/ship';
 
-/** The ships the captain fights: pirates and patrols, built to a doctrine and scaled to a tier. */
+/**
+ * The ships the captain fights: pirates, patrols and the merchants a pirate captain preys on,
+ * built to a doctrine and scaled to a tier.
+ */
 
-export type FoeKind = 'pirates' | 'patrol';
+export type FoeKind = 'pirates' | 'patrol' | 'merchant';
+
+/** How hard each kind hits and how much hull it carries, before menace. */
+const STRENGTH: Record<FoeKind, number> = { pirates: 1, patrol: 1.25, merchant: 0.7 };
 
 export type Foe = {
   kind: FoeKind;
@@ -24,6 +31,8 @@ export type Foe = {
   shieldScale: number;
   /** A wanted captain fights to the end instead of fleeing. */
   fearless?: boolean;
+  /** A merchant's cargo: what a raid may haul aboard. */
+  hold?: { resource: ResourceId; qty: number };
 };
 
 const PIRATE_NAMES = ['Red Talon', 'Void Jackal', 'Rust Widow', 'Grin Reaper', 'Black Comet'];
@@ -46,7 +55,7 @@ export function makeFoe(
   name?: string,
   menace = 1
 ): Foe {
-  const k = (kind === 'patrol' ? 1.25 : 1) * menace;
+  const k = STRENGTH[kind] * menace;
   const grade = Math.min(MAX_GRADE, tier + (menace > 1 ? 1 : 0));
   const build = buildFor(doctrine, grade, random);
   const stats = loadoutStats(build);

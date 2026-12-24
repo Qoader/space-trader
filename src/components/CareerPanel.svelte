@@ -37,7 +37,13 @@
     ['Farthest from home', `${fmt(career.stats.farthest)} ly`],
     ['Parts fitted', fmt(career.stats.parts)],
     ['Contracts', fmt(career.stats.contracts)],
-    ['Battles won', fmt(career.stats.victories)]
+    ['Battles won', fmt(career.stats.victories)],
+    ...(career.stats.raids > 0
+      ? [
+          ['Ships raided', fmt(career.stats.raids)],
+          ['Plunder', `${fmt(career.stats.plunder)} cr`]
+        ]
+      : [])
   ]);
 </script>
 

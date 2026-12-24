@@ -107,6 +107,15 @@ export const DISABLE_ROUNDS = 2;
 const CALLED_AIM = 0.15;
 const CALLED_DAMAGE = 0.7;
 
+/**
+ * When a foe may run: below this share of its hull, with this chance each round. Patrols never
+ * run; merchants, who carry no stake in the fight but their lives, break first.
+ */
+const RUN_AT: Partial<Record<Foe['kind'], { hull: number; chance: number }>> = {
+  pirates: { hull: 0.3, chance: 0.3 },
+  merchant: { hull: 0.5, chance: 0.35 }
+};
+
 /** A boarded prize pays this much more bounty. */
 export const BOARDING_BONUS = 1.5;
 /** A repelled boarding party leaves you open: the foe's answer hits this much harder. */
@@ -422,13 +431,14 @@ export function battleRound(
   you.side.jammed = 0;
 
   if (!outcome) {
-    // The foe answers: pirates on their last legs may cut and run.
+    // The foe answers: pirates on their last legs may cut and run, merchants sooner.
+    const nerve = RUN_AT[foe.kind];
     if (
-      foe.kind === 'pirates' &&
+      nerve &&
       !foe.fearless &&
       !them.side.disabled.engine &&
-      them.hull < foe.maxHull * 0.3 &&
-      random.chance(0.3)
+      them.hull < foe.maxHull * nerve.hull &&
+      random.chance(nerve.chance)
     ) {
       events.push({ who: 'foe', kind: 'flee', ok: true });
       outcome = 'routed';

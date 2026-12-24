@@ -11,6 +11,9 @@ import {
 } from '../domain/politics/factions';
 import { territoryOf } from '../domain/politics/territory';
 import { reputationWith, standingFor } from '../domain/politics/reputation';
+import { trafficIn, type TrafficOwner, type Vessel } from '../domain/travel/traffic';
+import type { Galaxy } from '../domain/world/galaxy';
+import type { StarSystem } from '../domain/world/system';
 import { currentSystem, type GameState } from './state';
 
 /**
@@ -67,3 +70,28 @@ export const saleBonusFor = (state: GameState): number =>
   (localStanding(state)?.saleBonus ?? 0) +
   (isIndependent(state.galaxy, currentSystem(state)) ? BLACK_MARKET_BONUS : 0) +
   crewBonus(state.crew).saleBonus;
+
+/**
+ * Who flies through `system`: its power's merchants where it has settlements (a few couriers in
+ * its empty systems), independent traders at independent worlds, nobody in lawless empty space.
+ */
+export function trafficOwner(galaxy: Galaxy, system: StarSystem): TrafficOwner {
+  const faction = factionOf(galaxy, system) ?? territoryOf(galaxy, system);
+  if (faction) {
+    const settled = factionOf(galaxy, system) !== null;
+    // An independent world inside a power's territory trades on its own.
+    if (!settled && isIndependent(galaxy, system)) return { kind: 'independent' };
+    return {
+      kind: 'faction',
+      id: faction.id,
+      name: faction.name,
+      doctrine: doctrineOf(faction),
+      settled
+    };
+  }
+  return isIndependent(galaxy, system) ? { kind: 'independent' } : { kind: 'none' };
+}
+
+/** The merchant ships crossing `system` on arrival number `jumps`. */
+export const trafficHere = (galaxy: Galaxy, system: StarSystem, jumps: number): Vessel[] =>
+  trafficIn(galaxy.seed, system, jumps, trafficOwner(galaxy, system));

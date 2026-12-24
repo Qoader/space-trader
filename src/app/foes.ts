@@ -1,5 +1,6 @@
 import { createRandom, hashSeed } from '../core/random';
 import { makeFoe, type Foe } from '../domain/travel/foes';
+import type { Vessel } from '../domain/travel/traffic';
 import { findFaction } from '../domain/politics/factions';
 import { doctrineOf } from './local';
 import { currentSystem, type GameState } from './state';
@@ -32,6 +33,8 @@ export function encounterFoe(state: GameState): Foe | null {
         doctrineOf(findFaction(state.galaxy, encounter.enemyId)),
         `${encounter.enemyName} raider`
       );
+    case 'vessel':
+      return vesselFoe(state, encounter.vessel);
     case 'wanted': {
       const bounty = state.bounties.find((b) => b.id === encounter.bountyId);
       return bounty
@@ -41,4 +44,21 @@ export function encounterFoe(state: GameState): Foe | null {
     default:
       return null;
   }
+}
+
+/**
+ * The ship a merchant vessel crossing the current system would fight as: built from its own id,
+ * so the ship drawn in the system view, the scan and the battle all match.
+ */
+export function vesselFoe(state: GameState, vessel: Vessel): Foe {
+  const random = createRandom(hashSeed(state.galaxy.seed, 'vessel', vessel.id));
+  const foe = makeFoe(
+    random,
+    'merchant',
+    currentSystem(state).tier,
+    vessel.doctrine,
+    vessel.name,
+    vessel.kind === 'courier' ? 0.8 : 1
+  );
+  return vessel.cargo ? { ...foe, hold: { resource: vessel.cargo, qty: vessel.qty } } : foe;
 }

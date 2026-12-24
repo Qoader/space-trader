@@ -140,6 +140,14 @@ pnpm test:e2e      # Playwright; also runs in CI
   see no encounter dialog. While `state.encounter` is set, docking, flying and jumping are
   ignored. To see the dialog in a browser, edit the save's `encounter` and stub
   `Storage.prototype.setItem` before reloading: the page saves on `pagehide` and would overwrite it.
+- Merchant traffic (`state.traffic`, `travel/traffic.ts`) is rolled on arrival (and for the start
+  system) from `hashSeed(seed, 'traffic', systemId, jumps)`; seed 1's start system always has
+  some. Hailing one (`hailVessel`, only while orbiting) sets a `vessel` encounter, so the
+  encounter dialog, `encounterFoe` and `busy()` all apply. Attacking turns its power hostile
+  before the fight starts (`raidReputation`), so a raid in a unit test seizes stakes at once. A
+  vessel's foe is built from `hashSeed(seed, 'vessel', id)` (`vesselFoe`), so the ship drawn,
+  the scan and the battle match. E2E tests tap the canvas's `data-vessel` point, retrying: the
+  ship moves on between reading it and the tap.
 - Crew wages are paid on every arrival (`payCrew`), so unit tests that jump with a crew aboard
   lose credits; recruits are posted per settlement and visit (`hashSeed(seed, 'crew', planetId,
 jumps)`) like contracts, and cleared on arrival. Seeds 3, 4, 10, 11 start with two recruits.

@@ -101,6 +101,9 @@ export function resolveEncounter(
   random: Random
 ): Result<Outcome> {
   switch (encounter.kind) {
+    case 'vessel':
+      if (choice === 'accept') return fail('Attacking a ship means a fight.');
+      return told(ship, 'neutral', 'Let them pass', `The ${encounter.vessel.name} flies on.`);
     case 'wanted':
       return fail(choice === 'accept' ? 'Hunting a bounty means a fight.' : 'Let them go.');
     case 'skirmish':

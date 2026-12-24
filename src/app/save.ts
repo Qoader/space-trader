@@ -11,6 +11,7 @@ import type { Outpost } from '../domain/trade/outposts';
 import type { Bounty } from '../domain/travel/bounties';
 import type { CrewMember, Recruit } from '../domain/crew/crew';
 import type { Cache } from '../domain/travel/caches';
+import type { Vessel } from '../domain/travel/traffic';
 import type { Holding } from '../domain/economy/investments';
 import { migrate } from './saveMigrations';
 import {
@@ -31,11 +32,12 @@ import {
   isShip,
   isString,
   isStringArray,
+  isTraffic,
   recordOf
 } from './saveChecks';
 
 /** Bump when `SavedGame` or anything it holds (e.g. `Ship`) changes shape. */
-export const SAVE_VERSION = 27;
+export const SAVE_VERSION = 28;
 
 /**
  * A game session as stored between visits: the whole state except the galaxy, which is rebuilt
@@ -62,6 +64,7 @@ export type SavedGame = {
   offers: Record<string, Contract[]>;
   encounter: Encounter | null;
   caches: Cache[];
+  traffic: Vessel[];
   holdings: Holding[];
   achievements: string[];
   reputation: Record<string, number>;
@@ -95,6 +98,7 @@ export function saveGame(state: GameState): SavedGame {
     offers: state.offers,
     encounter: state.encounter,
     caches: state.caches,
+    traffic: state.traffic,
     holdings: state.holdings,
     achievements: [...state.achievements],
     reputation: state.reputation,
@@ -143,6 +147,7 @@ export function parseSave(text: string | null): SavedGame | null {
     recordOf(isContracts)(value.offers) &&
     isEncounter(value.encounter) &&
     arrayOf(isCache)(value.caches) &&
+    isTraffic(value.traffic) &&
     arrayOf(isHolding)(value.holdings) &&
     isStringArray(value.achievements) &&
     isStringArray(value.contacts) &&

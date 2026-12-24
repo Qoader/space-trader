@@ -10,6 +10,7 @@ import {
 } from '../economy/resources';
 import { coreGrade, shipStats, type Ship } from '../ship/ship';
 import type { StarSystem } from '../world/system';
+import type { Vessel } from './traffic';
 
 /**
  * Something met on arriving in a system. Most arrivals are quiet; some bring a choice with a
@@ -23,6 +24,8 @@ export type Encounter =
   | { kind: 'beacon'; reward: number; risk: number }
   | { kind: 'patrol'; factionId: string; factionName: string; fine: number }
   | { kind: 'wanted'; bountyId: string; target: string; reward: number }
+  /** A merchant ship crossing the system, hailed by the captain: let it pass, or attack it. */
+  | { kind: 'vessel'; vessel: Vessel }
   | {
       kind: 'skirmish';
       allyId: string;
