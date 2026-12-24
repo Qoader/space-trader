@@ -25,11 +25,13 @@ import {
   encounterOnArrival,
   patrolOnArrival,
   reprisalOnArrival,
+  hunterOnArrival,
   skirmishOnArrival,
   type Encounter,
   type Law
 } from '../../domain/travel/encounters';
 import { cachesFor } from '../../domain/travel/caches';
+import { faded } from '../../domain/travel/infamy';
 import { bountyExpired } from '../../domain/travel/bounties';
 import { storageOf, storedAt } from '../../domain/trade/outposts';
 import { totalDividends } from '../../domain/economy/investments';
@@ -56,6 +58,7 @@ export function arrive(ctx: CommandContext, systemId: string) {
   const territory = territoryOf(galaxy, to);
   enterTerritory(ctx, to, territory, fromTerritory, discovered);
   ctx.driftStandings();
+  state.infamy = faded(state.infamy);
   const dividends = totalDividends(state.holdings, state.reputation);
   if (dividends > 0) {
     ctx.pay(-dividends);
@@ -184,7 +187,8 @@ function lawOf(ctx: CommandContext, system: StarSystem, territory: Faction | nul
 
 /**
  * What meets the ship on arrival, most pressing first: a wanted captain hiding here, the hunters
- * of a power out for the captain's blood, a patrol of an unfriendly power, a skirmish with its enemies, or the chance encounter of the jump.
+ * of a power out for the captain's blood, a patrol of an unfriendly power, a skirmish with its
+ * enemies, a bounty hunter after a notorious captain, or the chance encounter of the jump.
  */
 function encounterFor(
   ctx: CommandContext,
@@ -220,7 +224,10 @@ function encounterFor(
     );
     if (skirmish) return skirmish;
   }
-  return encounterOnArrival(seed, state.jumps, state.ship, to, lawOf(ctx, to, territory));
+  const hunter = hunterOnArrival(seed, state.jumps, state.ship, to, state.infamy);
+  if (hunter) return hunter;
+  const law = lawOf(ctx, to, territory);
+  return encounterOnArrival(seed, state.jumps, state.ship, to, law, state.infamy);
 }
 
 /** Puts the ship in orbit around `to`'s outermost planet, on the side away from the star. */

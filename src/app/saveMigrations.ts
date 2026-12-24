@@ -83,6 +83,7 @@ const MIGRATIONS: Record<number, (save: Record<string, unknown>) => void> = {
   27: (save) => {
     // Merchant traffic: none until the next arrival. Raids join the career's record.
     save.traffic = [];
+    save.infamy = 0;
     const career = save.career as { stats?: Record<string, number> } | undefined;
     if (career?.stats) {
       career.stats.raids = 0;

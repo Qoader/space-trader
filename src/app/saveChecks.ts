@@ -137,7 +137,8 @@ const ENCOUNTER_KINDS: readonly unknown[] = [
   'skirmish',
   'wanted',
   'vessel',
-  'reprisal'
+  'reprisal',
+  'hunter'
 ];
 
 export const isBattle = (value: unknown): value is Battle | null =>

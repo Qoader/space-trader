@@ -17,6 +17,7 @@ import type { Vessel } from '../../domain/travel/traffic';
 import { shipStats } from '../../domain/ship/ship';
 import { encounterFoe } from '../foes';
 import { EXTORTION_SHARE, yieldChance } from '../../domain/travel/intel';
+import { raided } from '../../domain/travel/infamy';
 import { localTerritory } from '../local';
 import type { CommandContext } from './context';
 
@@ -46,6 +47,7 @@ export function combatCommands(ctx: CommandContext) {
    */
   function raid(vessel: Vessel) {
     state.traffic = state.traffic.filter((v) => v.id !== vessel.id);
+    state.infamy = raided(state.infamy);
     if (vessel.factionId) {
       const { delta, spill } = raidReputation(reputationWith(state.reputation, vessel.factionId));
       ctx.shiftReputation(vessel.factionId, delta, spill);
@@ -115,14 +117,14 @@ export function combatCommands(ctx: CommandContext) {
         escape: encounter.escape,
         factionId: localTerritory(state)?.id ?? null
       });
-    } else if (encounter.kind === 'reprisal') {
+    } else if (encounter.kind === 'reprisal' || encounter.kind === 'hunter') {
       // Running is rolled here: away clean, or cornered into the fight.
       const run = createRandom(hashSeed(seed, 'run', state.jumps));
       if (choice === 'refuse' && run.chance(encounter.escape)) return false;
       battle = fight({
         bounty: encounter.bounty,
         escape: 0.2 + escape,
-        factionId: encounter.factionId
+        factionId: encounter.kind === 'reprisal' ? encounter.factionId : null
       });
     } else if (choice === 'refuse' && encounter.kind === 'patrol') {
       battle = fight({

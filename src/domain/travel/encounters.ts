@@ -11,6 +11,7 @@ import {
 import { coreGrade, shipStats, type Ship } from '../ship/ship';
 import type { StarSystem } from '../world/system';
 import type { Vessel } from './traffic';
+import { hunterChance, pirateInterest } from './infamy';
 
 /**
  * Something met on arriving in a system. Most arrivals are quiet; some bring a choice with a
@@ -29,6 +30,8 @@ export type Encounter =
    * Fight, or run for it (`escape`); a failed run means the fight.
    */
   | { kind: 'reprisal'; factionId: string; factionName: string; bounty: number; escape: number }
+  /** A bounty hunter after a notorious captain: fight, or run for it (`escape`). */
+  | { kind: 'hunter'; name: string; bounty: number; escape: number }
   /** A merchant ship crossing the system, hailed by the captain: let it pass, or attack it. */
   | { kind: 'vessel'; vessel: Vessel }
   | {
@@ -75,14 +78,22 @@ const cargoValue = (ship: Ship, system: StarSystem): number =>
 /** How rich the neighbourhood is: rewards follow the gas prices of the system's tier. */
 const scale = (system: StarSystem): number => priceScaleAt(system.tier);
 
-function rollEncounter(random: Random, ship: Ship, system: StarSystem, law: Law): Encounter | null {
+function rollEncounter(
+  random: Random,
+  ship: Ship,
+  system: StarSystem,
+  law: Law,
+  infamy: number
+): Encounter | null {
   const stats = shipStats(ship);
   const loaded = cargoUsed(ship.cargo) > 0;
   const roll = random.next();
   const s = scale(system);
   // Where nobody keeps order, pirates stop even an empty hold, for a toll on the credits.
   const guarded = law === 'patrolled' || law === 'escorted';
-  const pirates = loaded ? PIRATE_SHARE[law] : guarded ? 0 : PIRATE_SHARE[law] / 2;
+  // Pirates let a captain known for raiding pass more often: one of their own.
+  const pirates =
+    (loaded ? PIRATE_SHARE[law] : guarded ? 0 : PIRATE_SHARE[law] / 2) * pirateInterest(infamy);
   if (roll < pirates) {
     const value = cargoValue(ship, system);
     // An empty hold's toll is a share of all the credits, uncapped on purpose: pirates are greedy,
@@ -130,12 +141,13 @@ export function encounterOnArrival(
   jumps: number,
   ship: Ship,
   system: StarSystem,
-  law: Law = 'patrolled'
+  law: Law = 'patrolled',
+  infamy = 0
 ): Encounter | null {
   if (jumps <= QUIET_JUMPS) return null;
   const random = createRandom(hashSeed(seed, 'encounter', jumps, system.id));
   if (!random.chance(ENCOUNTER_CHANCE[law])) return null;
-  return rollEncounter(random, ship, system, law);
+  return rollEncounter(random, ship, system, law, infamy);
 }
 
 /** Chance that an arrival in the space of a faction that dislikes you meets its patrol. */
@@ -248,5 +260,38 @@ export function raidResponse(
     factionName: faction.name,
     bounty: roundTo(random.range(150, 260) * scale(system), 10),
     escape: Math.min(0.8, 0.25 + shipStats(ship).escape)
+  };
+}
+
+const HUNTER_NAMES = [
+  'Mara Quill',
+  'Old Sefton',
+  'The Widowmaker',
+  'Ines Varga',
+  'Corvin Hale',
+  'Seven Knots',
+  'Dusk Teller',
+  'Bram Okafor'
+];
+
+/**
+ * A bounty hunter after a captain of `infamy`, met on arrival number `jumps`: anywhere, lawless
+ * space included, more often the more notorious the captain. Rolled on its own stream.
+ */
+export function hunterOnArrival(
+  seed: number,
+  jumps: number,
+  ship: Ship,
+  system: StarSystem,
+  infamy: number
+): Encounter | null {
+  if (jumps <= QUIET_JUMPS) return null;
+  const random = createRandom(hashSeed(seed, 'hunter', jumps, system.id));
+  if (!random.chance(hunterChance(infamy))) return null;
+  return {
+    kind: 'hunter',
+    name: random.pick(HUNTER_NAMES),
+    bounty: roundTo(random.range(150, 260) * scale(system), 10),
+    escape: Math.min(0.8, 0.2 + shipStats(ship).escape)
   };
 }

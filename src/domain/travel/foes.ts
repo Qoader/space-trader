@@ -7,14 +7,14 @@ import { MAX_GRADE } from '../ship/modules';
 import { loadoutStats, type Fitted, type ShipStats } from '../ship/ship';
 
 /**
- * The ships the captain fights: pirates, patrols and the merchants a pirate captain preys on,
- * built to a doctrine and scaled to a tier.
+ * The ships the captain fights: pirates, patrols, the merchants a pirate captain preys on and the
+ * bounty hunters who come for one, built to a doctrine and scaled to a tier.
  */
 
-export type FoeKind = 'pirates' | 'patrol' | 'merchant';
+export type FoeKind = 'pirates' | 'patrol' | 'merchant' | 'hunter';
 
 /** How hard each kind hits and how much hull it carries, before menace. */
-const STRENGTH: Record<FoeKind, number> = { pirates: 1, patrol: 1.25, merchant: 0.7 };
+const STRENGTH: Record<FoeKind, number> = { pirates: 1, patrol: 1.25, merchant: 0.7, hunter: 1.1 };
 
 export type Foe = {
   kind: FoeKind;

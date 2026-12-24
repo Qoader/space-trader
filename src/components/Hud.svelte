@@ -111,6 +111,7 @@
     outposts={snapshot.outposts}
     income={snapshot.income}
     achievements={snapshot.achievements}
+    infamy={snapshot.infamy}
     onNewGalaxy={() => onNewGalaxy() && (careerOpen = false)}
     onClose={() => (careerOpen = false)}
   />

@@ -35,6 +35,9 @@ export function encounterFoe(state: GameState): Foe | null {
         `${encounter.factionName} hunters`,
         1.3
       );
+    case 'hunter':
+      // A hunter flies whatever wins: a raider's frame a grade above the region, to the end.
+      return makeFoe(random, 'hunter', tier, 'raider', encounter.name, 1.2);
     case 'skirmish':
       return makeFoe(
         random,

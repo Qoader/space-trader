@@ -41,7 +41,8 @@
     wanted: 'Wanted',
     skirmish: 'Skirmish',
     vessel: 'Merchant',
-    reprisal: 'Hunters'
+    reprisal: 'Hunters',
+    hunter: 'Bounty hunter'
   };
   const VESSEL_KINDS = { freighter: 'Freighter', courier: 'Courier' } as const;
   const owner = $derived(
@@ -111,6 +112,26 @@
             {encounter.factionName}
           {/if}
         </dd>
+      </div>
+      <div>
+        <dt>Bounty</dt>
+        <dd>{fmt(encounter.bounty)}</dd>
+      </div>
+      <div>
+        <dt>Escape</dt>
+        <dd>{pct(encounter.escape)}</dd>
+      </div>
+    </dl>
+    {#if foe}<FoeScan {foe} {ship} {stats} />{/if}
+    <div class="actions">
+      <button onclick={() => controller.resolveEncounter('refuse')}>Run</button>
+      <button class="primary" onclick={() => controller.resolveEncounter('accept')}>Fight</button>
+    </div>
+  {:else if encounter.kind === 'hunter'}
+    <dl class="facts">
+      <div>
+        <dt>Hunter</dt>
+        <dd>{encounter.name}</dd>
       </div>
       <div>
         <dt>Bounty</dt>

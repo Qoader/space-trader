@@ -154,6 +154,9 @@ pnpm test:e2e      # Playwright; also runs in CI
 - A raid may draw a response (`raidResponse`, rolled from the vessel's id when the attack
   starts): it waits in `battle.response` and becomes `state.encounter` on `closeBattle`, unless
   the ship was shot down. Unit tests that raid and close a battle may therefore meet hunters.
+- `state.infamy` grows by one per raid and fades `INFAMY_FADE` per arrival; from `HUNTED_FROM`
+  (2) on, `hunterOnArrival` is rolled after the territory's encounters and before the chance
+  one, and `encounterOnArrival` takes the infamy to thin out pirates.
 - Crew wages are paid on every arrival (`payCrew`), so unit tests that jump with a crew aboard
   lose credits; recruits are posted per settlement and visit (`hashSeed(seed, 'crew', planetId,
 jumps)`) like contracts, and cleared on arrival. Seeds 3, 4, 10, 11 start with two recruits.

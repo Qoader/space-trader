@@ -254,3 +254,34 @@ describe('extorting a merchant', () => {
     expect(state.reputation.r0_0).toBe(RAIDED_STANDING);
   });
 });
+
+describe('infamy in play', () => {
+  it('grows with every raid, whoever flew the ship, and fades on arrival', () => {
+    const { controller, traffic } = start();
+    controller.state.traffic = traffic.map((v) => ({ ...v, factionId: null, factionName: null }));
+    controller.hailVessel(controller.state.traffic[0]!.id);
+    controller.resolveEncounter('accept');
+    expect(controller.state.infamy).toBe(1);
+    // An independent trader's raid angers no power.
+    expect(controller.state.reputation.r0_0).toBe(10);
+    controller.state.battle = null;
+    controller.showGalaxy();
+    const option = controller.getSnapshot().jumps.find((j) => j.inRange)!;
+    controller.jumpTo(option.system.id);
+    runFor(controller, JUMP_SECONDS + 0.1);
+    expect(controller.state.infamy).toBe(0.95);
+  });
+
+  it('sends a bounty hunter who fights to the end, or can be outrun', () => {
+    const controller = createGameController({ seed: 1 });
+    controller.state.encounter = { kind: 'hunter', name: 'Mara Quill', bounty: 250, escape: 0 };
+    controller.dismissMessage();
+    expect(controller.getSnapshot().encounterFoe).toMatchObject({
+      kind: 'hunter',
+      name: 'Mara Quill',
+      fearless: true
+    });
+    controller.resolveEncounter('refuse');
+    expect(controller.state.battle).toMatchObject({ bounty: 250, factionId: null });
+  });
+});

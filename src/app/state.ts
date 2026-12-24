@@ -135,6 +135,8 @@ export type GameState = {
   holdings: Holding[];
   /** Salvage caches left in every system visited; flying to one's body collects it. */
   caches: Cache[];
+  /** How notorious the captain is for raiding: draws bounty hunters, fades with every jump. */
+  infamy: number;
   /** Merchant ships crossing the current system. Rolled on arrival; a ship attacked leaves it. */
   traffic: Vessel[];
   /** What the ship met on arrival, awaiting the captain's choice; blocks docking and jumping. */

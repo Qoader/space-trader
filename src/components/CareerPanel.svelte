@@ -10,6 +10,7 @@
     outposts,
     income,
     achievements,
+    infamy,
     onNewGalaxy,
     onClose
   }: {
@@ -20,6 +21,7 @@
     outposts: GameSnapshot['outposts'];
     achievements: GameSnapshot['achievements'];
     income: number;
+    infamy: number;
     onNewGalaxy: () => void;
     onClose: () => void;
   } = $props();
@@ -41,7 +43,8 @@
     ...(career.stats.raids > 0
       ? [
           ['Ships raided', fmt(career.stats.raids)],
-          ['Plunder', `${fmt(career.stats.plunder)} cr`]
+          ['Plunder', `${fmt(career.stats.plunder)} cr`],
+          ['Infamy', infamy.toFixed(1)]
         ]
       : [])
   ]);

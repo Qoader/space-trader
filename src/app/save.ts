@@ -65,6 +65,7 @@ export type SavedGame = {
   encounter: Encounter | null;
   caches: Cache[];
   traffic: Vessel[];
+  infamy: number;
   holdings: Holding[];
   achievements: string[];
   reputation: Record<string, number>;
@@ -99,6 +100,7 @@ export function saveGame(state: GameState): SavedGame {
     encounter: state.encounter,
     caches: state.caches,
     traffic: state.traffic,
+    infamy: state.infamy,
     holdings: state.holdings,
     achievements: [...state.achievements],
     reputation: state.reputation,
@@ -148,6 +150,7 @@ export function parseSave(text: string | null): SavedGame | null {
     isEncounter(value.encounter) &&
     arrayOf(isCache)(value.caches) &&
     isTraffic(value.traffic) &&
+    isNumber(value.infamy) &&
     arrayOf(isHolding)(value.holdings) &&
     isStringArray(value.achievements) &&
     isStringArray(value.contacts) &&

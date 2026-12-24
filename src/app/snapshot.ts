@@ -155,6 +155,8 @@ export type GameSnapshot = {
   wages: number;
   /** Recruits waiting where the ship is docked (settlements only), with their fees. */
   recruits: RecruitView[];
+  /** How notorious the captain is for raiding. */
+  infamy: number;
   /** The battle under way or just ended, if any. */
   battle: GameState['battle'];
   /** Recent events to celebrate, oldest first. */
@@ -217,6 +219,7 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
     caches: cachesIn(state.caches, system.id),
     encounter: state.encounter,
     battle: state.battle,
+    infamy: state.infamy,
     crew: crewAboard(state),
     wages: totalWages(state.crew),
     recruits: recruitsHere(state, docked),

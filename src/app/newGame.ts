@@ -50,6 +50,7 @@ export function newGameState(galaxy: Galaxy): GameState {
       (c) => c.planetId !== start.planet.id
     ),
     traffic: trafficHere(galaxy, start.system, 0),
+    infamy: 0,
     encounter: null,
     battle: null,
     crew: [],
@@ -107,6 +108,7 @@ export function restoredState(galaxy: Galaxy, saved: SavedGame): GameState {
     contacts: new Set(saved.contacts),
     caches: saved.caches,
     traffic: saved.traffic,
+    infamy: saved.infamy,
     encounter: saved.encounter,
     battle: saved.battle,
     crew: saved.crew,

@@ -110,6 +110,9 @@ export function resolveEncounter(
         'Outran them',
         `The ${encounter.factionName} hunters lost you in the outer system.`
       );
+    case 'hunter':
+      if (choice === 'accept') return fail('Facing a hunter means a fight.');
+      return told(ship, 'neutral', 'Outran them', `${encounter.name} lost your trail.`);
     case 'vessel':
       if (choice === 'accept') return fail('Attacking a ship means a fight.');
       return told(ship, 'neutral', 'Let them pass', `The ${encounter.vessel.name} flies on.`);

@@ -107,6 +107,11 @@ until it is out for your blood (far below Hostile) sends hunters on most arrival
 warships a grade heavier than its patrols, who offer no fine and never run. Fight them, or run
 for it with a better engine; a failed run means the fight. Its amnesty fee grows with the grudge.
 
+Every raid, whoever flew the ship, also adds to your infamy, which fades a point every twenty
+jumps. Once your name is known, bounty hunters come for it on arrival anywhere, lawless space
+included, more often the worse it is: tough raider frames that fight to the end. Pirates, on the
+other hand, let a known corsair pass more often. The log shows your raids, plunder and infamy.
+
 Settlement cantinas have officers for hire, one per role: a pilot (escape and dodge), a gunner
 (attack), an engineer (shields, and hull patched after every jump), a trader (sale prices) and a
 scout (more credits from salvage caches). Each learns on the job (the trader from
@@ -296,6 +301,8 @@ played out in the world.
   the reward and the deadline.
 - `travel/traffic.ts`: the merchant ships crossing a system on each visit (who flies them, what
   they carry, their lanes), which a captain turned pirate may attack.
+- `travel/infamy.ts`: the captain's notoriety for raiding: how it grows and fades, the bounty
+  hunters it draws and the pirates it keeps away.
 - `travel/encounters.ts`: what the ship may meet on arrival (pirates, derelicts, storms,
   beacons, patrols, skirmishes) and the odds. `travel/encounterOutcomes.ts`: how each choice
   plays out, including the rescue when the hull fails.
