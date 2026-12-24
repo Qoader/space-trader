@@ -188,3 +188,33 @@ describe('amnesty for a pirate', () => {
     expect(fee(-90)).toBeGreaterThan(fee(-40) * 2);
   });
 });
+
+describe('the response to a raid', () => {
+  /** Raids a copy of the start system's first merchant, renamed `id`, and ends the fight. */
+  const raidAndClose = (id: string, outcome: 'won' | 'fled' | 'lost') => {
+    const controller = createGameController({ seed: 1 });
+    const vessel = { ...controller.state.traffic[0]!, id };
+    controller.state.traffic = [vessel];
+    controller.hailVessel(id);
+    controller.resolveEncounter('accept');
+    controller.state.battle = { ...controller.state.battle!, outcome };
+    controller.closeBattle();
+    return controller.state;
+  };
+
+  it("brings the power's hunters to a settled system about half the time, once the fight is over", () => {
+    const met = Array.from({ length: 60 }, (_, i) => raidAndClose(`v${i}`, 'won').encounter);
+    const hunters = met.filter((e) => e !== null);
+    for (const e of hunters) expect(e).toMatchObject({ kind: 'reprisal', factionId: 'r0_0' });
+    expect(hunters.length / met.length).toBeGreaterThan(0.3);
+    expect(hunters.length / met.length).toBeLessThan(0.7);
+  });
+
+  it('comes even after the merchant got away, but not for a ship towed off', () => {
+    const drawn = Array.from({ length: 60 }, (_, i) => `v${i}`).find(
+      (id) => raidAndClose(id, 'won').encounter !== null
+    )!;
+    expect(raidAndClose(drawn, 'fled').encounter?.kind).toBe('reprisal');
+    expect(raidAndClose(drawn, 'lost').encounter).toBeNull();
+  });
+});

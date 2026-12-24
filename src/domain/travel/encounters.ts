@@ -221,3 +221,32 @@ export function reprisalOnArrival(
     escape: Math.min(0.8, 0.25 + shipStats(ship).escape)
   };
 }
+
+/**
+ * Chance that a raid draws the raided power's warships before the captain can leave: high where
+ * it has settlements to protect, lower in its empty systems, none outside its space.
+ */
+export const RESPONSE_CHANCE = { settled: 0.5, territory: 0.25 } as const;
+
+/**
+ * The warships a raid on one of `faction`'s ships draws, if it does: they come as hunters (no
+ * fine), once the fight with the merchant is over. Rolled on the vessel's own stream.
+ */
+export function raidResponse(
+  seed: number,
+  vesselId: string,
+  ship: Ship,
+  system: StarSystem,
+  faction: { id: string; name: string },
+  where: keyof typeof RESPONSE_CHANCE
+): Encounter | null {
+  const random = createRandom(hashSeed(seed, 'response', vesselId));
+  if (!random.chance(RESPONSE_CHANCE[where])) return null;
+  return {
+    kind: 'reprisal',
+    factionId: faction.id,
+    factionName: faction.name,
+    bounty: roundTo(random.range(150, 260) * scale(system), 10),
+    escape: Math.min(0.8, 0.25 + shipStats(ship).escape)
+  };
+}

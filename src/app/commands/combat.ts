@@ -1,6 +1,7 @@
-import { findFaction } from '../../domain/politics/factions';
+import { factionOf, findFaction } from '../../domain/politics/factions';
 import { crewBonus } from '../../domain/crew/crew';
-import type { EncounterChoice } from '../../domain/travel/encounters';
+import { raidResponse, type Encounter, type EncounterChoice } from '../../domain/travel/encounters';
+import { currentSystem } from '../state';
 import { rescue, RESCUE_DETAIL, resolveEncounter } from '../../domain/travel/encounterOutcomes';
 import {
   battlePayout,
@@ -51,6 +52,21 @@ export function combatCommands(ctx: CommandContext) {
     ctx.progress({ raids: 1 });
   }
 
+  /** The warships a raid on `vessel` draws here, if any: they arrive once the fight is over. */
+  function responseTo(vessel: Vessel): Encounter | null {
+    if (!vessel.factionId || !vessel.factionName) return null;
+    const system = currentSystem(state);
+    const where =
+      factionOf(galaxy, system)?.id === vessel.factionId
+        ? 'settled'
+        : localTerritory(state)?.id === vessel.factionId
+          ? 'territory'
+          : null;
+    if (!where) return null;
+    const faction = { id: vessel.factionId, name: vessel.factionName };
+    return raidResponse(seed, vessel.id, state.ship, system, faction, where);
+  }
+
   /**
    * Turns the current encounter into a fight if `choice` means one: hunting a wanted captain,
    * joining a skirmish, or refusing pirates or a patrol. Returns whether it was handled.
@@ -79,6 +95,8 @@ export function combatCommands(ctx: CommandContext) {
       const { vessel } = encounter;
       // A merchant is glad to see its attacker go: breaking off is easy.
       battle = fight({ bounty: vessel.purse, escape: 0.5 + escape, factionId: vessel.factionId });
+      const response = responseTo(vessel);
+      if (battle && response) battle = { ...battle, response };
       raid(vessel);
     } else if (choice === 'refuse' && encounter.kind === 'pirates') {
       battle = fight({
@@ -198,10 +216,13 @@ export function combatCommands(ctx: CommandContext) {
       if (result.battle.outcome) concludeBattle(result.battle);
       ctx.say(null);
     },
-    /** Dismisses a finished battle's result. */
+    /** Dismisses a finished battle's result; the warships a raid drew turn up now. */
     closeBattle() {
-      if (!state.battle?.outcome) return;
+      const battle = state.battle;
+      if (!battle?.outcome) return;
       state.battle = null;
+      // A ship shot down was towed away: nobody is left to meet.
+      if (battle.response && battle.outcome !== 'lost') state.encounter = battle.response;
       ctx.say(null);
     }
   };

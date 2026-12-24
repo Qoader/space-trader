@@ -4,6 +4,7 @@ import type { DamageType, ModuleType } from '../ship/modules';
 import { shipStats, type Mount, type Ship, type ShipStats } from '../ship/ship';
 import { foeStats, type Foe } from './foes';
 import { lootOf, type Loot } from './loot';
+import type { Encounter } from './encounters';
 
 /**
  * Space battles: a short turn-based duel between two loadouts. Each round the captain picks an
@@ -91,6 +92,8 @@ export type Battle = {
   loot: Loot | null;
   /** Won by boarding: the prize crew takes the best module aboard, and the bounty pays more. */
   boarded?: boolean;
+  /** What turns up once the fight is over: the warships a raid drew. */
+  response?: Encounter;
   /** The bounty this fight would claim, if the foe is a wanted captain. */
   bountyId?: string;
   /** What the crew adds: attack per volley, and dodge chance. */

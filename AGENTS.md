@@ -151,6 +151,9 @@ pnpm test:e2e      # Playwright; also runs in CI
 - At or below `VENGEFUL_BELOW` (−60) a power's territory rolls `reprisalOnArrival` first (75 %),
   ahead of its patrol; the run is rolled in `combat.ts` (`hashSeed(seed, 'run', jumps)`), so
   `resolveEncounter` in the domain only tells the clean getaway.
+- A raid may draw a response (`raidResponse`, rolled from the vessel's id when the attack
+  starts): it waits in `battle.response` and becomes `state.encounter` on `closeBattle`, unless
+  the ship was shot down. Unit tests that raid and close a battle may therefore meet hunters.
 - Crew wages are paid on every arrival (`payCrew`), so unit tests that jump with a crew aboard
   lose credits; recruits are posted per settlement and visit (`hashSeed(seed, 'crew', planetId,
 jumps)`) like contracts, and cleared on arrival. Seeds 3, 4, 10, 11 start with two recruits.
