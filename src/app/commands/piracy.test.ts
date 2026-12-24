@@ -408,6 +408,7 @@ describe('letters of marque', () => {
       break;
     }
     expect(controller.state.infamy).toBe(0);
+    expect(controller.state.achievements.has('privateer')).toBe(true);
     expect(controller.state.reputation.r0_0).toBeGreaterThan(before + 4);
     expect(controller.state.reputation[enemy.id]).toBeLessThanOrEqual(RAIDED_STANDING);
   });
@@ -422,5 +423,23 @@ describe('letters of marque', () => {
     controller.jumpTo(option.system.id);
     runFor(controller, JUMP_SECONDS + 0.1);
     expect(controller.state.marques).toEqual([]);
+  });
+});
+
+describe('a pirate career', () => {
+  it('earns its medals: the first raid, a purse taken by threat alone', () => {
+    const controller = createGameController({ seed: 1 });
+    controller.state.ship = { ...controller.state.ship, hull: 100_000 };
+    for (let i = 0; i < 20 && !controller.state.achievements.has('extortion'); i++) {
+      const vessel = { ...controller.state.traffic[0]!, id: `x${i}` };
+      controller.state.traffic = [vessel];
+      controller.state.encounter = null;
+      controller.state.battle = null;
+      controller.hailVessel(vessel.id);
+      controller.extortVessel();
+    }
+    expect(controller.state.achievements.has('raid-1')).toBe(true);
+    expect(controller.state.achievements.has('extortion')).toBe(true);
+    expect(controller.state.achievements.has('privateer')).toBe(false);
   });
 });

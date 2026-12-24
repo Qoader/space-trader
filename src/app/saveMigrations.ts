@@ -89,6 +89,8 @@ const MIGRATIONS: Record<number, (save: Record<string, unknown>) => void> = {
     if (career?.stats) {
       career.stats.raids = 0;
       career.stats.plunder = 0;
+      career.stats.privateering = 0;
+      career.stats.extortions = 0;
     }
   }
 };

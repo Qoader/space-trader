@@ -36,6 +36,10 @@ export type CareerStats = {
   raids: number;
   /** Credits taken from merchant ships. */
   plunder: number;
+  /** Raids made under a letter of marque. */
+  privateering: number;
+  /** Merchants that paid up without a fight. */
+  extortions: number;
 };
 
 export const TRACK_IDS = ['trade', 'explore', 'frontier'] as const;
@@ -114,7 +118,9 @@ export function newCareer(): Career {
       warps: 0,
       bounties: 0,
       raids: 0,
-      plunder: 0
+      plunder: 0,
+      privateering: 0,
+      extortions: 0
     },
     levels: { trade: 0, explore: 0, frontier: 0 }
   };

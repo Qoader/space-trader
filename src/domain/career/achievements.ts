@@ -193,6 +193,20 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     done: (c) => c.stats.raids >= 10
   },
   {
+    id: 'privateer',
+    name: 'Privateer',
+    detail: 'Raid a ship under a letter of marque',
+    icon: '⚑',
+    done: (c) => c.stats.privateering >= 1
+  },
+  {
+    id: 'extortion',
+    name: 'Your money or your life',
+    detail: 'Take a purse without firing a shot',
+    icon: '✋',
+    done: (c) => c.stats.extortions >= 1
+  },
+  {
     id: 'friend',
     name: 'Good standing',
     detail: 'Become friendly with a faction',

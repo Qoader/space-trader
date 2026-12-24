@@ -57,7 +57,7 @@ export function combatCommands(ctx: CommandContext) {
       ctx.shiftReputation(vessel.factionId, delta, spill);
     }
     if (marque) ctx.shiftReputation(marque.issuerId, MARQUE_FAVOUR);
-    ctx.progress({ raids: 1 });
+    ctx.progress({ raids: 1, privateering: marque ? 1 : 0 });
   }
 
   /** The prize the power that commissioned a raid on `targetId` pays on `plunder`, if any. */
@@ -253,7 +253,7 @@ export function combatCommands(ctx: CommandContext) {
       const taken = Math.round(vessel.purse * EXTORTION_SHARE);
       const credits = taken + prizeFor(vessel.factionId, taken);
       ctx.pay(-credits);
-      ctx.progress({ plunder: credits });
+      ctx.progress({ plunder: credits, extortions: 1 });
       state.encounter = response;
       ctx.say(null);
     },

@@ -157,6 +157,8 @@ describe('save migrations', () => {
     const career = saved.career as { stats: Record<string, number> };
     delete career.stats.raids;
     delete career.stats.plunder;
+    delete career.stats.privateering;
+    delete career.stats.extortions;
     const migrated = parseSave(JSON.stringify({ ...saved, saveVersion: 27 }));
     expect(migrated).toMatchObject({
       saveVersion: SAVE_VERSION,
