@@ -4,6 +4,12 @@
   import type { GameSnapshot } from '../app/snapshot';
   import { RESOURCES } from '../domain/economy/resources';
 
+  import type { StationView } from '../app/views/selection';
+
+  /** Who runs a station: its people, or "X refinery". */
+  const stationOwner = (s: StationView) =>
+    s.kind === 'settlement' ? s.owner : s.owner ? `${s.owner} refinery` : 'Refinery';
+
   let { snapshot, controller }: { snapshot: GameSnapshot; controller: GameController } = $props();
 </script>
 
@@ -73,6 +79,26 @@
         <li class="bad">Hull {Math.round((snapshot.ship.hull / snapshot.stats.maxHull) * 100)}%</li>
       {/if}
     </ul>
+    {#if target.stations?.length}
+      <ul class="stations" aria-label="Stations">
+        {#each target.stations as station (station.id)}
+          <li data-testid="station-{station.id}">
+            <span class="name">
+              {#if station.sells}
+                <span
+                  class="gas-dot gas-{station.sells}"
+                  role="img"
+                  aria-label="{station.sells} gas"
+                ></span>
+              {/if}
+              {station.name}
+              <span class="meta">{`${stationOwner(station)} · T${station.tech}`}</span>
+            </span>
+            <span class="services">{station.services.join(' · ')}</span>
+          </li>
+        {/each}
+      </ul>
+    {/if}
     <div class="buttons">
       <button onclick={() => controller.selectSystem(null)}>Cancel</button>
       {#if target.inRange}
@@ -162,6 +188,37 @@
     width: 6px;
     height: 6px;
     margin-right: var(--space-1);
+  }
+  .stations {
+    display: grid;
+    gap: var(--space-2);
+    margin: var(--space-3) 0 0;
+    padding: var(--space-3) 0 0;
+    border-top: 1px solid var(--line);
+    list-style: none;
+    font-size: 0.82rem;
+  }
+  .stations li {
+    display: grid;
+    gap: 2px;
+  }
+  .stations .name {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+  .stations .name .meta {
+    margin: 0;
+  }
+  .stations .gas-dot {
+    width: 6px;
+    height: 6px;
+    margin-right: 0;
+    align-self: center;
+  }
+  .services {
+    color: var(--muted);
+    font-size: 0.75rem;
   }
   .buttons {
     display: flex;

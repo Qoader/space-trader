@@ -64,6 +64,9 @@ or free gas.
 
 Docking at a settlement teaches you its system's prices: selecting the system on the galaxy map
 then lists what it pays, and gas in your hold shows the best price you know elsewhere.
+Any system your sensors have scanned lists its settlements and refineries when selected: who
+runs each, its tech level, the gas it sells, and what docking there offers (market, contracts,
+crew, embassy, stakes, shipyard, black market).
 
 Select a system beyond jump range and the map plots the route with the fewest jumps; "Jump
 toward" takes the first hop, and the destination stays selected for the next one.

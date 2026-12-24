@@ -1,12 +1,13 @@
 import { distance } from '../../core/vector';
-import { priceFor } from '../../domain/economy/economy';
+import { priceFor, producedColour } from '../../domain/economy/economy';
 import { GAS_COLOURS, type GasColour } from '../../domain/economy/resources';
+import { factionOf, isIndependent } from '../../domain/politics/factions';
 import { isScanned } from '../../domain/travel/exploration';
 import { jumpOption } from '../../domain/travel/navigation';
 import { isBlackHole } from '../../domain/travel/singularities';
 import { findSystem } from '../../domain/world/galaxy';
 import { STAR_TYPE_INFO } from '../../domain/world/stars';
-import type { StarSystem } from '../../domain/world/system';
+import { systemBodies, type StarSystem } from '../../domain/world/system';
 import { currentSystem, type GameState } from '../state';
 import {
   contactPreview,
@@ -22,6 +23,57 @@ import {
  * there (until then the far side is unknown).
  */
 export type BlackHoleView = { twinName: string | null; distance: number };
+
+/** A station a scanned system holds, a settlement or a refinery, and what docking there offers. */
+export type StationView = {
+  id: string;
+  name: string;
+  kind: 'settlement' | 'refinery';
+  /** Its people ("Kazorians"), or a refinery's owner, if any. */
+  owner: string | null;
+  tech: number;
+  /** The colour of gas it sells (its tech level's tier), if any. */
+  sells: GasColour | null;
+  /** What docking there offers, as the station dialog names it: "Market", "Shipyard"… */
+  services: string[];
+};
+
+/** The settlements and refineries of `system`, innermost first. */
+export function stationsIn(state: GameState, system: StarSystem): StationView[] {
+  const stations: StationView[] = [];
+  const faction = factionOf(state.galaxy, system);
+  const independent = isIndependent(state.galaxy, system);
+  for (const body of systemBodies(system)) {
+    const civ = body.civilization;
+    if (civ) {
+      const services = ['Market', 'Contracts', 'Crew'];
+      if (faction) services.push('Embassy');
+      if (civ.produces) services.push('Invest');
+      if (civ.hasShipyard) services.push('Shipyard');
+      if (independent) services.push('Black market');
+      stations.push({
+        id: body.id,
+        name: body.name,
+        kind: 'settlement',
+        owner: civ.name,
+        tech: civ.techLevel,
+        sells: civ.produces ? producedColour(system.economy) : null,
+        services
+      });
+    } else if (body.refinery) {
+      stations.push({
+        id: body.id,
+        name: body.name,
+        kind: 'refinery',
+        owner: body.refinery.owner,
+        tech: body.refinery.techLevel,
+        sells: producedColour(system.economy),
+        services: ['Market']
+      });
+    }
+  }
+  return stations;
+}
 
 /** The system selected on the galaxy map, as far as the captain knows it. */
 export type SelectionView = {
@@ -45,6 +97,8 @@ export type SelectionView = {
    */
   prices: { colour: GasColour; sell: number }[] | null;
   blackHole: BlackHoleView | null;
+  /** Its settlements and refineries, once scanned. */
+  stations: StationView[] | null;
   /** The route there: its jumps and the first hop (a system in range); null if none was found. */
   route: { hops: number; next: { id: string; name: string } } | null;
 };
@@ -97,6 +151,7 @@ export function selectionView(state: GameState): SelectionView | null {
         })).sort((a, b) => b.sell - a.sell)
       : null,
     blackHole: scanned ? blackHoleView(state, system) : null,
+    stations: scanned ? stationsIn(state, system) : null,
     route: routeView(state)
   };
 }
