@@ -22,7 +22,7 @@ test('refusing pirates starts a battle that plays round by round', async ({ page
   await expect(async () => {
     const fire = page.getByRole('button', { name: /Fire/ });
     const brace = page.getByRole('button', { name: /Brace/ });
-    // Brace is enabled whenever no round is playing; Fire stays disabled while jammed.
+    // Brace is enabled whenever no round is playing; Fire stays disabled while jammed or reloading.
     await expect(brace).toBeEnabled();
     if (await fire.isEnabled()) await fire.click({ timeout: 2000 });
     else await brace.click({ timeout: 2000 });

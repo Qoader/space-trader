@@ -4,9 +4,11 @@
   import {
     boardingChance,
     canBoard,
+    canFire,
     hitChance,
     MAX_CHARGE,
     OVERCHARGE,
+    readyAttack,
     SUBSYSTEMS,
     type Battle
   } from '../../domain/travel/combat';
@@ -43,7 +45,10 @@
   const volleyChance = $derived(
     weapons.filter((w) => w.ready).reduce((best, w) => Math.max(best, w.chance), 0)
   );
-  const jammed = $derived(battle.you.jammed > 0 || !!battle.you.disabled.weapons);
+  /** Whether a volley can go out this round: guns online and a weapon ready. */
+  const armed = $derived(canFire(stats, battle.you));
+  /** What the volley would deal, from the weapons that fire this round. */
+  const attack = $derived(readyAttack(stats, battle.you, battle.boost.attack));
   const edgeMark = (e: number) => (e >= 1.25 ? '▲' : e <= 0.75 ? '▼' : '');
 </script>
 
@@ -62,7 +67,7 @@
 {#if aiming}
   <div class="actions">
     {#each SUBSYSTEMS as sub (sub)}
-      <button disabled={busy} onclick={() => controller.battleAction('target', sub)}>
+      <button disabled={busy || !armed} onclick={() => controller.battleAction('target', sub)}>
         Hit their {sub}
       </button>
     {/each}
@@ -72,17 +77,17 @@
   <div class="actions">
     <button
       class="primary"
-      disabled={busy || jammed || weapons.length === 0}
+      disabled={busy || !armed}
       onclick={() => controller.battleAction('fire')}
     >
       Fire
-      <small>{stats.attack + battle.boost.attack} · {pct(volleyChance)}</small>
+      <small>{armed ? `${attack} · ${pct(volleyChance)}` : '—'}</small>
     </button>
     <button disabled={busy} onclick={() => controller.battleAction('brace')}>Brace</button>
     <button
       class="overcharge"
-      class:ready={battle.you.charge >= MAX_CHARGE && !jammed}
-      disabled={busy || jammed || battle.you.charge < MAX_CHARGE}
+      class:ready={battle.you.charge >= MAX_CHARGE && armed}
+      disabled={busy || !armed || battle.you.charge < MAX_CHARGE}
       onclick={() => controller.battleAction('overcharge')}
     >
       Overcharge
@@ -99,7 +104,7 @@
       </button>
     {/if}
     {#if stats.calledShots}
-      <button disabled={busy || jammed} onclick={() => (aiming = true)}>Called shot</button>
+      <button disabled={busy || !armed} onclick={() => (aiming = true)}>Called shot</button>
     {/if}
   </div>
 {/if}

@@ -262,7 +262,11 @@ jumps)`) like contracts, and cleared on arrival. Seeds 3, 4, 10, 11 start with t
   `hashSeed(seed, 'foe', jumps)`; `encounterFoe(state)` builds the very foe a fight would bring,
   so the pre-fight scan and the battle match. Battles keep each side's shield, charge, cooldowns,
   jam and knocked-out subsystems in `battle.you` / `battle.them`. A jam lasts one turn of the
-  jammed side whatever it does; e2e tests that fire must brace when "Fire" is disabled.
+  jammed side whatever it does; e2e tests that fire must brace when "Fire" is disabled (jammed,
+  weapons knocked out, or every weapon reloading). `battleRound` refuses (returns the battle
+  unchanged) a fire, overcharge or called shot with no ready weapon; the UI's figures come from
+  `readyAttack` / `canFire` / `readyWeapons`, the volley's own helpers, so they cannot drift.
+  A unit test that plants foe cooldowns must also set `intent`: it was rolled for the old ones.
 - `RANGE_TIERS` has one tier per engine grade (`MAX_GRADE + 1`): changing `MAX_GRADE` changes the
   galaxy far out, so bump `GENERATOR_VERSION`, even though the digests of seeds 1 and 42 do not
   reach tier 5 and stay the same.

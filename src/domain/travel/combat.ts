@@ -237,6 +237,34 @@ export function landShot(
   return { shield, absorbed, hull: rest * spec.vsHull * (1 - armour) };
 }
 
+/** A side's weapons that are not reloading: the ones its next volley fires. */
+export const readyWeapons = (stats: ShipStats, side: Side): Mount[] =>
+  stats.weapons.filter((m) => !(side.cooldowns[m.slot] ?? 0));
+
+/** Whether a side's guns are jammed or knocked out: any volley loses the turn. */
+export const weaponsOffline = (side: Side): boolean => side.jammed > 0 || !!side.disabled.weapons;
+
+/** Whether a side can open fire this round: guns online and at least one weapon ready. */
+export const canFire = (stats: ShipStats, side: Side): boolean =>
+  !weaponsOffline(side) && readyWeapons(stats, side).length > 0;
+
+/**
+ * The plain attack of the volley a side would fire now: the ready weapons' damage at its power,
+ * plus the bonus (shared out among them), before aim, rolls and multipliers. Null while its guns
+ * are jammed or knocked out; 0 while every weapon reloads.
+ */
+export function readyAttack(
+  stats: ShipStats,
+  side: Side,
+  bonusAttack = 0,
+  power = 1
+): number | null {
+  if (weaponsOffline(side)) return null;
+  const ready = readyWeapons(stats, side);
+  if (!ready.length) return 0;
+  return ready.reduce((sum, m) => sum + m.damage * power, 0) + bonusAttack;
+}
+
 type Fighter = {
   who: 'you' | 'foe';
   stats: ShipStats;
@@ -259,7 +287,7 @@ function volley(
   const called = mode !== 'fire' && mode !== 'overcharge' ? mode : null;
   let landed = false;
   let disabled = false;
-  const ready = a.stats.weapons.filter((m) => !(a.side.cooldowns[m.slot] ?? 0));
+  const ready = readyWeapons(a.stats, a.side);
   const share = ready.length ? a.bonusAttack / ready.length : 0;
   for (const mount of ready) {
     const { spec } = mount;
@@ -333,7 +361,7 @@ function attack(
   mode: 'fire' | 'overcharge' | Subsystem,
   events: BattleEvent[]
 ) {
-  if (a.side.jammed || a.side.disabled.weapons) {
+  if (weaponsOffline(a.side)) {
     events.push({ who: a.who, kind: 'jammed' });
     return;
   }
@@ -364,8 +392,12 @@ function settle(f: Fighter, events: BattleEvent[]) {
   f.side.bracing = false;
 }
 
-/** What the foe will do next: overcharge when charged, brace when its shield runs low. */
+/**
+ * What the foe will do next: brace while every weapon reloads (a volley would fire nothing and
+ * an overcharge would waste its charge), overcharge when charged, brace when its shield runs low.
+ */
 function nextIntent(f: Fighter, random: Random): Intent {
+  if (f.stats.weapons.length > 0 && readyWeapons(f.stats, f.side).length === 0) return 'brace';
   if (f.side.charge >= MAX_CHARGE) return 'overcharge';
   if (f.side.maxShield > 0 && f.side.shield < f.side.maxShield * 0.3 && random.chance(0.4))
     return 'brace';
@@ -388,6 +420,9 @@ export function battleRound(
   const mine = shipStats(ship);
   if (action === 'overcharge' && battle.you.charge < MAX_CHARGE) return { battle, ship };
   if (action === 'target' && !mine.calledShots) return { battle, ship };
+  // A volley needs a ready weapon: with every gun reloading there is nothing to fire.
+  const firing = action === 'fire' || action === 'overcharge' || action === 'target';
+  if (firing && readyWeapons(mine, battle.you).length === 0) return { battle, ship };
   const copy = (side: Side): Side => ({
     ...side,
     cooldowns: { ...side.cooldowns },

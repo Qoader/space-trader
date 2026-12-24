@@ -4,7 +4,7 @@
   import { cubicOut } from 'svelte/easing';
   import type { GameController } from '../app/gameController';
   import { foeStats } from '../domain/travel/foes';
-  import { hitChance, type Battle } from '../domain/travel/combat';
+  import { canFire, hitChance, readyWeapons, type Battle } from '../domain/travel/combat';
   import type { Ship, ShipStats } from '../domain/ship/ship';
   import { DOCTRINES } from '../domain/ship/doctrines';
   import { HULLS } from '../domain/ship/hulls';
@@ -38,11 +38,15 @@
   const foe = $derived(foeStats(battle.foe));
   /** What the radar reads: 1 weapons, 2 the full loadout, 3 the foe's intent. */
   const intel = $derived(stats.intel);
+  /** The foe's best chance to hit with the weapons it can fire this round; null if none. */
   const foeHits = $derived(
-    Math.max(
-      0,
-      ...foe.weapons.map((w) => hitChance(w.spec, foe, stats, battle.you, battle.boost.dodge))
-    )
+    canFire(foe, battle.them)
+      ? Math.max(
+          ...readyWeapons(foe, battle.them).map((w) =>
+            hitChance(w.spec, foe, stats, battle.you, battle.boost.dodge)
+          )
+        )
+      : null
   );
 
   // Bars roll to their new values in step with the shots that changed them.
@@ -130,7 +134,7 @@
       hull={foeHull.current}
       maxHull={battle.foe.maxHull}
       shield={foeShield.current}
-      note="{Math.round(foeHits * 100)}% to hit"
+      note={foeHits === null ? '— to hit' : `${Math.round(foeHits * 100)}% to hit`}
     />
   </div>
 

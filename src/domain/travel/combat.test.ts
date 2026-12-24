@@ -7,8 +7,10 @@ import {
   battlePayout,
   BOARDING_BONUS,
   battleRound,
+  canFire,
   landShot,
   MAX_CHARGE,
+  readyAttack,
   startBattle,
   type Battle
 } from './combat';
@@ -86,6 +88,85 @@ describe('combat', () => {
     expect(battleRound(battle, ship, 'flee', createRandom(1)).battle.outcome).toBe('fled');
     const stuck = { ...battle, escape: 0 };
     expect(battleRound(stuck, ship, 'flee', createRandom(1)).battle.escape).toBeCloseTo(0.15);
+  });
+});
+
+describe('weapon readiness', () => {
+  const missileBoat = fitted(
+    createShip(),
+    { weapon1: { type: 'missiles', grade: 2 }, weapon2: { type: 'laser', grade: 1 } },
+    'wedge'
+  );
+  const stats = shipStats(missileBoat);
+  const [missiles, laser] = stats.weapons;
+  const foe = () => makeFoe(createRandom(1), 'pirates', 1, 'raider');
+  const boost = { attack: 4, shield: 0, dodge: 0 };
+
+  it('counts only the weapons that fire this round, boost included', () => {
+    const battle = startBattle(missileBoat, foe(), { ...options, boost });
+    expect(missiles?.spec.cooldown).toBe(1);
+    expect(readyAttack(stats, battle.you, 4)).toBe(stats.attack + 4);
+    const reloading = { ...battle.you, cooldowns: { [missiles!.slot]: 1 } };
+    expect(readyAttack(stats, reloading, 4)).toBe(laser!.damage + 4);
+    const all = { ...battle.you, cooldowns: { [missiles!.slot]: 1, [laser!.slot]: 2 } };
+    expect(readyAttack(stats, all, 4)).toBe(0);
+    expect(canFire(stats, all)).toBe(false);
+    expect(readyAttack(stats, { ...battle.you, jammed: 1 }, 4)).toBeNull();
+    expect(readyAttack(stats, { ...battle.you, disabled: { weapons: 2 } })).toBeNull();
+    expect(canFire(stats, { ...battle.you, disabled: { weapons: 2 } })).toBe(false);
+    expect(readyAttack(stats, battle.you, 0, 2)).toBe(stats.attack * 2);
+  });
+
+  it('matches the volley: a reloading weapon fires nothing', () => {
+    const battle = startBattle(missileBoat, foe(), options);
+    const after = battleRound(battle, missileBoat, 'fire', createRandom(3)).battle;
+    // Missiles rest a round after firing: the next volley is the laser's alone.
+    expect(after.you.cooldowns[missiles!.slot]).toBe(1);
+    expect(readyAttack(stats, after.you)).toBe(laser!.damage);
+    const next = battleRound(after, missileBoat, 'fire', createRandom(4)).battle;
+    const shots = next.events.filter((e) => e.who === 'you' && 'weapon' in e);
+    expect(shots.map((e) => (e as { weapon: string }).weapon)).toEqual(['laser']);
+  });
+
+  it('refuses a volley, an overcharge or a called shot while every weapon reloads', () => {
+    const ship = fitted(createShip(), { weapon1: { type: 'missiles', grade: 2 } });
+    const battle = startBattle(ship, foe(), options);
+    const resting: Battle = {
+      ...battle,
+      you: { ...battle.you, charge: MAX_CHARGE, cooldowns: { weapon1: 1 } }
+    };
+    expect(canFire(shipStats(ship), resting.you)).toBe(false);
+    for (const action of ['fire', 'overcharge', 'target'] as const)
+      expect(battleRound(resting, ship, action, createRandom(1)).battle).toBe(resting);
+    expect(battleRound(resting, ship, 'brace', createRandom(1)).battle).not.toBe(resting);
+  });
+
+  it('has the foe brace instead of firing while all its weapons reload', () => {
+    const ship = createShip();
+    const base = foe();
+    const raider: Foe = {
+      ...base,
+      fitted: { ...base.fitted, weapon1: { type: 'missiles', grade: 1 } }
+    };
+    const slots = foeStats(raider).weapons.map((w) => w.slot);
+    for (let seed = 0; seed < 20; seed++) {
+      const battle = startBattle(ship, raider, options);
+      // Every foe weapon rests this round and the next.
+      const resting: Battle = {
+        ...battle,
+        them: {
+          ...battle.them,
+          charge: MAX_CHARGE,
+          cooldowns: Object.fromEntries(slots.map((s) => [s, 3]))
+        }
+      };
+      const after = battleRound(resting, ship, 'brace', createRandom(seed)).battle;
+      expect(after.intent).toBe('brace');
+      const next = battleRound(after, ship, 'brace', createRandom(seed + 50)).battle;
+      expect(next.events).toContainEqual(expect.objectContaining({ who: 'foe', kind: 'brace' }));
+      expect(next.events.some((e) => e.who === 'foe' && e.kind === 'idle')).toBe(false);
+      expect(next.them.charge).toBe(MAX_CHARGE);
+    }
   });
 });
 

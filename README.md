@@ -90,7 +90,9 @@ doctrine (Ironclad railgun gunships for militarists, Convoy missile freighters f
 ion saucers for scholars, Lance energy strikers for zealots, Raiders among pirates), with minor
 variations; the radar scans the foe before you choose to fight and judges the odds. A win pays the
 bounty, often salvaged gas, and sometimes a module pulled intact from the wreck; pirates near death
-may flee for half of it.
+may flee for half of it. While every weapon reloads there is nothing to fire (no volley,
+overcharge or called shot), and a foe in that spot braces instead; the Fire button counts only
+the weapons that fire this round.
 
 Merchant ships cross every settled system on lanes past the outer planets: a power's freighters
 (gas in the hold) and couriers (credits) in its own space, independent traders at independent
