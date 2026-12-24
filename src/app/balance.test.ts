@@ -16,6 +16,7 @@ import { BLACK_MARKET_BONUS } from '../domain/politics/factions';
 import { crewBonus } from '../domain/crew/crew';
 import { HULLS } from '../domain/ship/hulls';
 import { fixerFee } from '../domain/travel/infamy';
+import { marqueCost } from '../domain/politics/marque';
 
 /**
  * Balance rules that span the economy. Gas is worth ten times more per tier, so anything bought or
@@ -96,5 +97,10 @@ describe('piracy balance', () => {
   it('prices a fixer tenfold per tier, like the purses that earned the infamy', () => {
     for (let tier = 0; tier < 5; tier++)
       expect(fixerFee(tier + 1, 3) / fixerFee(tier, 3)).toBeGreaterThanOrEqual(8);
+  });
+
+  it('prices a letter of marque tenfold per tier', () => {
+    for (let tier = 0; tier < 5; tier++)
+      expect(marqueCost(tier + 1) / marqueCost(tier)).toBeGreaterThanOrEqual(8);
   });
 });

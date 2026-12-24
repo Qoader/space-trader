@@ -149,6 +149,24 @@ describe('save migrations', () => {
     });
   });
 
+  it('keeps a version 27 game, with no traffic, infamy or letters until the next arrival', () => {
+    const saved = createGameController({ seed: 5 }).save() as Record<string, unknown>;
+    delete saved.traffic;
+    delete saved.infamy;
+    delete saved.marques;
+    const career = saved.career as { stats: Record<string, number> };
+    delete career.stats.raids;
+    delete career.stats.plunder;
+    const migrated = parseSave(JSON.stringify({ ...saved, saveVersion: 27 }));
+    expect(migrated).toMatchObject({
+      saveVersion: SAVE_VERSION,
+      traffic: [],
+      infamy: 0,
+      marques: [],
+      career: { stats: { raids: 0, plunder: 0 } }
+    });
+  });
+
   it('turns the parts of a version 25 ship into modules', () => {
     const saved = createGameController({ seed: 5 }).save() as Record<string, unknown>;
     const ship = saved.ship as Record<string, unknown>;
