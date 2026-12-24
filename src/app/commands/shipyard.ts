@@ -5,7 +5,7 @@ import { moduleName, type Module } from '../../domain/ship/modules';
 import type { ShipLook } from '../../domain/ship/appearance';
 import { factionTier } from '../../domain/politics/factions';
 import { purchaseReputation, reputationWith } from '../../domain/politics/reputation';
-import { localFaction, modulesForSale } from '../local';
+import { localFaction, moduleKey, modulesForSale } from '../local';
 import type { CommandContext } from './context';
 
 /** The shipyard and the ship's own fittings: repairs, modules, refits. */
@@ -40,6 +40,8 @@ export function shipyardCommands(ctx: CommandContext) {
         ctx.shiftReputation(faction.id, purchaseReputation(tier, reputation, offer.price));
       }
       state.ship = result.ship;
+      const sold = state.soldOut[planet.id] ?? [];
+      state.soldOut = { ...state.soldOut, [planet.id]: [...sold, moduleKey(offer.module)] };
       ctx.fx({
         kind: 'module',
         change: fit ? 'fitted' : 'bought',

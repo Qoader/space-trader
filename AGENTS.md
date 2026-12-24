@@ -265,10 +265,11 @@ jumps)`) like contracts, and cleared on arrival. Seeds 3, 4, 10, 11 start with t
   empty (removing refits stock, and stock modules are scrapped rather than stored). Read a core
   grade with `coreGrade(ship, 'engine')`, never `fitted.engine.grade` directly. Changing `Ship` or
   a slot id means bumping `SAVE_VERSION` with a migration.
-- Shipyards sell from a catalogue (`catalogue`, `hashSeed(seed, 'modules', planetId)`, biased by
-  the local doctrine) without limit; "Buy & fit" uses `bestSlotFor`. Seed 1's start yard (Lance
-  doctrine) sells an Ion drive, Alloy plating, a Pulse laser Mk I, a Prism screen, an Afterburner
-  and a Capacitor bank; the stock Dart has no shield slot, so the prism has no fit slot there.
+- Shipyards sell from a catalogue (`catalogue`, `hashSeed(seed, 'modules', planetId, jumps)`,
+  biased by the local doctrine), drawn afresh on every visit, one of each: a module bought goes
+  into `state.soldOut` (by planet, `moduleKey`, cleared on arrival) and leaves the list.
+  "Buy & fit" uses `bestSlotFor`. Seed 1's start yard sells, on the first visit, a Missile rack,
+  a Pulse laser, an Afterburner, a Capacitor bank and a Targeting computer (Lance doctrine).
 - Foes are loadouts too (`Foe.fitted`, `foeStats`), built by `buildFor(doctrine, grade)` from
   `hashSeed(seed, 'foe', jumps)`; `encounterFoe(state)` builds the very foe a fight would bring,
   so the pre-fight scan and the battle match. Battles keep each side's shield, charge, cooldowns,

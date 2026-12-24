@@ -128,6 +128,8 @@ export type GameState = {
   crew: CrewMember[];
   /** Recruits waiting at the current system's settlements, by planet, filled on first docking. */
   recruits: Record<string, Recruit[]>;
+  /** Modules bought this visit at the current system's shipyards, by planet (`moduleKey`). */
+  soldOut: Record<string, string[]>;
   /** Standing with each faction met, −100 to 100. */
   reputation: Reputation;
   /** Factions whose territory the captain has entered: first contact pays once. */

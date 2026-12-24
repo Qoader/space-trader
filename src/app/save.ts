@@ -39,7 +39,7 @@ import {
 } from './saveChecks';
 
 /** Bump when `SavedGame` or anything it holds (e.g. `Ship`) changes shape. */
-export const SAVE_VERSION = 29;
+export const SAVE_VERSION = 30;
 
 /**
  * A game session as stored between visits: the whole state except the galaxy, which is rebuilt
@@ -76,6 +76,7 @@ export type SavedGame = {
   battle: Battle | null;
   crew: CrewMember[];
   recruits: Record<string, Recruit[]>;
+  soldOut: Record<string, string[]>;
   outposts: Outpost[];
   bounties: Bounty[];
   bountyOffers: Record<string, Bounty[]>;
@@ -112,6 +113,7 @@ export function saveGame(state: GameState): SavedGame {
     battle: state.battle,
     crew: state.crew,
     recruits: state.recruits,
+    soldOut: state.soldOut,
     outposts: state.outposts,
     bounties: state.bounties,
     bountyOffers: state.bountyOffers
@@ -163,6 +165,7 @@ export function parseSave(text: string | null): SavedGame | null {
     isBattle(value.battle) &&
     isCrew(value.crew) &&
     recordOf(isCrew)(value.recruits) &&
+    recordOf(isStringArray)(value.soldOut) &&
     arrayOf(isOutpost)(value.outposts) &&
     isBounties(value.bounties) &&
     recordOf(isBounties)(value.bountyOffers);

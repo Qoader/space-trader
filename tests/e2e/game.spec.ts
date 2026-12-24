@@ -47,16 +47,13 @@ test('docks, buys and sells goods at the starting civilization', async ({ page }
   await station.getByRole('button', { name: `Sell 5 ${gas}` }).click();
   await expect(station.getByTestId(`held-${id}`)).toHaveText('1');
 
-  // Seed 1's start shipyard sells Alloy plating and a Pulse laser, among others, without limit.
+  // Seed 1's start shipyard sells an Afterburner and a Pulse laser on the first visit, one of each.
   await station.getByRole('tab', { name: 'Shipyard' }).click();
-  await station.getByRole('button', { name: /^Buy and fit Alloy plating/ }).click();
-  await expect(station.getByTestId('fitted-armour')).toContainText('Alloy plating');
-  await expect(page.getByTestId('hull')).toHaveText('100%');
+  await station.getByRole('button', { name: /^Buy and fit Afterburner Mk I/ }).click();
+  await expect(station.getByTestId('fitted-utility1')).toContainText('Afterburner');
   await station.getByRole('button', { name: /^Buy Pulse laser Mk I to hold/ }).click();
   await expect(page.getByTestId('cargo')).toHaveText('3/20');
-  await expect(
-    station.getByRole('button', { name: /^Buy Pulse laser Mk I to hold/ })
-  ).toBeVisible();
+  await expect(station.getByRole('button', { name: /^Buy Pulse laser Mk I to hold/ })).toBeHidden();
 
   // The ship screen fits the spare laser in place of the stock blaster.
   await station.getByRole('button', { name: 'Manage ship' }).click();

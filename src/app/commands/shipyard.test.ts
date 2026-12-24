@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createGameController } from '../gameController';
 
 describe('shipyard modules', () => {
-  it('sells modules without limit: fitted or stored, paid for, and still on sale', () => {
+  it('sells modules fitted or stored, paid for, one of each', () => {
     const controller = createGameController({ seed: 1 });
     controller.dock();
     const before = controller.getSnapshot();
@@ -16,12 +16,15 @@ describe('shipyard modules', () => {
     expect(after.message).toBeNull();
     expect(after.ship.fitted[offer.fitSlot!]).toEqual(offer.module);
     expect(after.ship.credits).toBe(50_000 - offer.price);
-    expect(after.services!.shipyard!.modules.map((o) => o.name)).toEqual(offers.map((o) => o.name));
+    expect(after.services!.shipyard!.modules.map((o) => o.name)).toEqual(
+      offers.filter((_, i) => i !== index).map((o) => o.name)
+    );
     expect(after.fx.at(-1)).toMatchObject({ kind: 'module', change: 'fitted' });
 
-    // The same again goes to the hold, and sells back for half.
-    controller.buyModule(index, false);
-    expect(controller.state.ship.stored).toEqual([offer.module]);
+    // Another goes to the hold, and sells back for half.
+    const spare = after.services!.shipyard!.modules[0]!;
+    controller.buyModule(0, false);
+    expect(controller.state.ship.stored).toEqual([spare.module]);
     const credits = controller.state.ship.credits;
     controller.sellModule(0);
     expect(controller.state.ship.stored).toEqual([]);

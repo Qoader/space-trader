@@ -360,7 +360,7 @@ export function play(seed: number, jumps: number, name: string, strategy: Strate
         const civ = body.civilization;
         if (!civ?.hasShipyard) continue;
         const doctrine = doctrineOf(factionOf(galaxy, system));
-        const offers = catalogue(galaxy.seed, body.id, civ.techLevel, doctrine);
+        const offers = catalogue(galaxy.seed, body.id, civ.techLevel, doctrine, state.jumps);
         const useful = wants.some(([type, slot]) => {
           const offer = offers.find((o) => o.module.type === type);
           return (

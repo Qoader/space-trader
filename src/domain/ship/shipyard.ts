@@ -34,7 +34,7 @@ export const repairPrice = (ship: Ship): number => {
   return Math.round((REPAIR_PRICE_PER_POINT * 10 ** g) / (1 + 0.8 * g));
 };
 
-/** A module a shipyard sells: as many as the captain wants, at its own price. */
+/** A module a shipyard sells, at its own price: one of each, until the next visit restocks. */
 export type ModuleOffer = { module: Module; name: string; price: number };
 
 /** A shipyard's own price factor, applied to everything it sells. */
@@ -49,17 +49,18 @@ const favoured = (doctrine: DoctrineId): ModuleType[] => {
 };
 
 /**
- * The modules a shipyard sells: three to six types, of its tech level's grade or one below,
- * mostly the ones its civilization's doctrine favours. Fixed for the station by the galaxy's
- * seed and the id of the planet it orbits; stock never runs out.
+ * The modules a shipyard sells on a visit: three to six types, of its tech level's grade or one
+ * below, mostly the ones its civilization's doctrine favours. Drawn afresh for every visit (`visit`
+ * is the jump count on arrival) from the galaxy's seed and the id of the planet it orbits.
  */
 export function catalogue(
   seed: number,
   stationId: string,
   techLevel: number,
-  doctrine: DoctrineId
+  doctrine: DoctrineId,
+  visit: number
 ): ModuleOffer[] {
-  const random = createRandom(hashSeed(seed, 'modules', stationId));
+  const random = createRandom(hashSeed(seed, 'modules', stationId, visit));
   const factor = random.range(...PRICE_FACTOR);
   const offers: ModuleOffer[] = [];
   const taken = new Set<ModuleType>();

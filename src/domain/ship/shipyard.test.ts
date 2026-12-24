@@ -115,7 +115,7 @@ describe('shipyard', () => {
 });
 
 describe('catalogues', () => {
-  it('sells three to six module types near the tech level, fixed per station, mostly by doctrine', () => {
+  it('sells three to six module types near the tech level, fixed per visit, mostly by doctrine', () => {
     const counts = new Set<number>();
     let liked = 0;
     let total = 0;
@@ -123,8 +123,8 @@ describe('catalogues', () => {
       for (let tech = 1; tech <= 5; tech++)
         for (let i = 0; i < 12; i++) {
           const id = `s0_0_b0-p${i}`;
-          const offers = catalogue(7, id, tech, doctrine);
-          expect(catalogue(7, id, tech, doctrine)).toEqual(offers);
+          const offers = catalogue(7, id, tech, doctrine, 0);
+          expect(catalogue(7, id, tech, doctrine, 0)).toEqual(offers);
           expect(new Set(offers.map((o) => o.module.type)).size).toBe(offers.length);
           counts.add(offers.length);
           const d = DOCTRINES[doctrine];
@@ -143,10 +143,21 @@ describe('catalogues', () => {
     expect(liked / total).toBeGreaterThan(0.5);
   });
 
+  it('restocks on every visit', () => {
+    const lists = new Set(
+      [0, 1, 2, 3, 4].map((visit) =>
+        catalogue(7, 's0_0_b0-p0', 3, 'lance', visit)
+          .map((o) => o.name)
+          .join()
+      )
+    );
+    expect(lists.size).toBeGreaterThan(2);
+  });
+
   it('never sells a grade 1 gas tank, which carries no more than the stock tank', () => {
     for (let i = 0; i < 60; i++)
       expect(
-        catalogue(3, `p${i}`, 1, 'raider').some(
+        catalogue(3, `p${i}`, 1, 'raider', i).some(
           (o) => o.module.type === 'tank' && o.module.grade === 1
         )
       ).toBe(false);

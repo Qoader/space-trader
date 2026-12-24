@@ -109,6 +109,10 @@ const MIGRATIONS: Record<number, (save: Record<string, unknown>) => void> = {
         phase: typeof lane?.angle === 'number' ? lane.angle : 0
       };
     }
+  },
+  29: (save) => {
+    // Shipyards restock on every visit and sell one of each module: nothing bought yet.
+    save.soldOut = {};
   }
 };
 

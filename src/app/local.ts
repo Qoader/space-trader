@@ -1,5 +1,6 @@
 import { roundTo } from '../core/math';
 import { catalogue, type ModuleOffer } from '../domain/ship/shipyard';
+import type { Module } from '../domain/ship/modules';
 import type { DoctrineId } from '../domain/ship/doctrines';
 import type { Civilization } from '../domain/economy/civilizations';
 import { crewBonus } from '../domain/crew/crew';
@@ -39,8 +40,8 @@ export const doctrineOf = (faction: Faction | null): DoctrineId =>
 export const localDoctrine = (state: GameState): DoctrineId => doctrineOf(localFaction(state));
 
 /**
- * The modules the shipyard on `planetId` sells, at the price the captain's standing with the
- * local faction gets.
+ * The modules the shipyard on `planetId` sells on this visit, at the price the captain's standing
+ * with the local faction gets: one of each, so what the captain bought this visit is gone.
  */
 export function modulesForSale(
   state: GameState,
@@ -49,10 +50,14 @@ export function modulesForSale(
 ): ModuleOffer[] {
   if (!civ.hasShipyard) return [];
   const discount = localStanding(state)?.discount ?? 0;
-  return catalogue(state.galaxy.seed, planetId, civ.techLevel, localDoctrine(state)).map(
-    (offer) => ({ ...offer, price: roundTo(offer.price * (1 - discount), 10) })
-  );
+  const sold = state.soldOut[planetId] ?? [];
+  return catalogue(state.galaxy.seed, planetId, civ.techLevel, localDoctrine(state), state.jumps)
+    .filter((offer) => !sold.includes(moduleKey(offer.module)))
+    .map((offer) => ({ ...offer, price: roundTo(offer.price * (1 - discount), 10) }));
 }
+
+/** Names a module on a shipyard's list: a list holds one module of each type. */
+export const moduleKey = (module: Module): string => `${module.type}:${module.grade}`;
 
 /** The faction the current system's settlements answer to, or null if empty or independent. */
 export const localFaction = (state: GameState): Faction | null =>

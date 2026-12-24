@@ -23,8 +23,8 @@ against some types (prism screens against energy and ion, deflectors against slu
 phase shields against everything), and utilities add point defence, ECM, repair drones, targeting,
 capacitors, afterburners or cargo pods. The "Ship" button opens the ship and cargo screen anywhere:
 swap modules between slots and the hold (each spare module takes two cargo units), read the combat
-profile, and see the crew aboard. Shipyards sell modules without limit (duplicates
-too) at the grade of their tech level or one below, mostly those of the local power's doctrine,
+profile, and see the crew aboard. Shipyards restock on every visit, one of each module (what you buy is gone until you come back
+after a jump), at the grade of their tech level or one below, mostly those of the local power's doctrine,
 and buy spare modules back for half. Gas comes in three colours (red, green, blue) and five tiers; each
 tier is worth ten times the one below, and a market sells only the tier of its tech level, so
 trading in more advanced markets needs better gas containment (the start planet sells tier 1).

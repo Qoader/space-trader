@@ -189,6 +189,13 @@ describe('save migrations', () => {
     expect(new Set(offsets).size).toBe(offsets.length);
   });
 
+  it('gives a version 29 game shipyards with nothing bought yet', () => {
+    const saved = createGameController({ seed: 1 }).save() as Record<string, unknown>;
+    delete saved.soldOut;
+    const migrated = parseSave(JSON.stringify({ ...saved, saveVersion: 29 }));
+    expect(migrated).toMatchObject({ saveVersion: SAVE_VERSION, soldOut: {} });
+  });
+
   it('turns the parts of a version 25 ship into modules', () => {
     const saved = createGameController({ seed: 5 }).save() as Record<string, unknown>;
     const ship = saved.ship as Record<string, unknown>;

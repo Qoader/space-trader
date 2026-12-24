@@ -76,6 +76,7 @@ export function arrive(ctx: CommandContext, systemId: string) {
   state.traffic = trafficHere(galaxy, to, state.jumps, state.reputation);
   state.offers = {};
   state.recruits = {};
+  state.soldOut = {};
   state.bountyOffers = {};
   announceFullOutposts(ctx);
   expireJobs(ctx);
