@@ -10,7 +10,13 @@ import {
   type Faction
 } from '../domain/politics/factions';
 import { territoryOf } from '../domain/politics/territory';
-import { reputationWith, standingFor } from '../domain/politics/reputation';
+import {
+  HOSTILE_BELOW,
+  reputationWith,
+  standingFor,
+  VENGEFUL_BELOW,
+  type Reputation
+} from '../domain/politics/reputation';
 import { trafficIn, type TrafficOwner, type Vessel } from '../domain/travel/traffic';
 import type { Galaxy } from '../domain/world/galaxy';
 import type { StarSystem } from '../domain/world/system';
@@ -75,7 +81,11 @@ export const saleBonusFor = (state: GameState): number =>
  * Who flies through `system`: its power's merchants where it has settlements (a few couriers in
  * its empty systems), independent traders at independent worlds, nobody in lawless empty space.
  */
-export function trafficOwner(galaxy: Galaxy, system: StarSystem): TrafficOwner {
+export function trafficOwner(
+  galaxy: Galaxy,
+  system: StarSystem,
+  reputation: Reputation
+): TrafficOwner {
   const faction = factionOf(galaxy, system) ?? territoryOf(galaxy, system);
   if (faction) {
     const settled = factionOf(galaxy, system) !== null;
@@ -86,12 +96,21 @@ export function trafficOwner(galaxy: Galaxy, system: StarSystem): TrafficOwner {
       id: faction.id,
       name: faction.name,
       doctrine: doctrineOf(faction),
-      settled
+      settled,
+      mood: moodOf(reputationWith(reputation, faction.id))
     };
   }
   return isIndependent(galaxy, system) ? { kind: 'independent' } : { kind: 'none' };
 }
 
-/** The merchant ships crossing `system` on arrival number `jumps`. */
-export const trafficHere = (galaxy: Galaxy, system: StarSystem, jumps: number): Vessel[] =>
-  trafficIn(galaxy.seed, system, jumps, trafficOwner(galaxy, system));
+/** How a power's merchants feel about the captain, from the standing with it. */
+const moodOf = (reputation: number) =>
+  reputation <= VENGEFUL_BELOW ? 'vengeful' : reputation < HOSTILE_BELOW ? 'hostile' : 'calm';
+
+/** The merchant ships crossing `system` on arrival number `jumps`, as the captain stands. */
+export const trafficHere = (
+  galaxy: Galaxy,
+  system: StarSystem,
+  jumps: number,
+  reputation: Reputation
+): Vessel[] => trafficIn(galaxy.seed, system, jumps, trafficOwner(galaxy, system, reputation));

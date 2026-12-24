@@ -71,7 +71,7 @@ export function arrive(ctx: CommandContext, systemId: string) {
   });
   state.jumps++;
   state.stocks = restockSystem(to, seed, state.jumps);
-  state.traffic = trafficHere(galaxy, to, state.jumps);
+  state.traffic = trafficHere(galaxy, to, state.jumps, state.reputation);
   state.offers = {};
   state.recruits = {};
   state.bountyOffers = {};

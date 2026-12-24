@@ -49,7 +49,7 @@ export function newGameState(galaxy: Galaxy): GameState {
     caches: cachesFor(galaxy.seed, start.system, 0, ship).filter(
       (c) => c.planetId !== start.planet.id
     ),
-    traffic: trafficHere(galaxy, start.system, 0),
+    traffic: trafficHere(galaxy, start.system, 0, homeReputation(galaxy, start.system)),
     infamy: 0,
     encounter: null,
     battle: null,

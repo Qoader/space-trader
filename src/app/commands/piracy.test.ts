@@ -285,3 +285,25 @@ describe('infamy in play', () => {
     expect(controller.state.battle).toMatchObject({ bounty: 250, factionId: null });
   });
 });
+
+describe('escorted merchants in play', () => {
+  it('cross the systems of a power that hates the captain, and fight to the end', () => {
+    const escorted: Vessel[] = [];
+    for (let jumps = 10; jumps < 20 && escorted.length === 0; jumps++) {
+      const controller = createGameController({ seed: 1 });
+      controller.state.jumps = jumps;
+      controller.state.reputation = { r0_0: -80 };
+      controller.showGalaxy();
+      const option = controller.getSnapshot().jumps.find((j) => j.inRange)!;
+      controller.jumpTo(option.system.id);
+      runFor(controller, JUMP_SECONDS + 0.1);
+      controller.state.encounter = null;
+      const vessel = controller.state.traffic.find((v) => v.escorted);
+      if (!vessel) continue;
+      escorted.push(vessel);
+      controller.hailVessel(vessel.id);
+      expect(controller.getSnapshot().encounterFoe).toMatchObject({ fearless: true });
+    }
+    expect(escorted.length).toBe(1);
+  });
+});

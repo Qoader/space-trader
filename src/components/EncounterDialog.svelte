@@ -66,7 +66,11 @@
     {@const vessel = encounter.vessel}
     <dl class="facts">
       <div>
-        <dt>{VESSEL_KINDS[vessel.kind]}</dt>
+        <dt>
+          {vessel.escorted
+            ? `Escorted ${VESSEL_KINDS[vessel.kind].toLowerCase()}`
+            : VESSEL_KINDS[vessel.kind]}
+        </dt>
         <dd class={owner ? `standing-${owner.standing.id}` : ''}>
           {#if owner}
             {`${owner.name} · `}<span class="standing">{owner.standing.name}</span>

@@ -14,7 +14,8 @@ const power: TrafficOwner = {
   id: 'r0_0',
   name: 'Home',
   doctrine: 'lance',
-  settled: true
+  settled: true,
+  mood: 'calm'
 };
 
 describe('merchant traffic', () => {
@@ -70,6 +71,37 @@ describe('merchant traffic', () => {
           expect(pose.progress).toBeGreaterThanOrEqual(0);
           expect(pose.progress).toBeLessThan(1);
         }
+  });
+});
+
+describe('escorts', () => {
+  const all = (mood: 'calm' | 'hostile' | 'vengeful') =>
+    Array.from({ length: 100 }, (_, j) =>
+      trafficIn(1, system, j, { ...power, mood } as TrafficOwner)
+    ).flat();
+
+  it('guard the merchants of a power that hates the captain, the more the deeper the hate', () => {
+    const share = (mood: 'calm' | 'hostile' | 'vengeful') =>
+      all(mood).filter((v) => v.escorted).length / all(mood).length;
+    expect(share('calm')).toBe(0);
+    expect(share('hostile')).toBeGreaterThan(0.3);
+    expect(share('vengeful')).toBeGreaterThan(share('hostile'));
+  });
+
+  it('leave every other draw of the traffic as it was, and a richer purse', () => {
+    const calm = all('calm');
+    const vengeful = all('vengeful');
+    calm.forEach((v, i) => {
+      const w = vengeful[i]!;
+      expect({ ...w, escorted: false, purse: 0 }).toEqual({ ...v, purse: 0 });
+      expect(w.purse).toBeGreaterThanOrEqual(v.purse);
+    });
+  });
+
+  it('never guard independents', () => {
+    for (let j = 0; j < 50; j++)
+      for (const v of trafficIn(1, system, j, { kind: 'independent' }))
+        expect(v.escorted).toBe(false);
   });
 });
 

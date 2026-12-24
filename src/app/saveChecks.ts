@@ -163,6 +163,7 @@ const isVessel = (value: unknown): value is Vessel =>
   isRecord(value) &&
   ['id', 'kind', 'name', 'doctrine'].every((k) => isString(value[k])) &&
   ['purse', 'qty'].every((k) => isNumber(value[k])) &&
+  typeof value.escorted === 'boolean' &&
   (value.factionId === null || isString(value.factionId)) &&
   (value.cargo === null || (RESOURCE_IDS as readonly unknown[]).includes(value.cargo)) &&
   isRecord(value.lane) &&

@@ -59,6 +59,9 @@ export function encounterFoe(state: GameState): Foe | null {
   }
 }
 
+/** An escort makes a merchant fight like a warship a grade above the region, to the end. */
+const ESCORT_MENACE = 1.5;
+
 /**
  * The ship a merchant vessel crossing the current system would fight as: built from its own id,
  * so the ship drawn in the system view, the scan and the battle all match.
@@ -71,7 +74,7 @@ export function vesselFoe(state: GameState, vessel: Vessel): Foe {
     currentSystem(state).tier,
     vessel.doctrine,
     vessel.name,
-    vessel.kind === 'courier' ? 0.8 : 1
+    (vessel.kind === 'courier' ? 0.8 : 1) * (vessel.escorted ? ESCORT_MENACE : 1)
   );
   return vessel.cargo ? { ...foe, hold: { resource: vessel.cargo, qty: vessel.qty } } : foe;
 }

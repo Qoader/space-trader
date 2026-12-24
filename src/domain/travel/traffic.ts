@@ -33,14 +33,29 @@ export type Vessel = {
   /** Gas in its hold, if any. */
   cargo: ResourceId | null;
   qty: number;
+  /** Flown under escort by a power wary of the captain: it fights harder and carries more. */
+  escorted: boolean;
   lane: Lane;
 };
 
 /** Who may fly through a system: its power (with its doctrine), independents, or nobody. */
 export type TrafficOwner =
-  | { kind: 'faction'; id: string; name: string; doctrine: DoctrineId; settled: boolean }
+  | {
+      kind: 'faction';
+      id: string;
+      name: string;
+      doctrine: DoctrineId;
+      settled: boolean;
+      /** How the power feels about the captain: one that hates them escorts its merchants. */
+      mood: keyof typeof ESCORT_CHANCE;
+    }
   | { kind: 'independent' }
   | { kind: 'none' };
+
+/** Chance a power's merchant flies under escort, by how the power feels about the captain. */
+export const ESCORT_CHANCE = { calm: 0, hostile: 0.5, vengeful: 0.85 } as const;
+/** An escorted merchant's purse is this much richer: only valuable cargo is worth the escort. */
+export const ESCORTED_PURSE = 1.5;
 
 /** Most ships crossing at once. */
 export const MAX_TRAFFIC = 3;
@@ -93,7 +108,7 @@ function vesselFor(
     : random.pick(['red', 'green', 'blue'] as const);
   const cargo: ResourceId | null =
     kind === 'freighter' ? `${colour}${gasTierAt(system.tier)}` : null;
-  return {
+  const vessel: Omit<Vessel, 'escorted'> = {
     id,
     kind,
     name: random.pick(NAMES),
@@ -112,6 +127,11 @@ function vesselFor(
       phase: (i + random.next()) / MAX_TRAFFIC
     }
   };
+  // Drawn last, so a power's mood leaves every other draw of its traffic as it was.
+  const escorted = owner.kind === 'faction' && random.chance(ESCORT_CHANCE[owner.mood]);
+  return escorted
+    ? { ...vessel, escorted, purse: roundTo(purse * ESCORTED_PURSE, 5) }
+    : { ...vessel, escorted };
 }
 
 /** The ships crossing `system` on arrival number `jumps`: fixed by the seed, system and jump. */
