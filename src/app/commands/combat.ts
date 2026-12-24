@@ -16,6 +16,7 @@ import { raidReputation, reputationWith } from '../../domain/politics/reputation
 import type { Vessel } from '../../domain/travel/traffic';
 import { shipStats } from '../../domain/ship/ship';
 import { encounterFoe } from '../foes';
+import { EXTORTION_SHARE, yieldChance } from '../../domain/travel/intel';
 import { localTerritory } from '../local';
 import type { CommandContext } from './context';
 
@@ -67,6 +68,21 @@ export function combatCommands(ctx: CommandContext) {
     return raidResponse(seed, vessel.id, state.ship, system, faction, where);
   }
 
+  /** Opens fire on a merchant: the raid, and the fight against it (with any response waiting). */
+  function attack(vessel: Vessel): Battle | null {
+    const escape = shipStats(state.ship).escape;
+    // A merchant is glad to see its attacker go: breaking off is easy.
+    let battle = fight({
+      bounty: vessel.purse,
+      escape: 0.5 + escape,
+      factionId: vessel.factionId
+    });
+    const response = responseTo(vessel);
+    if (battle && response) battle = { ...battle, response };
+    raid(vessel);
+    return battle;
+  }
+
   /**
    * Turns the current encounter into a fight if `choice` means one: hunting a wanted captain,
    * joining a skirmish, or refusing pirates or a patrol. Returns whether it was handled.
@@ -92,12 +108,7 @@ export function combatCommands(ctx: CommandContext) {
       });
       if (battle) battle = { ...battle, allyId: encounter.allyId };
     } else if (choice === 'accept' && encounter.kind === 'vessel') {
-      const { vessel } = encounter;
-      // A merchant is glad to see its attacker go: breaking off is easy.
-      battle = fight({ bounty: vessel.purse, escape: 0.5 + escape, factionId: vessel.factionId });
-      const response = responseTo(vessel);
-      if (battle && response) battle = { ...battle, response };
-      raid(vessel);
+      battle = attack(encounter.vessel);
     } else if (choice === 'refuse' && encounter.kind === 'pirates') {
       battle = fight({
         bounty: encounter.bounty,
@@ -201,6 +212,30 @@ export function combatCommands(ctx: CommandContext) {
       const vessel = state.traffic.find((v) => v.id === vesselId);
       if (!vessel) return;
       state.encounter = { kind: 'vessel', vessel };
+      ctx.say(null);
+    },
+    /**
+     * Demands part of a hailed merchant's purse instead of fighting for all of it: a raid all the
+     * same. A merchant that dares not fight pays `EXTORTION_SHARE` (and its power's warships may
+     * still come); one that does fights back.
+     */
+    extortVessel() {
+      const met = state.encounter;
+      if (met?.kind !== 'vessel') return;
+      const { vessel } = met;
+      const foe = encounterFoe(state);
+      const random = createRandom(hashSeed(seed, 'extort', vessel.id));
+      if (!foe || !random.chance(yieldChance(state.ship, foe))) {
+        state.battle = attack(vessel);
+        state.encounter = null;
+        return ctx.say(null);
+      }
+      const response = responseTo(vessel);
+      raid(vessel);
+      const credits = Math.round(vessel.purse * EXTORTION_SHARE);
+      ctx.pay(-credits);
+      ctx.progress({ plunder: credits });
+      state.encounter = response;
       ctx.say(null);
     },
     /** Plays one round of the battle under way. */

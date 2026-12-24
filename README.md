@@ -95,7 +95,9 @@ may flee for half of it.
 Merchant ships cross every settled system on lanes past the outer planets: a power's freighters
 (gas in the hold) and couriers (credits) in its own space, independent traders at independent
 worlds, nobody in empty space. Tap one to hail it and read its purse, cargo and loadout, then let
-it pass or turn pirate. Attacking a power's ship turns that power hostile at once, whatever it
+it pass or turn pirate: demand part of its purse (a merchant that dares not fight you hands over
+three fifths of it, the more readily the more you outgun it; one that does fights back), or open
+fire. Either way it is a raid. Attacking a power's ship turns that power hostile at once, whatever it
 thought of you, and every further attack costs more standing (its pact partners hear of it, its
 enemies cheer). A merchant fights back weakly and breaks off sooner than pirates; taking it pays
 its purse and hauls its cargo aboard, and the wreck seldom leaves a module intact. A raid where
@@ -287,7 +289,8 @@ played out in the world.
   (`landShot`), the round (your action, the foe's answer), boarding and the payout.
   `travel/foes.ts`: the ships fought, built to a doctrine and scaled to a tier.
   `travel/loot.ts`: what a won fight brings aboard. `travel/intel.ts`: what the radar reads of a
-  foe, how well a weapon suits the target, and the `matchup` odds before a fight.
+  foe, how well a weapon suits the target, the `matchup` odds before a fight, and how readily a merchant yields to a demand
+  (`yieldChance`).
 - `travel/singularities.ts`: diving into black holes: how long it takes, what it costs.
 - `travel/bounties.ts`: wanted pirate captains: which settlement posts one, where they hide,
   the reward and the deadline.

@@ -63,7 +63,10 @@ export type Verdict = 'favourable' | 'even' | 'risky' | 'deadly';
  * How a fight against `foe` should go: rounds each side needs to wear the other down, and a
  * verdict. The radar's scan before the fight shows it.
  */
-export function matchup(ship: Ship, foe: Foe): { verdict: Verdict; yours: number; theirs: number } {
+export function matchup(
+  ship: Ship,
+  foe: Foe
+): { verdict: Verdict; yours: number; theirs: number; ratio: number } {
   const mine = shipStats(ship);
   const theirs = foeStats(foe);
   const yours = (foe.hull + theirs.shield) / Math.max(1, pressure(mine, 1, theirs));
@@ -73,5 +76,18 @@ export function matchup(ship: Ship, foe: Foe): { verdict: Verdict; yours: number
   // captain, so a fight is only even when it seems to favour them about twofold.
   const verdict: Verdict =
     ratio >= 3.5 ? 'favourable' : ratio >= 1.5 ? 'even' : ratio >= 1 ? 'risky' : 'deadly';
-  return { verdict, yours: Math.ceil(yours), theirs: Math.ceil(them) };
+  return { verdict, yours: Math.ceil(yours), theirs: Math.ceil(them), ratio };
+}
+
+/** Share of its purse a merchant hands over to a captain it dares not fight. */
+export const EXTORTION_SHARE = 0.6;
+
+/**
+ * Chance a merchant hands over `EXTORTION_SHARE` of its purse when the captain demands it rather
+ * than fight: none against a ship it could beat, rising the more the captain outguns it (by the
+ * same estimate as `matchup`), never certain.
+ */
+export function yieldChance(ship: Ship, foe: Foe): number {
+  const { ratio } = matchup(ship, foe);
+  return Math.max(0, Math.min(0.85, (ratio - 1) / 5));
 }

@@ -7,6 +7,7 @@
   import type { Ship, ShipStats } from '../domain/ship/ship';
   import FoeScan from './FoeScan.svelte';
   import type { FactionView } from '../app/snapshot';
+  import { EXTORTION_SHARE, yieldChance } from '../domain/travel/intel';
 
   let {
     encounter,
@@ -89,8 +90,13 @@
       {/if}
     </dl>
     {#if foe}<FoeScan {foe} {ship} {stats} />{/if}
+    {@const yields = foe ? yieldChance(ship, foe) : 0}
     <div class="actions">
       <button onclick={() => controller.resolveEncounter('refuse')}>Let pass</button>
+      <button disabled={yields === 0} onclick={() => controller.extortVessel()}>
+        Demand {fmt(vessel.purse * EXTORTION_SHARE)}
+        <small>{pct(yields)}</small>
+      </button>
       <button class="danger" onclick={() => controller.resolveEncounter('accept')}>Attack</button>
     </div>
   {:else if encounter.kind === 'reprisal'}
@@ -259,5 +265,10 @@
   }
   .actions button {
     flex: 1;
+  }
+  .actions small {
+    margin-left: var(--space-1);
+    opacity: 0.6;
+    font-weight: 400;
   }
 </style>

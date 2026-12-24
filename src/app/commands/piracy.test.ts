@@ -218,3 +218,39 @@ describe('the response to a raid', () => {
     expect(raidAndClose(drawn, 'lost').encounter).toBeNull();
   });
 });
+
+describe('extorting a merchant', () => {
+  const demand = (id: string, hull: number) => {
+    const controller = createGameController({ seed: 1 });
+    const vessel = { ...controller.state.traffic[0]!, id };
+    controller.state.traffic = [vessel];
+    controller.state.ship = { ...controller.state.ship, hull };
+    controller.hailVessel(id);
+    const credits = controller.state.ship.credits;
+    controller.extortVessel();
+    return { state: controller.state, vessel, gained: controller.state.ship.credits - credits };
+  };
+
+  it('pays part of the purse to a captain it dares not fight, and is a raid all the same', () => {
+    const paid = Array.from({ length: 30 }, (_, i) => demand(`v${i}`, 100_000)).filter(
+      (r) => r.state.battle === null
+    );
+    expect(paid.length).toBeGreaterThan(15);
+    for (const { state, vessel, gained } of paid) {
+      expect(gained).toBe(Math.round(vessel.purse * 0.6));
+      expect(state.reputation.r0_0).toBe(RAIDED_STANDING);
+      expect(state.career.stats.raids).toBe(1);
+      expect(state.career.stats.plunder).toBe(gained);
+      expect(state.traffic).toEqual([]);
+      // Its power's warships may still come, at once.
+      if (state.encounter) expect(state.encounter.kind).toBe('reprisal');
+    }
+  });
+
+  it('fights back against a captain it could beat', () => {
+    const { state, gained } = demand('v0', 1);
+    expect(gained).toBe(0);
+    expect(state.battle?.foe.kind).toBe('merchant');
+    expect(state.reputation.r0_0).toBe(RAIDED_STANDING);
+  });
+});
