@@ -39,7 +39,7 @@ import {
 } from './saveChecks';
 
 /** Bump when `SavedGame` or anything it holds (e.g. `Ship`) changes shape. */
-export const SAVE_VERSION = 28;
+export const SAVE_VERSION = 29;
 
 /**
  * A game session as stored between visits: the whole state except the galaxy, which is rebuilt

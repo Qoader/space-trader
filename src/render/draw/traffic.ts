@@ -5,19 +5,19 @@ import { doctrineOf } from '../../app/local';
 import { DOCTRINES } from '../../domain/ship/doctrines';
 import { findFaction } from '../../domain/politics/factions';
 import type { ShipLook } from '../../domain/ship/appearance';
-import { inSight, MAX_TRAFFIC, vesselPose, type Vessel } from '../../domain/travel/traffic';
+import { MAX_TRAFFIC, vesselPose, type Vessel } from '../../domain/travel/traffic';
 import { worldToScreen, type Viewport } from '../viewport';
 import { drawShipShape } from './ship';
 
 /** An independent trader's running light: no power's colour. */
 const INDEPENDENT_LIGHT = 0xd8b26a;
-/** Screen size of a merchant ship: a little larger than the patrols, so a thumb can find it. */
+/** Screen size of a merchant ship: large enough for a thumb to find it. */
 const SIZE = 8;
 
 /**
- * The merchant ships crossing the system (`state.traffic`), drawn on their lanes as the ships a
- * fight with them would bring, each with a running light in its power's colour. Unlike the
- * ambient patrols, these can be tapped (`vesselAt`) and hailed.
+ * The merchant ships of the system (`state.traffic`), drawn on their orbits as the ships a fight
+ * with them would bring, each with a running light in its power's colour. Every ship drawn in the
+ * system view but the captain's own is one of these, and can be tapped (`vesselAt`) and hailed.
  */
 export function createTrafficLayer() {
   const layer = new Container();
@@ -68,14 +68,11 @@ export function createTrafficLayer() {
         const vessel = state.traffic[i];
         if (!vessel) return;
         const pose = vesselPose(vessel, system, state.time);
-        // Fades in and out at the ends of its lane, where it loops round.
-        const fade = Math.min(1, pose.progress * 12, (1 - pose.progress) * 12);
         const { look, light, escort } = lookOf(state, vessel);
         const p = worldToScreen(viewport, pose.position);
         drawShipShape(g, look, SIZE, 0.6, 0.5 + 0.5 * Math.sin(state.time * 27 + i));
         g.position.set(p.x, p.y);
         g.rotation = pose.heading;
-        g.alpha = fade;
         if (escort) {
           // Off the merchant's flank, a little behind.
           const side = pose.heading + Math.PI / 2;
@@ -86,12 +83,9 @@ export function createTrafficLayer() {
           );
           drawShipShape(escortG, escort, 6, 0.5, 0.5 + 0.5 * Math.sin(state.time * 23 + i));
           escortG.rotation = pose.heading;
-          escortG.alpha = fade;
         }
-        if (inSight(pose.progress)) {
-          lights.circle(p.x, p.y, 11).fill({ color: light, alpha: 0.1 * fade });
-          lights.circle(p.x, p.y + 8, 1.6).fill({ color: light, alpha: 0.9 * fade });
-        }
+        lights.circle(p.x, p.y, 11).fill({ color: light, alpha: 0.1 });
+        lights.circle(p.x, p.y + 8, 1.6).fill({ color: light, alpha: 0.9 });
       });
     },
     hide() {

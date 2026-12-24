@@ -24,20 +24,23 @@ export function updateCanvasProbes(
   set('target', tapTarget(controller, viewport));
   set('orbiting', state.mode.kind === 'orbiting' ? state.mode.planetId : '');
   set('ship', shipPoint(controller, viewport));
-  set('vessel', vesselPoint(controller, viewport));
+  set('vessel', vesselPoint(controller, viewport, canvas.clientWidth, canvas.clientHeight));
 }
 
-/** The screen point ("x,y") of a merchant ship in sight in the system view, or "". */
-function vesselPoint(controller: GameController, viewport: Viewport): string {
+/** The screen point ("x,y") of a merchant ship on screen in the system view, or "". */
+function vesselPoint(
+  controller: GameController,
+  viewport: Viewport,
+  width: number,
+  height: number
+): string {
   const { state } = controller;
   if (state.view !== 'system') return '';
   const system = currentSystem(state);
-  const pose = state.traffic
-    .map((v) => vesselPose(v, system, state.time))
-    .find((p) => p.progress > 0.2 && p.progress < 0.8);
-  if (!pose) return '';
-  const at = worldToScreen(viewport, pose.position);
-  return `${Math.round(at.x)},${Math.round(at.y)}`;
+  const at = state.traffic
+    .map((v) => worldToScreen(viewport, vesselPose(v, system, state.time).position))
+    .find((p) => p.x >= 0 && p.y >= 0 && p.x <= width && p.y <= height);
+  return at ? `${Math.round(at.x)},${Math.round(at.y)}` : '';
 }
 
 /** The ship's screen point ("x,y"): in the system view the ship, on the map its system. */

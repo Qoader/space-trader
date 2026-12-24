@@ -3,7 +3,7 @@ import { systemBodies, type StarSystem } from '../domain/world/system';
 import { systemsNear, type Galaxy } from '../domain/world/galaxy';
 import { starsAt } from '../domain/world/stars';
 import { distance, type Vec2 } from '../core/vector';
-import { inSight, vesselPose, type Vessel } from '../domain/travel/traffic';
+import { vesselPose, type Vessel } from '../domain/travel/traffic';
 
 /** Taps within this many screen pixels of a planet or star select it. */
 export const TAP_SLOP = 28;
@@ -44,8 +44,8 @@ export function planetAt(
 }
 
 /**
- * The merchant ship nearest a tapped world point at game time `time`, if close enough and in
- * sight (not fading at either end of its lane); with its distance in screen pixels.
+ * The merchant ship nearest a tapped world point at game time `time`, if close enough; with its
+ * distance in screen pixels.
  */
 export function vesselAt(
   system: StarSystem,
@@ -55,9 +55,10 @@ export function vesselAt(
   scale: number
 ): { vessel: Vessel; d: number } | null {
   const hit = traffic
-    .map((vessel) => ({ vessel, pose: vesselPose(vessel, system, time) }))
-    .filter(({ pose }) => inSight(pose.progress))
-    .map(({ vessel, pose }) => ({ vessel, d: distance(pose.position, world) * scale }))
+    .map((vessel) => ({
+      vessel,
+      d: distance(vesselPose(vessel, system, time).position, world) * scale
+    }))
     .filter(({ d }) => d <= TAP_SLOP)
     .sort((a, b) => a.d - b.d)[0];
   return hit ?? null;

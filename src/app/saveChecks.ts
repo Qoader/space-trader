@@ -167,10 +167,8 @@ const isVessel = (value: unknown): value is Vessel =>
   typeof value.escorted === 'boolean' &&
   (value.factionId === null || isString(value.factionId)) &&
   (value.cargo === null || (RESOURCE_IDS as readonly unknown[]).includes(value.cargo)) &&
-  isRecord(value.lane) &&
-  ['angle', 'bend', 'period', 'phase'].every((k) =>
-    isNumber((value.lane as Record<string, unknown>)[k])
-  );
+  isRecord(value.orbit) &&
+  ['offset', 'speed', 'phase'].every((k) => isNumber((value.orbit as Record<string, unknown>)[k]));
 
 export const isTraffic = arrayOf(isVessel);
 

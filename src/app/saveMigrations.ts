@@ -1,3 +1,5 @@
+import { ORBIT_MARGIN, ORBIT_SPACING } from '../domain/travel/traffic';
+
 /**
  * Upgrades a save from the version it names to the next, adding what that version introduced
  * with its starting value, so new state need not wipe a captain's progress. Only shape changes
@@ -91,6 +93,21 @@ const MIGRATIONS: Record<number, (save: Record<string, unknown>) => void> = {
       career.stats.plunder = 0;
       career.stats.privateering = 0;
       career.stats.extortions = 0;
+    }
+  },
+  28: (save) => {
+    // Merchant ships circle the star instead of crossing on lanes: each keeps its start angle
+    // and direction, and takes the orbit slot of its place in the system's traffic.
+    if (!Array.isArray(save.traffic)) return;
+    for (const vessel of save.traffic as Record<string, unknown>[]) {
+      const lane = vessel.lane as { angle?: unknown; bend?: unknown } | undefined;
+      delete vessel.lane;
+      const slot = Number(String(vessel.id).split(':').at(-1)) || 0;
+      vessel.orbit = {
+        offset: ORBIT_MARGIN + slot * ORBIT_SPACING,
+        speed: typeof lane?.bend === 'number' && lane.bend < 0 ? -0.75 : 0.75,
+        phase: typeof lane?.angle === 'number' ? lane.angle : 0
+      };
     }
   }
 };

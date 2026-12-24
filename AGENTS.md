@@ -148,6 +148,13 @@ pnpm test:e2e      # Playwright; also runs in CI
   vessel's foe is built from `hashSeed(seed, 'vessel', id)` (`vesselFoe`), so the ship drawn,
   the scan and the battle match. E2E tests tap the canvas's `data-vessel` point, retrying: the
   ship moves on between reading it and the tap.
+- Vessels circle the system's centre (`vesselPose`, used by the drawing, `vesselAt` and the
+  `data-vessel` probe) on orbit slot `i` of the traffic, `orbit.offset` beyond
+  `systemOuterRadius` (and a binary's reach), always in sight. Keep the outermost slot inside the
+  system view's `SYSTEM_VIEW_MARGIN` (70) or it leaves a phone's narrow screen. `orbitFor` takes
+  as many draws as the old lanes (five), so the escort drawn after it stays put. They are the
+  only ships drawn besides the captain's: the decorative patrols and pirates were removed on
+  purpose; don't add ships that cannot be hailed.
 - At or below `VENGEFUL_BELOW` (−60) a power's territory rolls `reprisalOnArrival` first (75 %),
   ahead of its patrol; the run is rolled in `combat.ts` (`hashSeed(seed, 'run', jumps)`), so
   `resolveEncounter` in the domain only tells the clean getaway.

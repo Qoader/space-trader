@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { generateGalaxy, sectorSystems, systemsNear } from '../domain/world/galaxy';
 import { planetPosition } from '../domain/world/bodies';
-import { TAP_SLOP, planetAt, systemAt } from './hitTest';
+import { systemOuterRadius } from '../domain/world/system';
+import { trafficIn, vesselPose } from '../domain/travel/traffic';
+import { fitViewport } from './viewport';
+import { TAP_SLOP, planetAt, systemAt, vesselAt } from './hitTest';
 
 const galaxy = generateGalaxy(1);
 const systems = sectorSystems(galaxy, 0, 0);
@@ -55,5 +58,30 @@ describe('planetAt', () => {
     const scale = (TAP_SLOP - 2) / inner.orbitRadius;
     expect(planetAt(system, 0, { x: 0, y: 0 }, scale)).toBeNull();
     expect(planetAt(system, 0, planetPosition(inner, 0), scale)?.id).toBe(inner.id);
+  });
+});
+
+describe('vesselAt', () => {
+  const owner = {
+    kind: 'faction',
+    id: 'r0_0',
+    name: 'Home',
+    doctrine: 'lance',
+    settled: true,
+    mood: 'calm'
+  } as const;
+
+  it('hails an orbiting ship tapped on a phone a second after its point was read', () => {
+    // A Pixel 7's screen, fitted to the system as the system view frames it.
+    const { scale } = fitViewport(412, 839, systemOuterRadius(system) + 70);
+    for (let j = 0; j < 20; j++) {
+      const traffic = trafficIn(1, system, j, owner);
+      for (const vessel of traffic)
+        for (let t = 0; t < 300; t += 37) {
+          const seen = vesselPose(vessel, system, t).position;
+          expect(vesselAt(system, traffic, t + 1, seen, scale)?.vessel.id).toBe(vessel.id);
+        }
+      expect(vesselAt(system, traffic, 0, { x: 0, y: 0 }, scale)).toBeNull();
+    }
   });
 });

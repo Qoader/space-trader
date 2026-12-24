@@ -10,7 +10,6 @@ import { createGalaxySystemsLayer } from './galaxySystemsLayer';
 import { drawShip } from './draw/ship';
 import { drawStarfield } from './draw/starfield';
 import { drawSystemView } from './draw/systemView';
-import { createAmbientShips } from './draw/ambientShips';
 import { createTrafficLayer } from './draw/traffic';
 import { attachGestures, createGestureRecognizer } from './gestures';
 import { planetAt, systemAt, vesselAt } from './hitTest';
@@ -52,13 +51,12 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
   const scene = new Graphics();
   const systems = createGalaxySystemsLayer(() => app.renderer);
   const shipLayer = new Graphics();
-  const ambient = createAmbientShips();
   const traffic = createTrafficLayer();
   const particleLayer = new Graphics();
   const particles = createParticles();
   /** The map itself, faded in after a view switch; the starfield stays put. */
   const content = new Container();
-  content.addChild(scene, systems.layer, ambient.layer, traffic.layer, particleLayer, shipLayer);
+  content.addChild(scene, systems.layer, traffic.layer, particleLayer, shipLayer);
   const bursts = createEventBursts(state, particles);
   const hullFlash = createHullFlash(state);
   const warmPolitics = createPoliticsWarmer(state);
@@ -141,7 +139,6 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
     warmPolitics();
     if (state.view === 'galaxy') {
       systems.show(state, viewport, app.screen.width, app.screen.height);
-      ambient.hide();
       traffic.hide();
       drawGalaxyView(scene, shipLayer, state, viewport, {
         width: app.screen.width,
@@ -153,7 +150,6 @@ export function createGameRuntime(host: HTMLElement, controller: GameController)
     } else {
       systems.hide();
       drawSystemView(scene, state, viewport);
-      ambient.draw(state, viewport);
       traffic.draw(state, viewport);
       bursts.emit(viewport.scale);
       if (state.mode.kind === 'flying')

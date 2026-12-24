@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { createRandom } from '../../core/random';
 import { distance } from '../../core/vector';
 import { createShip, freeCargo } from '../ship/ship';
-import { generateGalaxy, startingPlanet } from '../world/galaxy';
+import { generateGalaxy, startingPlanet, systemsNear } from '../world/galaxy';
+import { orbitPeriodAt } from '../world/bodies';
+import { starsAt } from '../world/stars';
 import { systemOuterRadius } from '../world/system';
 import { makeFoe } from './foes';
 import { lootOf } from './loot';
@@ -59,18 +61,60 @@ describe('merchant traffic', () => {
     for (let tier = 0; tier < 4; tier++) expect(mean(tier + 1) / mean(tier)).toBeGreaterThan(8);
   });
 
-  it('crosses the system on a lane beyond the outer planets, never through the star', () => {
+  it('circles the star beyond the outer planets, each ship on its own orbit', () => {
+    const outer = systemOuterRadius(system);
+    for (let j = 0; j < 30; j++) {
+      const traffic = trafficIn(1, system, j, power);
+      const radii = traffic.map((v) => distance(vesselPose(v, system, 0).position, { x: 0, y: 0 }));
+      for (let i = 1; i < radii.length; i++) expect(radii[i]! - radii[i - 1]!).toBeGreaterThan(10);
+      traffic.forEach((v, i) => {
+        for (let t = 0; t < 400; t += 7) {
+          const { position, heading } = vesselPose(v, system, t);
+          const r = distance(position, { x: 0, y: 0 });
+          expect(r).toBeCloseTo(radii[i]!, 6);
+          expect(r).toBeGreaterThan(outer + 20);
+          expect(r).toBeLessThan(outer + 70);
+          // Heading along the orbit: square to the radius.
+          const along = (Math.cos(heading) * position.x + Math.sin(heading) * position.y) / r;
+          expect(Math.abs(along)).toBeLessThan(1e-9);
+        }
+      });
+    }
+  });
+
+  it('moves calmly, no faster than a planet would circle there, and heads where it goes', () => {
     const outer = systemOuterRadius(system);
     for (let j = 0; j < 30; j++)
-      for (const v of trafficIn(1, system, j, power))
-        for (let t = 0; t < 200; t += 7) {
-          const pose = vesselPose(v, system, t);
-          const r = distance(pose.position, { x: 0, y: 0 });
-          expect(r).toBeLessThanOrEqual(outer + 35);
-          expect(r).toBeGreaterThan(0.2 * outer);
-          expect(pose.progress).toBeGreaterThanOrEqual(0);
-          expect(pose.progress).toBeLessThan(1);
-        }
+      for (const v of trafficIn(1, system, j, power)) {
+        const a = vesselPose(v, system, 10);
+        const b = vesselPose(v, system, 10.1);
+        const step = distance(a.position, b.position) / 0.1;
+        const r = distance(a.position, { x: 0, y: 0 });
+        expect(step).toBeLessThan((2 * Math.PI * r) / orbitPeriodAt(r));
+        expect(step).toBeGreaterThan((2 * Math.PI * r) / orbitPeriodAt(r) / 2);
+        const moved = { x: b.position.x - a.position.x, y: b.position.y - a.position.y };
+        expect(Math.cos(a.heading) * moved.x + Math.sin(a.heading) * moved.y).toBeGreaterThan(0);
+        expect(r).toBeGreaterThan(outer);
+      }
+  });
+
+  it('circles a binary pair beyond the reach of both stars', () => {
+    const binaries = systemsNear(generateGalaxy(1), { x: 0, y: 0 }, 300).filter(
+      (s) => s.companion && s.planets.length > 0
+    );
+    expect(binaries.length).toBeGreaterThan(0);
+    for (const binary of binaries.slice(0, 5))
+      for (let j = 0; j < 10; j++)
+        for (const v of trafficIn(1, binary, j, power))
+          for (let t = 0; t < 200; t += 11) {
+            const at = vesselPose(v, binary, t).position;
+            for (const star of starsAt(
+              { radius: binary.starRadius, color: 0 },
+              binary.companion,
+              t
+            ))
+              expect(distance(at, star.position)).toBeGreaterThan(star.radius + 20);
+          }
   });
 });
 

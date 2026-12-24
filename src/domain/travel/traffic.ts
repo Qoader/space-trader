@@ -4,20 +4,26 @@ import type { Vec2 } from '../../core/vector';
 import { producedColour } from '../economy/economy';
 import { gasTierAt, priceScaleAt, type ResourceId } from '../economy/resources';
 import type { DoctrineId } from '../ship/doctrines';
+import { orbitPeriodAt } from '../world/bodies';
+import { binaryReach } from '../world/stars';
 import { systemOuterRadius, type StarSystem } from '../world/system';
 import { isBlackHole } from './singularities';
 
 /**
- * Merchant ships crossing a system while the captain is there: a power's freighters and couriers
+ * Merchant ships in a system while the captain is there: a power's freighters and couriers
  * in its own settled systems, independent traders at independent worlds, nobody in empty space.
- * They cross on straight lanes past the outer planets, and a captain turned pirate may run one
- * down: its purse and cargo are the prize. Posted per system and visit, like contracts.
+ * They circle the star beyond the outer planets, and a captain turned pirate may run one down:
+ * its purse and cargo are the prize. Posted per system and visit, like contracts.
  */
 
 export type VesselKind = 'freighter' | 'courier';
 
-/** A lane across the system: in at `angle`, out on the far side bent by `bend`, looping. */
-export type Lane = { angle: number; bend: number; period: number; phase: number };
+/**
+ * A circular orbit round the system's centre (the barycentre of a binary), `offset` beyond the
+ * outermost orbit, moons included. `speed` is its angular speed as a share of a planet's at that
+ * radius, negative for a retrograde orbit; `phase` is its angle at time 0.
+ */
+export type VesselOrbit = { offset: number; speed: number; phase: number };
 
 export type Vessel = {
   id: string;
@@ -35,7 +41,7 @@ export type Vessel = {
   qty: number;
   /** Flown under escort by a power wary of the captain: it fights harder and carries more. */
   escorted: boolean;
-  lane: Lane;
+  orbit: VesselOrbit;
 };
 
 /** Who may fly through a system: its power (with its doctrine), independents, or nobody. */
@@ -57,7 +63,7 @@ export const ESCORT_CHANCE = { calm: 0, hostile: 0.5, vengeful: 0.85 } as const;
 /** An escorted merchant's purse is this much richer: only valuable cargo is worth the escort. */
 export const ESCORTED_PURSE = 1.5;
 
-/** Most ships crossing at once. */
+/** Most ships in a system at once. */
 export const MAX_TRAFFIC = 3;
 
 const NAMES = [
@@ -118,14 +124,7 @@ function vesselFor(
     purse,
     cargo,
     qty: cargo ? random.int(4, 12) : 0,
-    lane: {
-      angle: random.range(0, Math.PI * 2),
-      // Bent away from a straight line through the star, which the lane would cross.
-      bend: (random.chance(0.5) ? 1 : -1) * random.range(0.6, 1.2),
-      // Spread out so that two ships rarely cross the same spot together.
-      period: random.range(70, 120),
-      phase: (i + random.next()) / MAX_TRAFFIC
-    }
+    orbit: orbitFor(random, i)
   };
   // Drawn last, so a power's mood leaves every other draw of its traffic as it was.
   const escorted = owner.kind === 'faction' && random.chance(ESCORT_CHANCE[owner.mood]);
@@ -134,7 +133,7 @@ function vesselFor(
     : { ...vessel, escorted };
 }
 
-/** The ships crossing `system` on arrival number `jumps`: fixed by the seed, system and jump. */
+/** The ships in `system` on arrival number `jumps`: fixed by the seed, system and jump. */
 export function trafficIn(
   seed: number,
   system: StarSystem,
@@ -149,30 +148,48 @@ export function trafficIn(
   );
 }
 
-/** How far beyond the outermost orbit the lanes run. */
-const LANE_MARGIN = 34;
+/**
+ * How far beyond the outermost orbit the innermost ship circles. The outermost ship stays inside
+ * the system view's margin (70), so every ship is on screen when the view is fitted.
+ */
+export const ORBIT_MARGIN = 24;
+/** Space between the orbits of consecutive ships, so that two never meet. */
+export const ORBIT_SPACING = 18;
+/** How far a ship's orbit may stray outward from its slot, well short of the next one. */
+const ORBIT_JITTER = 6;
 
-/** Where a vessel is at game time `time`, its heading, and how far along its lane (0 to 1). */
+/**
+ * Ship `i`'s orbit: its own slot beyond the planets, a random start and direction, a little
+ * slower than a planet would circle there. Five draws, as many as the lanes they replaced took,
+ * so the escort drawn after them stays as it was.
+ */
+function orbitFor(random: Random, i: number): VesselOrbit {
+  const phase = random.range(0, Math.PI * 2);
+  const direction = random.chance(0.8) ? 1 : -1;
+  const speed = direction * random.range(0.6, 0.9);
+  const offset = ORBIT_MARGIN + i * ORBIT_SPACING + random.next() * ORBIT_JITTER;
+  random.next(); // the lanes' fifth draw
+  return { offset, speed, phase };
+}
+
+/** The radius a vessel circles at in `system`: beyond the planets and any binary pair. */
+export function orbitRadiusOf(vessel: Vessel, system: StarSystem): number {
+  const companion = system.companion;
+  const stars = companion ? binaryReach(system.starRadius, companion) : system.starRadius;
+  return Math.max(systemOuterRadius(system), stars) + vessel.orbit.offset;
+}
+
+/** Where a vessel is at game time `time`, and its heading (along its orbit). */
 export function vesselPose(
   vessel: Vessel,
   system: StarSystem,
   time: number
-): { position: Vec2; heading: number; progress: number } {
-  const { angle, bend, period, phase } = vessel.lane;
-  const radius = systemOuterRadius(system) + LANE_MARGIN;
-  const exit = angle + Math.PI + bend;
-  const from = { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
-  const to = { x: Math.cos(exit) * radius, y: Math.sin(exit) * radius };
-  const progress = (((time / period + phase) % 1) + 1) % 1;
+): { position: Vec2; heading: number } {
+  const { speed, phase } = vessel.orbit;
+  const radius = orbitRadiusOf(vessel, system);
+  const angle = phase + ((time * speed) / orbitPeriodAt(radius)) * Math.PI * 2;
   return {
-    position: {
-      x: from.x + (to.x - from.x) * progress,
-      y: from.y + (to.y - from.y) * progress
-    },
-    heading: Math.atan2(to.y - from.y, to.x - from.x),
-    progress
+    position: { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius },
+    heading: angle + (speed >= 0 ? Math.PI / 2 : -Math.PI / 2)
   };
 }
-
-/** Whether a vessel is far enough along its lane to be seen and hailed (not at either end). */
-export const inSight = (progress: number): boolean => progress > 0.04 && progress < 0.96;

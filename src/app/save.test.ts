@@ -169,6 +169,26 @@ describe('save migrations', () => {
     });
   });
 
+  it('puts the merchant ships of a version 28 game on orbits, keeping each one', () => {
+    const controller = createGameController({ seed: 1 });
+    const saved = controller.save() as Record<string, unknown>;
+    const traffic = saved.traffic as Record<string, unknown>[];
+    expect(traffic.length).toBeGreaterThan(0);
+    for (const vessel of traffic) {
+      delete vessel.orbit;
+      vessel.lane = { angle: 1.5, bend: -0.8, period: 90, phase: 0.4 };
+    }
+    const migrated = parseSave(JSON.stringify({ ...saved, saveVersion: 28 }));
+    expect(migrated?.saveVersion).toBe(SAVE_VERSION);
+    expect(migrated?.traffic.map((v) => v.id)).toEqual(controller.state.traffic.map((v) => v.id));
+    for (const vessel of migrated!.traffic) {
+      expect(vessel).not.toHaveProperty('lane');
+      expect(vessel.orbit).toMatchObject({ phase: 1.5, speed: -0.75 });
+    }
+    const offsets = migrated!.traffic.map((v) => v.orbit.offset);
+    expect(new Set(offsets).size).toBe(offsets.length);
+  });
+
   it('turns the parts of a version 25 ship into modules', () => {
     const saved = createGameController({ seed: 5 }).save() as Record<string, unknown>;
     const ship = saved.ship as Record<string, unknown>;

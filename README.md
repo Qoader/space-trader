@@ -94,7 +94,7 @@ may flee for half of it. While every weapon reloads there is nothing to fire (no
 overcharge or called shot), and a foe in that spot braces instead; the Fire button counts only
 the weapons that fire this round.
 
-Merchant ships cross every settled system on lanes past the outer planets: a power's freighters
+Merchant ships circle the star of every settled system beyond the outer planets: a power's freighters
 (gas in the hold) and couriers (credits) in its own space, independent traders at independent
 worlds, nobody in empty space. Tap one to hail it and read its purse, cargo and loadout, then let
 it pass or turn pirate: demand part of its purse (a merchant that dares not fight you hands over
@@ -162,11 +162,11 @@ that posted it. A bounty lapses after a number of jumps.
 
 Factions hold realms, homelands scattered on rings around the start and sized to the local star
 density: a minor power holds 5–10 settled worlds, a regional power 10–20, a great power 20–50,
-claimed nearest its capital first. In a faction's space its patrol cutters sweep the outer system, beacons lit in its colour.
+claimed nearest its capital first.
 The galaxy map tints each realm with a faint haze of its
 faction's colour, edged by a thin line of the same colour (fainter and broken for realms only
 rumoured); it names none of them. Settlements a faction does not claim are
-independent: no patrol protects them, so pirates prowl there (a broken ring on the map, red-lit raiders loitering past the outer planets), but their black markets pay 20% more for imports. Between realms lies no man's land: stars and planets, but no settlement and no
+independent: no patrol protects them, so pirates prowl there (a broken ring on the map), but their black markets pay 20% more for imports. Between realms lies no man's land: stars and planets, but no settlement and no
 refinery, a quiet place for your own outposts, with only the odd pirate to meet. Neighbouring
 factions are at war, bound by a pact or indifferent. Your standing with each runs from Hostile to
 Allied: profitable sales, deliveries, modules bought and the deed a faction's ethos favours (trade,
@@ -311,8 +311,9 @@ played out in the world.
 - `travel/singularities.ts`: diving into black holes: how long it takes, what it costs.
 - `travel/bounties.ts`: wanted pirate captains: which settlement posts one, where they hide,
   the reward and the deadline.
-- `travel/traffic.ts`: the merchant ships crossing a system on each visit (who flies them, what
-  they carry, their lanes), which a captain turned pirate may attack.
+- `travel/traffic.ts`: the merchant ships in a system on each visit (who flies them, what
+  they carry, their orbits round the star), which a captain turned pirate may attack.
+  `vesselPose` is where one is at a given time, for drawing, tapping and e2e probes alike.
 - `travel/infamy.ts`: the captain's notoriety for raiding: how it grows and fades, the bounty
   hunters it draws and the pirates it keeps away.
 - `travel/encounters.ts`: what the ship may meet on arrival (pirates, derelicts, storms,
@@ -369,7 +370,7 @@ Rendering (`src/render/`):
   cooldown, and the camera reset when a button switches views.
 - `camera.ts`: pure pan and zoom per view, its limits, and the zoom thresholds that switch
   between the system view and the galaxy map.
-- `hitTest.ts`: which planet or star system a tap lands on.
+- `hitTest.ts`: which planet, merchant ship or star system a tap lands on.
 - `draw/`: drawing of the starfield, the system view, the galaxy map and the ship. The map is
   drawn in three parts: `galaxyView.ts` (overlays: jump range, route, job markers, the jump
   under way), `galaxySystems.ts` (the systems) and `territories.ts` (realms' haze and borders).
@@ -377,10 +378,9 @@ Rendering (`src/render/`):
   by Pixi (`draw/ship.ts`) and as SVG by the shipyard preview (`components/ShipPreview.svelte`).
 - `galaxySystemsLayer.ts`: the galaxy map's systems, drawn around the screen and moved on pan
   instead of being rebuilt each frame.
-- `draw/traffic.ts`: the merchant ships of `state.traffic` on their lanes; `hitTest.ts`'s
-  `vesselAt` finds the one a tap hails.
-- `draw/ambientShips.ts`: decorative ships that show a system's law: patrols in a faction's
-  space, pirates at independent worlds, nothing in no man's land.
+- `draw/traffic.ts`: the merchant ships of `state.traffic` on their orbits; `hitTest.ts`'s
+  `vesselAt` finds the one a tap hails. They are the only ships drawn besides the captain's: no
+  decorative ones.
 - `particles.ts`: decorative particles of the system view (engine exhaust, bursts for caches,
   profitable sales, goals, bad outcomes and arrivals), in world coordinates.
 - `viewport.ts`: pure world ↔ screen mapping. `palette.ts`: colours.
