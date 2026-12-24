@@ -19,6 +19,7 @@ import type { Outpost } from '../domain/trade/outposts';
 import type { Bounty } from '../domain/travel/bounties';
 import type { Reputation, Standing } from '../domain/politics/reputation';
 import type { Faction } from '../domain/politics/factions';
+import type { Marque } from '../domain/politics/marque';
 
 export type View = 'system' | 'galaxy';
 
@@ -135,6 +136,8 @@ export type GameState = {
   holdings: Holding[];
   /** Salvage caches left in every system visited; flying to one's body collects it. */
   caches: Cache[];
+  /** Letters of marque held: raids on their targets' ships are a privateer's. */
+  marques: Marque[];
   /** How notorious the captain is for raiding: draws bounty hunters, fades with every jump. */
   infamy: number;
   /** Merchant ships crossing the current system. Rolled on arrival; a ship attacked leaves it. */

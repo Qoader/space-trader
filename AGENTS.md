@@ -157,6 +157,10 @@ pnpm test:e2e      # Playwright; also runs in CI
 - `state.infamy` grows by one per raid and fades `INFAMY_FADE` per arrival; from `HUNTED_FROM`
   (2) on, `hunterOnArrival` is rolled after the territory's encounters and before the chance
   one, and `encounterOnArrival` takes the infamy to thin out pirates.
+- Seed 1's home power is at war with nobody; seed 2's is (two enemies), so tests and screenshots
+  of letters of marque use seed 2 or search seeds. A raid under a letter adds no infamy and
+  raises the issuer's standing by `MARQUE_FAVOUR` plus the raid's spillover (it is at war with
+  the target), and the battle carries `prize` so `battlePrize` and the result can show it.
 - Crew wages are paid on every arrival (`payCrew`), so unit tests that jump with a crew aboard
   lose credits; recruits are posted per settlement and visit (`hashSeed(seed, 'crew', planetId,
 jumps)`) like contracts, and cleared on arrival. Seeds 3, 4, 10, 11 start with two recruits.

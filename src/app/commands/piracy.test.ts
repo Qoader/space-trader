@@ -6,7 +6,8 @@ import { JUMP_SECONDS } from '../../domain/travel/navigation';
 import { runFor } from './testing';
 import { systemsNear } from '../../domain/world/galaxy';
 import { systemBodies } from '../../domain/world/system';
-import { isIndependent } from '../../domain/politics/factions';
+import { findFaction, isIndependent, neighbours } from '../../domain/politics/factions';
+import { MARQUE_JUMPS } from '../../domain/politics/marque';
 import { restockSystem } from '../../domain/trade/market';
 
 /** Raiding the merchant ships that cross a system. Seed 1 starts in the home power's space. */
@@ -346,5 +347,80 @@ describe('a fixer at an independent world', () => {
     home.state.infamy = 4;
     home.dock();
     expect(home.getSnapshot().fixer).toBeNull();
+  });
+});
+
+describe('letters of marque', () => {
+  /** The first seed whose home power is at war: the captain docked at home, and the enemy. */
+  const commissioned = () => {
+    for (let seed = 1; seed < 60; seed++) {
+      const controller = createGameController({ seed });
+      const home = findFaction(controller.state.galaxy, 'r0_0');
+      const enemy = neighbours(controller.state.galaxy, home).find((n) => n.relation === 'war');
+      if (!enemy || controller.state.traffic.length === 0) continue;
+      controller.state.ship = { ...controller.state.ship, credits: 100_000, hull: 100_000 };
+      controller.dock();
+      return { controller, enemy: enemy.faction };
+    }
+    throw new Error('No home power at war');
+  };
+
+  it("are sold at an embassy against the power's enemies, and renewed rather than doubled", () => {
+    const { controller, enemy } = commissioned();
+    const row = controller.getSnapshot().embassy!.relations.find((r) => r.id === enemy.id)!;
+    expect(row.marque).toMatchObject({ jumpsLeft: null });
+    controller.buyMarque(enemy.id);
+    expect(controller.state.ship.credits).toBe(100_000 - row.marque!.cost);
+    expect(controller.state.marques).toEqual([
+      expect.objectContaining({ issuerId: 'r0_0', targetId: enemy.id, expires: MARQUE_JUMPS })
+    ]);
+    controller.buyMarque(enemy.id);
+    expect(controller.state.marques).toHaveLength(1);
+    const pact = controller.getSnapshot().embassy!.relations.find((r) => r.relation === 'pact');
+    if (pact) {
+      controller.buyMarque(pact.id);
+      expect(controller.state.marques).toHaveLength(1);
+    }
+  });
+
+  it("make a raid on the enemy's shipping a privateer's: no infamy, a prize, the issuer's favour", () => {
+    const { controller, enemy } = commissioned();
+    controller.buyMarque(enemy.id);
+    controller.undock();
+    const before = controller.state.reputation.r0_0!;
+    // Extort until a merchant of the enemy pays: then the prize comes on top of its share.
+    for (let i = 0; i < 20; i++) {
+      const vessel = {
+        ...controller.state.traffic[0]!,
+        id: `e${i}`,
+        factionId: enemy.id,
+        factionName: enemy.name
+      };
+      controller.state.traffic = [vessel];
+      controller.state.encounter = null;
+      controller.state.battle = null;
+      controller.hailVessel(vessel.id);
+      const credits = controller.state.ship.credits;
+      controller.extortVessel();
+      if (controller.state.battle) continue;
+      const taken = Math.round(vessel.purse * 0.6);
+      expect(controller.state.ship.credits - credits).toBe(taken + Math.ceil(taken * 0.5));
+      break;
+    }
+    expect(controller.state.infamy).toBe(0);
+    expect(controller.state.reputation.r0_0).toBeGreaterThan(before + 4);
+    expect(controller.state.reputation[enemy.id]).toBeLessThanOrEqual(RAIDED_STANDING);
+  });
+
+  it('lapse after their jumps', () => {
+    const { controller, enemy } = commissioned();
+    controller.buyMarque(enemy.id);
+    controller.undock();
+    controller.state.jumps = MARQUE_JUMPS;
+    controller.showGalaxy();
+    const option = controller.getSnapshot().jumps.find((j) => j.inRange)!;
+    controller.jumpTo(option.system.id);
+    runFor(controller, JUMP_SECONDS + 0.1);
+    expect(controller.state.marques).toEqual([]);
   });
 });

@@ -2,6 +2,9 @@ import { cargoOf } from '../../domain/ship/ship';
 import { jumpsLeft, type Contract } from '../../domain/trade/contracts';
 import { bountyJumpsLeft, type Bounty } from '../../domain/travel/bounties';
 import type { DockedAt, GameState } from '../state';
+import type { Marque } from '../../domain/politics/marque';
+import { findFaction } from '../../domain/politics/factions';
+import { cssColor } from '../../core/color';
 
 /** A contract under way. */
 export type ContractView = Contract & {
@@ -54,3 +57,16 @@ export const bountiesPosted = (state: GameState, docked: DockedAt | null): Poste
     ...b,
     jumpsLeft: bountyJumpsLeft(b, state.jumps)
   }));
+
+/** A letter of marque held, with the target's colour and the jumps it has left. */
+export type MarqueView = Marque & { color: string; jumpsLeft: number };
+
+/** Letters of marque held, soonest to lapse first. */
+export const marquesHeld = (state: GameState): MarqueView[] =>
+  state.marques
+    .map((m) => ({
+      ...m,
+      color: cssColor(findFaction(state.galaxy, m.targetId).color),
+      jumpsLeft: m.expires - state.jumps
+    }))
+    .sort((a, b) => a.jumpsLeft - b.jumpsLeft);

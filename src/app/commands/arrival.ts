@@ -32,6 +32,7 @@ import {
 } from '../../domain/travel/encounters';
 import { cachesFor } from '../../domain/travel/caches';
 import { faded } from '../../domain/travel/infamy';
+import { marqueExpired } from '../../domain/politics/marque';
 import { bountyExpired } from '../../domain/travel/bounties';
 import { storageOf, storedAt } from '../../domain/trade/outposts';
 import { totalDividends } from '../../domain/economy/investments';
@@ -142,7 +143,10 @@ function announceFullOutposts(ctx: CommandContext) {
   }
 }
 
-/** Drops the bounties and contracts that ran out of jumps; a lost delivery angers its client. */
+/**
+ * Drops the bounties, contracts and letters of marque that ran out of jumps; a lost delivery
+ * angers its client.
+ */
 function expireJobs(ctx: CommandContext) {
   const { state, galaxy } = ctx;
   for (const bounty of state.bounties.filter((b) => bountyExpired(b, state.jumps)))
@@ -154,6 +158,7 @@ function expireJobs(ctx: CommandContext) {
     if (client) ctx.shiftReputation(client.id, -5);
   }
   state.contracts = state.contracts.filter((c) => !isExpired(c, state.jumps));
+  state.marques = state.marques.filter((m) => !marqueExpired(m, state.jumps));
 }
 
 /**

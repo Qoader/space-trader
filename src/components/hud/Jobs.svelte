@@ -1,17 +1,23 @@
 <script lang="ts">
-  import type { BountyView, ContractView } from '../../app/views/jobs';
+  import type { BountyView, ContractView, MarqueView } from '../../app/views/jobs';
   import { RESOURCES } from '../../domain/economy/resources';
   import { cargoOf, type Ship } from '../../domain/ship/ship';
 
-  /** Contracts and bounties under way: where to go, and how many jumps are left. */
+  /** Contracts, bounties and letters of marque under way, and how many jumps are left. */
   let {
     contracts,
     bounties,
+    marques,
     ship
-  }: { contracts: ContractView[]; bounties: BountyView[]; ship: Ship } = $props();
+  }: {
+    contracts: ContractView[];
+    bounties: BountyView[];
+    marques: MarqueView[];
+    ship: Ship;
+  } = $props();
 </script>
 
-{#if contracts.length > 0 || bounties.length > 0}
+{#if contracts.length > 0 || bounties.length > 0 || marques.length > 0}
   <div class="jobs">
     {#if contracts.length > 0}
       <ul aria-label="Contracts">
@@ -37,6 +43,18 @@
             <span class="what">{bounty.target}</span>
             <span class="where">{bounty.here ? 'Here' : bounty.systemName}</span>
             <span class="left" class:urgent={bounty.jumpsLeft <= 1}>{bounty.jumpsLeft}j</span>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    {#if marques.length > 0}
+      <ul aria-label="Letters of marque">
+        {#each marques as marque (marque.targetId + marque.issuerId)}
+          <li class="marque">
+            <span class="flag" style:background={marque.color} aria-hidden="true"></span>
+            <span class="what">Marque</span>
+            <span class="where">{marque.targetName}</span>
+            <span class="left" class:urgent={marque.jumpsLeft <= 1}>{marque.jumpsLeft}j</span>
           </li>
         {/each}
       </ul>
@@ -89,6 +107,10 @@
     height: 6px;
     border: 1px solid var(--bad);
     border-radius: 50%;
+  }
+  .flag {
+    width: 6px;
+    height: 6px;
   }
   .left {
     color: var(--faint);

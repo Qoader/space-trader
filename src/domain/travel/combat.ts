@@ -92,6 +92,8 @@ export type Battle = {
   loot: Loot | null;
   /** Won by boarding: the prize crew takes the best module aboard, and the bounty pays more. */
   boarded?: boolean;
+  /** A privateer's raid: the share of the plunder its commissioning power pays on top. */
+  prize?: number;
   /** What turns up once the fight is over: the warships a raid drew. */
   response?: Encounter;
   /** The bounty this fight would claim, if the foe is a wanted captain. */
@@ -150,6 +152,10 @@ export function battlePayout(battle: Battle): number {
     return Math.round(battle.bounty * (battle.boarded ? BOARDING_BONUS : 1));
   return battle.outcome === 'routed' ? Math.round(battle.bounty / 2) : 0;
 }
+
+/** What a privateer's commissioning power pays on top of a finished raid's plunder. */
+export const battlePrize = (battle: Battle): number =>
+  Math.round(battlePayout(battle) * (battle.prize ?? 0));
 
 /** A side as it enters a fight: shields full, charge from its capacitors. */
 export const newSide = (stats: ShipStats, bonusShield = 0): Side => ({

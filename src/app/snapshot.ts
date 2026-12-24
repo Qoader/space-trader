@@ -59,6 +59,8 @@ import {
   bountiesUnderWay,
   contractsPosted,
   contractsUnderWay,
+  marquesHeld,
+  type MarqueView,
   type BountyView,
   type ContractView,
   type OfferView,
@@ -156,6 +158,8 @@ export type GameSnapshot = {
   wages: number;
   /** Recruits waiting where the ship is docked (settlements only), with their fees. */
   recruits: RecruitView[];
+  /** Letters of marque held. */
+  marques: MarqueView[];
   /** How notorious the captain is for raiding. */
   infamy: number;
   /** The fixer who wipes that name, where the ship is docked at an independent settlement. */
@@ -223,6 +227,7 @@ export function buildSnapshot(state: GameState, version: number): GameSnapshot {
     encounter: state.encounter,
     battle: state.battle,
     infamy: state.infamy,
+    marques: marquesHeld(state),
     fixer: fixerHere(state, docked),
     crew: crewAboard(state),
     wages: totalWages(state.crew),

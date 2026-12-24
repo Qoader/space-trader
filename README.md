@@ -116,6 +116,11 @@ other hand, let a known corsair pass more often. The log shows your raids, plund
 A fixer in an independent world's cantina wipes your name off the hunters' lists, for a fee that
 grows with your infamy and the region's wealth.
 
+A power at war sells letters of marque against its enemies at its embassy. For thirty jumps,
+raids on that enemy's merchants are a privateer's: they make no pirate's name, the issuer pays a
+prize of half the plunder on top and likes you better for each one. The enemy hates you just
+the same. The HUD lists the letters held beside contracts and bounties.
+
 Settlement cantinas have officers for hire, one per role: a pilot (escape and dodge), a gunner
 (attack), an engineer (shields, and hull patched after every jump), a trader (sale prices) and a
 scout (more credits from salvage caches). Each learns on the job (the trader from
@@ -286,6 +291,7 @@ played out in the world.
   (nearest its capital, up to its size) and relations between neighbours.
   `politics/territory.ts`: a faction's territory (a smooth field around its claimed systems, which
   independents push back), its outline for the map, and what kind of space a system lies in.
+  `politics/marque.ts`: letters of marque, a power's commission to raid its enemy's shipping.
   `politics/reputation.ts`: the captain's standing with each faction, its perks, spillover and
   its drift toward neutral on every jump.
 - `crew/crew.ts`: crew roles, recruits posted per settlement and visit, levels and training,

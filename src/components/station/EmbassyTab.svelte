@@ -49,9 +49,22 @@
       {#each embassy.relations as r (r.name)}
         <li>
           <span><i class="dot" style:background={r.color} aria-hidden="true"></i>{r.name}</span>
-          <small class:bad={r.relation === 'war'} class:good={r.relation !== 'war'}>
-            {r.relation === 'war' ? 'War' : 'Pact'}
-          </small>
+          <span class="relation">
+            <small class:bad={r.relation === 'war'} class:good={r.relation !== 'war'}>
+              {r.relation === 'war' ? 'War' : 'Pact'}
+            </small>
+            {#if r.marque}
+              <button
+                class="marque"
+                disabled={r.marque.cost > credits}
+                onclick={() => controller.buyMarque(r.id)}
+                aria-label="Letter of marque against {r.name} for {r.marque.cost} cr"
+              >
+                Marque · {fmt(r.marque.cost)}
+                {#if r.marque.jumpsLeft !== null}<small>{r.marque.jumpsLeft}j</small>{/if}
+              </button>
+            {/if}
+          </span>
         </li>
       {/each}
     </ul>
@@ -85,5 +98,18 @@
   }
   .embassy .rows {
     margin-top: var(--space-4);
+  }
+  .relation {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .marque {
+    padding: var(--space-1) var(--space-2);
+    font-size: 0.75rem;
+  }
+  .marque small {
+    margin-left: var(--space-1);
+    opacity: 0.7;
   }
 </style>

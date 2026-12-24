@@ -5,6 +5,7 @@ import { currentSystem } from '../state';
 import { rescue, RESCUE_DETAIL, resolveEncounter } from '../../domain/travel/encounterOutcomes';
 import {
   battlePayout,
+  battlePrize,
   battleRound,
   startBattle,
   type Battle,
@@ -18,6 +19,7 @@ import { shipStats } from '../../domain/ship/ship';
 import { encounterFoe } from '../foes';
 import { EXTORTION_SHARE, yieldChance } from '../../domain/travel/intel';
 import { raided } from '../../domain/travel/infamy';
+import { MARQUE_FAVOUR, MARQUE_PRIZE, marqueAgainst } from '../../domain/politics/marque';
 import { localTerritory } from '../local';
 import type { CommandContext } from './context';
 
@@ -47,12 +49,21 @@ export function combatCommands(ctx: CommandContext) {
    */
   function raid(vessel: Vessel) {
     state.traffic = state.traffic.filter((v) => v.id !== vessel.id);
-    state.infamy = raided(state.infamy);
+    const marque = vessel.factionId ? marqueAgainst(state.marques, vessel.factionId) : undefined;
+    // A privateer's raid makes no pirate's name, and pleases the power that commissioned it.
+    if (!marque) state.infamy = raided(state.infamy);
     if (vessel.factionId) {
       const { delta, spill } = raidReputation(reputationWith(state.reputation, vessel.factionId));
       ctx.shiftReputation(vessel.factionId, delta, spill);
     }
+    if (marque) ctx.shiftReputation(marque.issuerId, MARQUE_FAVOUR);
     ctx.progress({ raids: 1 });
+  }
+
+  /** The prize the power that commissioned a raid on `targetId` pays on `plunder`, if any. */
+  function prizeFor(targetId: string | null, plunder: number): number {
+    const marque = targetId ? marqueAgainst(state.marques, targetId) : undefined;
+    return marque ? Math.ceil(plunder * MARQUE_PRIZE) : 0;
   }
 
   /** The warships a raid on `vessel` draws here, if any: they arrive once the fight is over. */
@@ -81,6 +92,7 @@ export function combatCommands(ctx: CommandContext) {
     });
     const response = responseTo(vessel);
     if (battle && response) battle = { ...battle, response };
+    if (battle && prizeFor(vessel.factionId, 1) > 0) battle = { ...battle, prize: MARQUE_PRIZE };
     raid(vessel);
     return battle;
   }
@@ -162,7 +174,11 @@ export function combatCommands(ctx: CommandContext) {
         factionId !== null && findFaction(galaxy, factionId).ethos === 'militarist';
       const rep = foe.kind === 'pirates' ? (militarist ? 8 : 4) : foe.kind === 'patrol' ? -8 : 0;
       if (factionId && rep !== 0) ctx.shiftReputation(factionId, won ? rep : rep / 2);
-      if (foe.kind === 'merchant') ctx.progress({ plunder: credits });
+      if (foe.kind === 'merchant') {
+        const prize = battlePrize(battle);
+        ctx.pay(-prize);
+        ctx.progress({ plunder: credits + prize });
+      }
       // A skirmish won for an ally: its standing rises on top of the spillover.
       if (allyId) ctx.shiftReputation(allyId, won ? 6 : 3);
       ctx.train('gunner', won ? 60 : 30);
@@ -234,7 +250,8 @@ export function combatCommands(ctx: CommandContext) {
       }
       const response = responseTo(vessel);
       raid(vessel);
-      const credits = Math.round(vessel.purse * EXTORTION_SHARE);
+      const taken = Math.round(vessel.purse * EXTORTION_SHARE);
+      const credits = taken + prizeFor(vessel.factionId, taken);
       ctx.pay(-credits);
       ctx.progress({ plunder: credits });
       state.encounter = response;

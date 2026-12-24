@@ -2,7 +2,7 @@ import { roundTo } from '../../core/math';
 import { marketAt } from '../../domain/trade/market';
 import type { Planet } from '../../domain/world/bodies';
 import type { Civilization } from '../../domain/economy/civilizations';
-import { factionTier } from '../../domain/politics/factions';
+import { factionTier, neighbours } from '../../domain/politics/factions';
 import { recruitsAt } from '../../domain/crew/crew';
 import {
   amnestyFee,
@@ -19,6 +19,7 @@ import { currentSystem, orbitingPlanet } from '../state';
 import { localFaction, localStanding } from '../local';
 import type { CommandContext } from './context';
 import { fixerHere } from '../views/station';
+import { MARQUE_JUMPS, marqueCost, sellsMarque } from '../../domain/politics/marque';
 
 /** Docking, and dealing with the power that runs the station: gifts, fines and stakes. */
 export function stationCommands(ctx: CommandContext) {
@@ -104,6 +105,33 @@ export function stationCommands(ctx: CommandContext) {
       if (state.ship.credits < fee) return ctx.say(null);
       ctx.pay(fee);
       ctx.shiftReputation(faction.id, HOSTILE_BELOW + 5 - reputation);
+      ctx.say(null);
+    },
+    /**
+     * Buys the local power's letter of marque against `targetId`, one of its enemies: raids on
+     * the enemy's merchants become a privateer's for `MARQUE_JUMPS` jumps. Buying it again renews it.
+     */
+    buyMarque(targetId: string) {
+      ctx.docked();
+      const faction = localFaction(state);
+      if (!faction) return;
+      const enemy = neighbours(galaxy, faction).find(
+        (n) => n.faction.id === targetId && n.relation === 'war'
+      )?.faction;
+      if (!enemy || !sellsMarque(reputationWith(state.reputation, faction.id))) return;
+      const cost = marqueCost(factionTier(galaxy, faction));
+      if (state.ship.credits < cost) return ctx.say('Not enough credits.');
+      ctx.pay(cost);
+      state.marques = [
+        ...state.marques.filter((m) => !(m.issuerId === faction.id && m.targetId === enemy.id)),
+        {
+          issuerId: faction.id,
+          issuerName: faction.name,
+          targetId: enemy.id,
+          targetName: enemy.name,
+          expires: state.jumps + MARQUE_JUMPS
+        }
+      ];
       ctx.say(null);
     },
     /** Pays an independent world's fixer to wipe the captain's name off the hunters' lists. */

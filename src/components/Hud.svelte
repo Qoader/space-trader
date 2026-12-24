@@ -97,7 +97,12 @@
     income={snapshot.income}
     wages={snapshot.wages}
   />
-  <Jobs contracts={snapshot.contracts} bounties={snapshot.bounties} ship={snapshot.ship} />
+  <Jobs
+    contracts={snapshot.contracts}
+    bounties={snapshot.bounties}
+    marques={snapshot.marques}
+    ship={snapshot.ship}
+  />
 </header>
 
 <Controls {snapshot} {controller} />

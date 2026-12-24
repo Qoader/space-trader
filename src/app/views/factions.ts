@@ -1,6 +1,7 @@
 import { holdingPays, stakeYield } from '../../domain/economy/investments';
 import type { StarSystem } from '../../domain/world/system';
 import { cssColor } from '../../core/color';
+import { marqueCost, sellsMarque } from '../../domain/politics/marque';
 import {
   claimOf,
   ETHOS_INFO,
@@ -69,7 +70,14 @@ export type EmbassyView = {
   gift: { cost: number; gain: number };
   /** The stakes it sold the captain: how many, the share of their dividend paid, per jump. */
   stakes: { count: number; yield: number; pays: number } | null;
-  relations: { name: string; color: string; relation: Relation }[];
+  relations: {
+    id: string;
+    name: string;
+    color: string;
+    relation: Relation;
+    /** Against an enemy: the letter of marque on sale, and the jumps left on one held. */
+    marque: { cost: number; jumpsLeft: number | null } | null;
+  }[];
 };
 
 /** A kind of space as the HUD shows it. */
@@ -142,11 +150,24 @@ export function embassyView(state: GameState, docked: DockedAt | null): EmbassyV
     stakes: stakesWith(state, faction.id, reputation),
     relations: neighbours(state.galaxy, faction)
       .filter((n) => n.relation !== 'neutral')
-      .map((n) => ({
-        name: n.faction.name,
-        color: cssColor(n.faction.color),
-        relation: n.relation
-      }))
+      .map((n) => {
+        const held = state.marques.find(
+          (m) => m.issuerId === faction.id && m.targetId === n.faction.id
+        );
+        return {
+          id: n.faction.id,
+          name: n.faction.name,
+          color: cssColor(n.faction.color),
+          relation: n.relation,
+          marque:
+            n.relation === 'war' && sellsMarque(reputation)
+              ? {
+                  cost: marqueCost(factionTier(state.galaxy, faction)),
+                  jumpsLeft: held ? held.expires - state.jumps : null
+                }
+              : null
+        };
+      })
   };
 }
 

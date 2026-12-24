@@ -13,6 +13,7 @@ import type { Bounty } from '../domain/travel/bounties';
 import { MAX_LEVEL, ROLE_IDS, type CrewMember } from '../domain/crew/crew';
 import type { Cache } from '../domain/travel/caches';
 import type { Vessel } from '../domain/travel/traffic';
+import type { Marque } from '../domain/politics/marque';
 import { MAX_STAKE, type Holding } from '../domain/economy/investments';
 import { RESOURCE_IDS } from '../domain/economy/resources';
 
@@ -172,6 +173,11 @@ const isVessel = (value: unknown): value is Vessel =>
   );
 
 export const isTraffic = arrayOf(isVessel);
+
+export const isMarque = (value: unknown): value is Marque =>
+  isRecord(value) &&
+  ['issuerId', 'issuerName', 'targetId', 'targetName'].every((k) => isString(value[k])) &&
+  isNumber(value.expires);
 
 export const isHolding = (value: unknown): value is Holding =>
   isRecord(value) &&

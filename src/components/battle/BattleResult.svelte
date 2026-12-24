@@ -1,6 +1,11 @@
 <script lang="ts">
   import { fmt } from '../format';
-  import { battlePayout, type Battle, type BattleOutcome } from '../../domain/travel/combat';
+  import {
+    battlePayout,
+    battlePrize,
+    type Battle,
+    type BattleOutcome
+  } from '../../domain/travel/combat';
   import { RESOURCES } from '../../domain/economy/resources';
   import { moduleName } from '../../domain/ship/modules';
   import ModuleIcon from '../ModuleIcon.svelte';
@@ -18,15 +23,25 @@
     fled: { title: 'Escaped', tone: 'neutral' },
     lost: { title: 'Shot down', tone: 'bad' }
   };
-  const result = $derived(RESULT[outcome]);
+  /** A raid reads as one: the prize taken, or the attack broken off. */
+  const RAID: Partial<Record<BattleOutcome, { title: string; tone: string }>> = {
+    won: { title: 'Prize taken', tone: 'good' },
+    fled: { title: 'Broke off', tone: 'neutral' }
+  };
+  const result = $derived(
+    (battle.foe.kind === 'merchant' ? RAID[outcome] : undefined) ?? RESULT[outcome]
+  );
   const paid = $derived(battlePayout(battle));
+  const prize = $derived(battlePrize(battle));
 </script>
 
 <div class="result tone-{result.tone}">
   <strong>{result.title}</strong>
   {#if paid > 0}
     <span class="gold" data-cue="credits">
-      {`+${fmt(paid)}` + (outcome === 'won' && battle.boarded ? ' · boarded' : '')}
+      {`+${fmt(paid)}` +
+        (outcome === 'won' && battle.boarded ? ' · boarded' : '') +
+        (prize > 0 ? ` · prize +${fmt(prize)}` : '')}
     </span>
   {:else if outcome === 'lost'}
     <span>Towed. Cargo lost.</span>

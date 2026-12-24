@@ -12,6 +12,7 @@ import type { Bounty } from '../domain/travel/bounties';
 import type { CrewMember, Recruit } from '../domain/crew/crew';
 import type { Cache } from '../domain/travel/caches';
 import type { Vessel } from '../domain/travel/traffic';
+import type { Marque } from '../domain/politics/marque';
 import type { Holding } from '../domain/economy/investments';
 import { migrate } from './saveMigrations';
 import {
@@ -33,6 +34,7 @@ import {
   isString,
   isStringArray,
   isTraffic,
+  isMarque,
   recordOf
 } from './saveChecks';
 
@@ -66,6 +68,7 @@ export type SavedGame = {
   caches: Cache[];
   traffic: Vessel[];
   infamy: number;
+  marques: Marque[];
   holdings: Holding[];
   achievements: string[];
   reputation: Record<string, number>;
@@ -101,6 +104,7 @@ export function saveGame(state: GameState): SavedGame {
     caches: state.caches,
     traffic: state.traffic,
     infamy: state.infamy,
+    marques: state.marques,
     holdings: state.holdings,
     achievements: [...state.achievements],
     reputation: state.reputation,
@@ -151,6 +155,7 @@ export function parseSave(text: string | null): SavedGame | null {
     arrayOf(isCache)(value.caches) &&
     isTraffic(value.traffic) &&
     isNumber(value.infamy) &&
+    arrayOf(isMarque)(value.marques) &&
     arrayOf(isHolding)(value.holdings) &&
     isStringArray(value.achievements) &&
     isStringArray(value.contacts) &&
